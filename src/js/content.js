@@ -41,7 +41,7 @@ export function renderContent(site) {
     d.addEventListener('pointermove', (e) => { const r = d.getBoundingClientRect(); d.style.setProperty('--mx', e.clientX - r.left + 'px'); d.style.setProperty('--my', e.clientY - r.top + 'px'); });
     $('caps').append(d);
   });
-  const core = (site.skillGroups || []).flatMap((g) => g.skills).slice(0, 6).join(' · ');
+  const core = (site.skillGroups || []).flatMap((g) => g.skills.slice(0, 2)).map((s) => s.split(':')[0]).join(' · ');
   [['model', 'AK-1'], ['stack', core], ['status', site.status], ['inference engine', 'written from scratch']].forEach(([k, v]) => {
     const s = el('span', null, `${k} `); s.append(el('b', null, v)); $('spec').append(s);
   });

@@ -118,7 +118,9 @@
     <div class="row3">
       <div><label>category</label>
         <select id="f-category">
-          <option value="ml">ml / ai</option>
+          <option value="llm">llm apps</option>
+          <option value="ml">production ml</option>
+          <option value="cv">computer vision</option>
           <option value="fullstack">full-stack</option>
           <option value="other">other</option>
         </select>
@@ -138,14 +140,26 @@
           <option value="clusters">clusters — groups / segmentation</option>
           <option value="wave">wave — audio / signals</option>
           <option value="calendar">calendar — streaks / habits</option>
+          <option value="chat">chat — assistant builds a basket</option>
+          <option value="fusion">fusion — two rankings merged (RRF)</option>
+          <option value="photo">photo — image search + label check</option>
+          <option value="fields">fields — document → structured record</option>
+          <option value="boxes">boxes — detection mapped to floors</option>
+          <option value="stream">stream — events sorted into lanes</option>
+          <option value="fit">fit — robust line through noisy data</option>
         </select>
       </div>
     </div>
+    <label>organisation (shown on the row, e.g. "Tailix", "Mekdam · UCAMS", "Personal project")</label><input type="text" id="f-org" />
     <label>tagline (one line under the title)</label><input type="text" id="f-tagline" />
     <label>description (modal intro)</label><textarea id="f-description"></textarea>
     <label>problem</label><textarea id="f-problem"></textarea>
     <label>approach</label><textarea id="f-approach"></textarea>
     <label>results</label><textarea id="f-results"></textarea>
+    <label>metrics — one per line: short label | value | description. The first one shows on the row. Real numbers only.</label>
+    <textarea id="f-metrics" placeholder="F1 | 0.29 → 0.57 | F1 score after fixing the diverging run"></textarea>
+    <label>proof — one per line: concrete facts that show it works (shown as bullets under the result)</label>
+    <textarea id="f-proof" placeholder="Rules take over below a confidence threshold"></textarea>
     <label>tech (comma separated)</label><input type="text" id="f-tech" placeholder="Python, scikit-learn, Streamlit" />
     <div class="row">
       <div><label>github url</label><input type="url" id="f-github" /></div>
@@ -283,6 +297,9 @@
     $('f-featured').checked = !!p?.featured;
     $('f-short').value = p?.short || '';
     $('f-art').value = p?.art || '';
+    $('f-org').value = p?.org || '';
+    $('f-metrics').value = (p?.metrics || []).map((m) => [m.k, m.v, m.l].join(' | ')).join('\n');
+    $('f-proof').value = (p?.proof || []).join('\n');
     $('f-tagline').value = p?.tagline || '';
     $('f-description').value = p?.description || '';
     $('f-problem').value = p?.problem || '';
@@ -407,6 +424,9 @@
         featured: $('f-featured').checked,
         hue: Math.max(0, Math.min(360, parseInt($('f-hue').value, 10) || 0)),
         year: $('f-year').value.trim() || String(new Date().getFullYear()),
+        org: $('f-org').value.trim(),
+        metrics: $('f-metrics').value.split('\n').map((line) => line.split('|').map((x) => x.trim())).filter((a) => a[0] && a[1]).map(([k, v, l]) => ({ k, v, l: l || k })),
+        proof: $('f-proof').value.split('\n').map((x) => x.trim()).filter(Boolean),
         tagline: $('f-tagline').value.trim(),
         description: $('f-description').value.trim(),
         problem: $('f-problem').value.trim(),

@@ -35,13 +35,14 @@ npm run verify   # check the JS engines against the Python model
 | `src/data/eval.js` | The assistant's test questions and the passages that answer them |
 
 - **Timeline:** the journey section stays hidden while `timeline` contains `[placeholders]`. Fill in real entries and it appears, and the assistant can answer questions about it.
-- **Links:** socials with `url: '#'` are hidden. Add your LinkedIn URL and it shows up in the contact section.
+- **Links:** socials with `url: '#'` are hidden.
 - **CV:** drop the PDF in `public/cv/` and set `cvUrl: 'cv/Ahmed-Khaled-CV.pdf'`. Buttons appear in the hero and contact sections.
-- **Projects:** `short` is the giant name in the work list. `art` picks the animated cover (`curves`, `hourglass`, `chunks`, `grid`, `clusters`, `wave`, `calendar`); an uploaded screenshot replaces it. A project's **Code** button only appears when `github` points at a repository, not your profile.
+- **Projects:** `short` is the giant name in the work list and `org` sits under it (e.g. `Tailix`, `Mekdam · UCAMS`). `metrics` is a list of `{ k, v, l }` (short label, value, description): the first one shows on the row, all of them open as big numbers. Real numbers only; a project without them uses `proof`, a list of concrete facts shown as bullets under the result. `category` is `llm`, `ml` or `cv`. `art` picks the animated cover (`chat`, `fusion`, `photo`, `fields`, `boxes`, `stream`, `fit`, `curves`, `clusters`, and the older `hourglass`, `chunks`, `grid`, `wave`, `calendar`); an uploaded screenshot replaces it. A project's **Code** button only appears when `github` points at a repository, not your profile.
+- **Assistant:** `lookingFor` in `site.js` tells it what roles you want. Every passage is about you, so your name is ignored when it searches.
 
 ### The admin page — `/admin.html`
 
-Add, edit, reorder and delete projects from the browser, with screenshot upload; every save is a git commit that redeploys. Sign in with a GitHub fine-grained token limited to this repository (Contents: read and write). The form edits `short` and `art` too, and keeps any field it doesn't show.
+Add, edit, reorder and delete projects from the browser, with screenshot upload; every save is a git commit that redeploys. Sign in with a GitHub fine-grained token limited to this repository (Contents: read and write). The form edits `short`, `org`, `metrics`, `proof` and `art` too, and keeps any field it doesn't show.
 
 ## The model
 

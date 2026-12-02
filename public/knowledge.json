@@ -5,104 +5,154 @@
    "id": "profile",
    "type": "profile",
    "title": "Profile",
-   "text": "Ahmed Khaled is a machine learning engineer based in Egypt · UTC+2. Current status: open to work."
+   "text": "Ahmed Khaled is an ai engineer based in Doha, Qatar · UTC+3. Current status: open to work. He is looking for AI engineer roles: LLM applications and production ML."
   },
   {
    "id": "about-1",
    "type": "profile",
    "title": "About",
-   "text": "I’m Ahmed — a machine learning engineer who likes owning the whole pipeline: framing the problem, wrangling the data, training and evaluating models, and shipping them as real applications people can use."
+   "text": "I’m Ahmed Khaled Kamal, an AI engineer in Doha, Qatar (Qatari Iqama holder). I build LLM applications and production machine learning: assistants with tool use, hybrid retrieval in Arabic and English, and models served behind real APIs. I speak Arabic natively and English fluently."
   },
   {
    "id": "about-2",
    "type": "profile",
-   "title": "Range of work",
-   "text": "My work spans classical ML, deep learning, and retrieval-augmented generation — plus the full-stack engineering (React, Node, Firebase) needed to wrap models in products."
+   "title": "At Tailix",
+   "text": "At Tailix, a pet marketplace app in Qatar on iOS and Android, I’m the part-time AI engineer: I built the Ask Tailix shopping assistant, hybrid product search, photo search, schema-constrained LLM extraction, and the AI service behind every feature (Java, Spring Boot, Cloud Run)."
   },
   {
    "id": "about-3",
    "type": "profile",
+   "title": "At Mekdam",
+   "text": "At Mekdam Software (Mekdam Holding Group) I’m an AI/ML trainee who joined as a machine learning engineer intern. I work on production systems for clients: horse recovery time prediction, UCAMS alarm intelligence, UCAMS fire and smoke detection, and a smart vehicle impound platform for a Qatari government client, delivered with coding agents."
+  },
+  {
+   "id": "about-4",
+   "type": "profile",
    "title": "How he ships models",
-   "text": "When a model ships, I care about the boring-but-critical parts too: leakage checks, monotonicity constraints, tests, and honest evaluation."
+   "text": "When a model ships I care about the boring-but-critical parts: leakage checks, temporal holdouts, evaluation suites, rules fallbacks, rate limits and spend caps. I will shelve a model the data cannot support yet and propose collecting labels first."
   },
   {
    "id": "contact",
    "type": "profile",
    "title": "Contact",
-   "text": "To contact Ahmed or hire him, reach him by email at ahmedkhaledd.dev@gmail.com, or GitHub at github.com/01End."
+   "text": "To contact Ahmed or hire him, reach him by email at ahmedkhaledd.dev@gmail.com, or GitHub at github.com/01End, or LinkedIn at www.linkedin.com/in/akhaledk."
   },
   {
-   "id": "s-ml-ai",
+   "id": "s-ai-llms",
    "type": "skill",
-   "title": "ML / AI skills",
-   "text": "ML / AI skills and tools: Python, Pandas, NumPy, scikit-learn, TensorFlow / Keras, XGBoost, RAG & LLMs, Streamlit."
+   "title": "AI & LLMs skills",
+   "text": "AI & LLMs skills and tools: Claude API: tool use, structured outputs, streaming, prompt caching, Batch API, RAG, Hybrid search, Text & image embeddings, pgvector, LLM evaluation, LangChain, LangGraph."
   },
   {
-   "id": "s-full-stack",
+   "id": "s-machine-learning",
    "type": "skill",
-   "title": "Full-Stack skills",
-   "text": "Full-Stack skills and tools: JavaScript, React, Node.js, Firebase, HTML / CSS, SQL / PostgreSQL, REST APIs, PWA."
+   "title": "Machine Learning skills",
+   "text": "Machine Learning skills and tools: scikit-learn, LightGBM, XGBoost, TensorFlow / Keras, OpenCV, RetinaNet, SHAP, Conformal prediction."
   },
   {
-   "id": "s-practice",
+   "id": "s-backend-mlops",
    "type": "skill",
-   "title": "Practice skills",
-   "text": "Practice skills and tools: Git, Docker, Pytest, Jupyter, Data Viz, MLOps, Feature Engineering, Model Evaluation."
+   "title": "Backend & MLOps skills",
+   "text": "Backend & MLOps skills and tools: FastAPI, Spring Boot, Kafka, Docker, GCP Cloud Run, MLflow, Prometheus, GitHub Actions."
   },
   {
-   "id": "experience",
-   "type": "placeholder",
-   "title": "Work history",
-   "text": "Work history, education and certificates have not been published on the portfolio yet."
+   "id": "s-code-data",
+   "type": "skill",
+   "title": "Code & Data skills",
+   "text": "Code & Data skills and tools: Python, Java, SQL, TypeScript, React Native (Expo), Bash, Claude Code (agentic development), Pandas, NumPy, PostgreSQL, MySQL, SQLite, DuckDB, ChromaDB."
+  },
+  {
+   "id": "t-1",
+   "type": "experience",
+   "title": "AI Engineer (part-time), Tailix · Doha",
+   "text": "Works as AI Engineer (part-time) at Tailix · Doha (Nov 2026 — now, work). Ask Tailix assistant, hybrid and photo search, LLM extraction, and the AI service behind them."
+  },
+  {
+   "id": "t-2",
+   "type": "experience",
+   "title": "AI/ML Trainee, Mekdam Software · Doha",
+   "text": "Works as AI/ML Trainee at Mekdam Software · Doha (Apr 2026 — now, work). Joined as a machine learning engineer intern. Horse recovery prediction, alarm intelligence, fire and smoke detection, smart vehicle impound platform."
+  },
+  {
+   "id": "t-3",
+   "type": "education",
+   "title": "Diploma in Python & Machine Learning, Route Academy",
+   "text": "Completed Diploma in Python & Machine Learning at Route Academy (Jul — Dec 2025, cert)."
+  },
+  {
+   "id": "t-4",
+   "type": "education",
+   "title": "B.Sc. Computer Science, Misr University for Science and Technology (MUST)",
+   "text": "Studied for a B.Sc. Computer Science at Misr University for Science and Technology (MUST) (Sep 2021 — Jun 2025, education). GPA 3.63, Distinction."
+  },
+  {
+   "id": "t-5",
+   "type": "education",
+   "title": "Cloud Training & Internship, Exlearn",
+   "text": "Completed Cloud Training & Internship at Exlearn (2024, cert). Linux, AWS, DevOps."
+  },
+  {
+   "id": "p-ask-tailix",
+   "type": "project",
+   "title": "Ask Tailix — Arabic/English shopping assistant",
+   "text": "Ask Tailix — Arabic/English shopping assistant (Tailix, 2026): Turns “a kitten, 200 QAR” into a ready basket, in Arabic or English. An LLM shopping assistant for Tailix, a pet marketplace app in Qatar on iOS and Android. Pet owners often know their pet and their budget, not the products. A search box can't turn “a kitten, 200 QAR” into a basket, and an assistant that invents a price or sells something out of stock is worse than no assistant. Built on Claude tool use with a strict split of responsibilities: the model works out what each pet needs, and code sets every price and checks stock. It runs on the AI service I designed (Java, Spring Boot, Cloud Run) with streaming responses, prompt caching, an off-topic gate, rate limits, spend caps, and evaluation suites that re-run on every prompt or model change. Customers describe a pet and a budget in Arabic or English and get a ready basket. Prices and stock never come from the model, and the evaluation suites re-run whenever a prompt or the model changes. Code, not the model, sets every price and checks stock. Evaluation suites re-run on every prompt or model change. Off-topic gate, rate limits and spend caps in front of the model. Built with Claude API · tool use, Streaming, Prompt caching, LLM evaluation, Java, Spring Boot, GCP Cloud Run.",
+   "project": "ask-tailix"
   },
   {
    "id": "p-endurance-recovery",
    "type": "project",
-   "title": "Endurance Recovery Time Predictor",
-   "text": "Endurance Recovery Time Predictor (2026): Predicting post-race recovery from vet-gate data. An end-to-end ML pipeline that predicts how endurance horses recover across vet-gate loops during races — shipped as an interactive Streamlit app. Endurance race teams get sparse, wide-format vet-gate readings mid-race and have to judge whether a horse will recover in time for the next loop — mostly by gut feeling. Built the full pipeline: wide-to-long preprocessing with sanity checks, leakage-checked feature engineering, date-ordered train/test splits, model selection and evaluation, then monotone post-processing so predictions respect physiological ordering across loops. Covered with schema and monotonicity tests. A tested inference module plus a Streamlit app that predicts recovery loop-by-loop, with prior-loop completeness enforced and monotonicity guaranteed. Built with Python, Pandas, scikit-learn, Streamlit, Pytest.",
+   "title": "Horse Recovery Time Prediction",
+   "text": "Horse Recovery Time Prediction (Mekdam, 2026): Production recovery predictions for endurance races, on web and mobile. Predicts how endurance horses recover between race loops: a production system for web and mobile. Endurance race teams get sparse vet-gate readings mid-race and have to judge whether a horse will recover in time for the next loop, mostly by gut feeling. A horse that misses the recovery cutoff is out of the race. Trained 15 LightGBM models on 150,000+ race-loop records from 8 venues and served them through FastAPI and Docker. The models predict the gap from a heart-rate decay formula rather than the raw recovery time, so every prediction stays physically consistent. Leakage-checked features, date-ordered splits, and tests on schema and monotonicity. The prediction band alone caught only 8.6% of the horses that went on to miss the recovery cutoff. I added a risk classifier (ROC-AUC 0.88) that raised that coverage to 44% on a temporal holdout. Metrics: horses missing the cutoff that get flagged, temporal holdout: 8.6% → 44%; ROC-AUC of the added risk classifier: 0.88; race-loop records from 8 venues: 150,000+; LightGBM models served with FastAPI + Docker: 15. Predicts the gap from a physiological decay formula, so outputs stay physically consistent. Measured on a temporal holdout, not a random split. Built with LightGBM, FastAPI, Docker, Python, Pandas, Pytest.",
    "project": "endurance-recovery"
   },
   {
-   "id": "p-route-embeddings",
+   "id": "p-tailix-search",
    "type": "project",
-   "title": "Route Session Embeddings",
-   "text": "Route Session Embeddings (2026): Deep-learning autoencoders for route data — graduation project. Graduation project: representation learning on route-session data using deep autoencoders, benchmarked against baseline dense models. Raw route sessions are high-dimensional and hard to compare — classical features lose the structure that makes two sessions similar. Designed and trained deep autoencoder architectures to compress sessions into dense embeddings, then compared baseline, embedding, and autoencoder models on downstream prediction quality. Learned embeddings that outperform the raw-feature baseline, packaged as reusable .h5 models with a documented training notebook. Built with TensorFlow, Keras, Autoencoders, NumPy, Jupyter.",
-   "project": "route-embeddings"
+   "title": "Hybrid product search for Gulf Arabic",
+   "text": "Hybrid product search for Gulf Arabic (Tailix, 2026): Arabic-normalised trigrams and pgvector, fused with Reciprocal Rank Fusion. The product search behind the Tailix app, rebuilt as hybrid retrieval. Shoppers type in Gulf Arabic, misspell product names, or describe what they want instead of naming it. Keyword search misses all three, and pure semantic search misses exact brand and product names. Rebuilt product search as hybrid retrieval. Trigram matching over Arabic-normalised text catches spelling variants and typos; pgvector semantic search catches descriptive queries; Reciprocal Rank Fusion merges the two ranked lists without having to calibrate their scores against each other. Gulf Arabic, misspelt and descriptive queries find the right product. The same idea (lexical + character-trigram retrieval fused with RRF) powers the Ask section of this site, where you can watch it rank. Two retrievers fused by rank, so no score calibration is needed. Arabic normalisation before matching, so spelling variants meet. One search box for dialect, typos and descriptions. Built with pgvector, Text embeddings, Trigram matching, Reciprocal Rank Fusion, Arabic text normalisation, PostgreSQL.",
+   "project": "tailix-search"
   },
   {
-   "id": "p-mektrackx",
+   "id": "p-fire-smoke",
    "type": "project",
-   "title": "MekTrackX Platform",
-   "text": "MekTrackX Platform (2026): Full-stack operations & tracking platform. A production-grade full-stack platform with a React frontend and API backend — built, debugged, and packaged for real deployment. Operations tracking was scattered across spreadsheets and chat — no single place to see live state, history, or accountability. Built a React single-page app on a Node/PostgreSQL backend with clean REST APIs, production build scripts, and environment-aware configuration for one-command startup. A deployable platform with a hardened production build process and a clear path to hosted rollout. Built with React, Node.js, PostgreSQL, REST, Vite.",
-   "project": "mektrackx"
+   "title": "Fire & smoke detection with per-floor alarms",
+   "text": "Fire & smoke detection with per-floor alarms (Mekdam · UCAMS, 2026): A RetinaNet detector that reports which floor is on fire. Camera-based fire and smoke detection for a security platform, localised to building floors. A building's cameras each cover several floors. A fire detector has to say which floor is burning, and it can't flood operators with false alarms from one noisy frame. Fine-tuned a RetinaNet (ResNet50-FPN) detector on 21,000+ fire and smoke images. When a training run diverged I diagnosed it from the loss curve and fixed it. Each detection maps to a floor through per-camera polygon zones, and a debouncer raises an alarm only when detections persist across frames, with a cooldown. F1 rose from 0.29 to 0.57 and precision from 0.11 to 0.60. Detections arrive as debounced, per-floor alarms instead of frame-by-frame noise. Metrics: F1 score after fixing the diverging run: 0.29 → 0.57; precision: 0.11 → 0.60; fire and smoke training images: 21,000+. Per-floor localisation from camera polygon zones. N-of-M frame debouncing with a cooldown against false alarms. Built with RetinaNet (ResNet50-FPN), Object detection, OpenCV, Python, Streamlit.",
+   "project": "fire-smoke"
   },
   {
-   "id": "p-heart-disease",
+   "id": "p-tailix-extraction",
    "type": "project",
-   "title": "Heart Disease Risk & Patient Clustering",
-   "text": "Heart Disease Risk & Patient Clustering (2025): Classification + unsupervised patient segmentation. Dual-track medical ML study: supervised risk prediction alongside unsupervised clustering to discover patient phenotypes. Predicting heart-disease risk is only half the story — clinicians also want to know which kinds of patients the data contains. Trained and compared classification models for risk prediction, then applied clustering to segment patients into interpretable groups, validating cluster quality and visualizing the structure. A calibrated risk classifier plus clinically readable patient clusters, documented with full EDA and evaluation. Built with Python, scikit-learn, Pandas, Matplotlib, Clustering.",
-   "project": "heart-disease"
+   "title": "Schema-constrained LLM extraction",
+   "text": "Schema-constrained LLM extraction (Tailix, 2026): Catalogue attributes and Arabic/English vaccine booklets, turned into validated records. Structured extraction with an LLM, for the catalogue and for pets' health records. A marketplace catalogue arrives with inconsistent or missing attributes, and pets' vaccine histories live in paper booklets that owners photograph in Arabic or English. Schema-constrained LLM extraction: the model has to return the exact structure, and every field is validated before it's stored. It fills brand, pet type, life stage and size across the whole catalogue through the Batch API, and turns photos of vaccine booklets into structured health records. Brand, pet type, life stage and size are filled across the catalogue in batch, and photographed vaccine booklets become validated health records. Output constrained to a schema, then validated before storage. Whole-catalogue runs through the Batch API. Reads photos of Arabic and English vaccine booklets. Built with Claude API · structured outputs, Batch API, Vision, Schema validation.",
+   "project": "tailix-extraction"
   },
   {
-   "id": "p-music-popularity",
+   "id": "p-tailix-photo-search",
    "type": "project",
-   "title": "Music Popularity Prediction",
-   "text": "Music Popularity Prediction (2025): Audio-feature regression & pattern discovery. Predicting track popularity from audio features and mining the patterns that separate hits from misses. Streaming catalogs are enormous — what measurable audio properties actually correlate with a track getting traction? Explored and engineered audio features, trained regression models to predict popularity, and used pattern-discovery techniques to surface which sonic traits drive the predictions. A popularity model with interpretable feature importances and an analysis of the audio patterns behind popular tracks. Built with Python, Pandas, scikit-learn, Regression, EDA.",
-   "project": "music-popularity"
+   "title": "Photo search with image embeddings",
+   "text": "Photo search with image embeddings (Tailix, 2026): Photograph any pet product to find it, or its closest alternatives. Visual search in the Tailix app, built on multimodal image embeddings. Customers often hold the product in their hand, like an empty bag of food or a toy, but don't know its name, let alone how to spell it in two languages. Product images and customer photos share a multimodal embedding space, so a photo retrieves the item or its nearest alternatives. A vision model reads the label only when the top matches differ by size or flavour, so the slower, costlier call happens only when the embeddings can't decide. Customers photograph any pet product to find it or its closest alternatives, and the vision model is called only for the ambiguous cases. Embeddings for recall; a vision model only to break ties. Size and flavour variants resolved by reading the label. Works for products the customer can't name. Built with Multimodal image embeddings, Vector search, Vision model.",
+   "project": "tailix-photo-search"
   },
   {
-   "id": "p-rag-egyptian-schools",
+   "id": "p-ucams-alarms",
    "type": "project",
-   "title": "RAG for Egyptian Schools",
-   "text": "RAG for Egyptian Schools (2026): Retrieval-augmented generation over school content. A retrieval-augmented generation system that answers questions about Egyptian school material by grounding an LLM in indexed documents. LLMs hallucinate on local curriculum details — students need answers grounded in the actual source material. Chunked and embedded source documents into a vector index, then built a retrieval pipeline that feeds the most relevant passages to the LLM with the user’s question. Grounded, source-backed answers over local content instead of generic model guesses. Built with Python, LLMs, Embeddings, Vector Search, RAG.",
-   "project": "rag-egyptian-schools"
+   "title": "UCAMS Alarm Intelligence",
+   "text": "UCAMS Alarm Intelligence (Mekdam · UCAMS, 2026): Real-time triage of security alarms: real, false or suspicious. Alarm classification and prioritisation for a security and alarm management platform. A security platform receives a constant stream of alarms, most of them false. Operators need the real ones first, and they need to know why each alarm was ranked the way it was. A real-time Kafka service labels each alarm real, false or suspicious and sets its priority with LightGBM. Below a confidence threshold it falls back to rules instead of guessing; every alarm carries its own SHAP explanation; and messages that fail processing go to a dead-letter queue instead of disappearing. Alarms arrive labelled, prioritised and explained in real time, with a rules safety net when the model is unsure and nothing silently dropped. Rules take over below a confidence threshold. Per-alarm SHAP explanations for operators. Dead-letter queue: failed alarms are kept, not lost. Built with Kafka, LightGBM, SHAP, Python.",
+   "project": "ucams-alarms"
   },
   {
-   "id": "p-streakfit",
+   "id": "p-customer-value",
    "type": "project",
-   "title": "StreakFit",
-   "text": "StreakFit (2026): Offline-first fitness & cut tracker PWA. A zero-dependency vanilla-JS progressive web app for tracking workouts, streaks, and a cutting phase — installable and fully offline. Fitness apps are bloated, online-only, and want subscriptions for what is essentially a well-designed local tracker. Hand-built the whole thing in vanilla JavaScript with localStorage persistence, service-worker offline support, and a macro/workout planning workflow — deployed free on GitHub Pages. A fast, installable PWA used daily — no backend, no accounts, no tracking. Built with JavaScript, PWA, Service Workers, localStorage, GitHub Pages.",
-   "project": "streakfit"
+   "title": "Customer Lifetime Value Prediction & Segmentation",
+   "text": "Customer Lifetime Value Prediction & Segmentation (Personal project, 2025): Caught the leaks behind a perfect-looking R² of 0.999. Next-quarter spend forecasting and customer segmentation on online-retail data. Predict how much each customer will spend, from 541,909 online-retail transactions. The first model scored an R² of 0.999, which is too good to be true. Traced the score to two target leaks, where information about the target had reached the features, and rebuilt the model as an honest forecast: RFM features from one period predict spend in the next quarter, with XGBoost. An honest next-quarter spend forecast for 3,234 customers instead of a model that only looked perfect. Metrics: target leaks found and removed: 2; the leaky score that started the hunt: 0.999; online-retail transactions: 541,909; customers forecast for the next quarter: 3,234. Treated a near-perfect score as a bug, not a result. Forecasts the next quarter from earlier data only. Built with XGBoost, RFM features, Pandas, scikit-learn.",
+   "project": "customer-value"
+  },
+  {
+   "id": "p-vehicle-impound",
+   "type": "project",
+   "title": "Smart Vehicle Impound Platform",
+   "text": "Smart Vehicle Impound Platform (Mekdam, 2026): GPS smart-lock home impound for a Qatari government client. Alarm pipeline, battery forecasting and bilingual case workflows for a home impound system. Impounded vehicles stay at home under GPS smart locks, so every alarm and battery reading comes from a device in the field: late, duplicated or out of order. The client also wanted machine learning on alarms that had never been labelled. Built the alarm pipeline and bilingual Arabic/English case workflows: ingestion that drops replayed and out-of-order device reports, and an alert engine that streams live alerts over SSE without duplicates. Forecast lock battery life with a robust Theil-Sen fit over noisy sensor readings. Delivered with Claude Code agents: 40+ written specs and plans, test-first development, agent code review, and project context split into path-scoped rules that keep the agents accurate on a large codebase. Live, de-duplicated alerts and battery forecasts that tolerate sensor noise. I shelved the alarm classifier the data could not yet support, since there were no labelled outcomes, and proposed collecting labels first. Metrics: specs and plans written for coding agents: 40+. Theil-Sen: a battery trend that outlier readings can't drag. Replayed and out-of-order reports dropped at ingestion. No labels, no classifier: proposed label collection first. Built with Theil-Sen regression, Server-Sent Events, Claude Code (agentic development), Arabic/English workflows.",
+   "project": "vehicle-impound"
   },
   {
    "id": "m-digits",
@@ -114,7 +164,7 @@
    "id": "m-assistant",
    "type": "model",
    "title": "How this assistant works",
-   "text": "This portfolio assistant uses hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question."
+   "text": "This site's search and assistant use hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question."
   }
  ]
 }

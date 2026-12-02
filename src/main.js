@@ -30,7 +30,7 @@ import { initVision } from './js/vision.js';
 import { initStatement, initTokenTax } from './js/tokens.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
-import { buildKnowledge } from './js/knowledge.js';
+import { buildKnowledge, nameWords } from './js/knowledge.js';
 import { loadTokenizer, pieces } from './js/tokenizer.js';
 
 // The full motion experience plays for everyone by default; ?motion=0 gives
@@ -64,7 +64,7 @@ initWork(projects, site);
 initStatement(site.statement, reduced);
 initTokenTax();
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: site.askEndpoint, reduced });
+initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: site.askEndpoint, reduced, ignore: nameWords(site) });
 initReveals(reduced);
 initScrollbar(lenis);
 
