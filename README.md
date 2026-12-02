@@ -51,24 +51,30 @@ Add, edit, reorder and delete projects from the browser, with screenshot upload;
 
 ## The live assistant (optional)
 
-Without `askEndpoint` the assistant answers by quoting the best-matching passage. To have Claude write the answers, deploy the worker in `worker/` (Cloudflare Workers):
+Without `askEndpoint` the assistant answers by quoting the best-matching passage. To have a model write the answers, deploy the worker in `worker/` (Cloudflare Workers). It calls **Groq** first and falls back to **OpenRouter** when Groq is rate-limited or down. Both serve `gpt-oss-120b`, so answers read the same whichever one replies. Both have free tiers; you need at least one key, ideally both.
+
+1. Get a key from [console.groq.com](https://console.groq.com) and/or [openrouter.ai](https://openrouter.ai) (Settings → Keys).
+2. Deploy:
 
 ```bash
 cd worker
 npm install
 npx wrangler login
-npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put GROQ_API_KEY
+npx wrangler secret put OPENROUTER_API_KEY
 npx wrangler deploy
 ```
 
-Then set `askEndpoint` in `src/data/site.js` to the URL `wrangler deploy` prints.
+3. Set `askEndpoint` in `src/data/site.js` to the URL `wrangler deploy` prints.
+
+Settings live in `worker/wrangler.toml`: `PROVIDERS` (try order, e.g. `"openrouter,groq"`), `GROQ_MODEL`, `OPENROUTER_MODEL`, `REASONING_EFFORT`. A provider without a key is skipped. Free-tier limits change, so check each console; at the time of writing OpenRouter's free models allow far fewer daily requests until you have bought credits once.
 
 How it stays safe and cheap:
 
 - The browser sends only `{ question, ids }`. The worker looks the ids up in the site's published `knowledge.json` and rebuilds the prompt itself, so it can't be used as a general-purpose proxy. Questions are capped at 300 characters.
 - Only `ALLOWED_ORIGIN` may call it, and each visitor IP gets 6 questions a minute (`wrangler.toml`).
-- It uses the model and effort set in `wrangler.toml` (`MODEL`, `EFFORT`; low effort by default). Server-side refusal fallbacks are on: if a safety classifier declines a question, the API retries it on its default fallback model.
-- Put the API key in its own Anthropic workspace with a monthly spend limit. That limit is the hard cap on cost.
+- The keys are Worker secrets: they never reach the browser or the repository.
+- The page shows which model and provider wrote each answer.
 
 ## Motion
 

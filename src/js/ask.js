@@ -151,7 +151,8 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced }) {
       setNode('gen', 'on', `${fmtMs(total)} · ≈${countTokens(text)} tokens`);
       const c = checks(text, a.ids);
       setNode('verify', c.bad.length ? 'skip' : 'on', `${c.cites.length} cited · ${c.bad.length} bad`);
-      $('gen-note').textContent = 'Written from the passages on the right. Hover a citation to see its source.';
+      const via = res.headers.get('x-answered-by');
+      $('gen-note').textContent = `Written${via ? ` by ${via}` : ''} from the passages on the right. Hover a citation to see its source.`;
     } catch (e) {
       if (e.name === 'AbortError') return;
       if (e.status === 429) { setNode('gen', 'skip', 'rate limited'); $('answer').replaceChildren(el('span', 'wait', 'Too many questions right now. Try again in a minute.')); return; }

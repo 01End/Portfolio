@@ -53,10 +53,10 @@
         <a class="logo" href="#top" data-hover aria-label="Ahmed Khaled — back to top"><svg aria-hidden="true"><use href="#ak-logo" /></svg></a>
         <nav class="nav-links" aria-label="Primary">
           <a href="#network" data-hover>network</a>
-          <a href="#bend" data-hover>lab</a>
-          <a href="#about" data-hover>about</a>
           <a href="#work" data-hover>work</a>
+          <a href="#about" data-hover>about</a>
           <a href="#ask" data-hover>ask</a>
+          <a href="#lab" data-hover>lab</a>
           <a href="#contact" data-hover>contact</a>
         </nav>
         <span class="pill"><i></i><span id="status"></span></span>
@@ -97,8 +97,8 @@
               <div class="hb-left">
                 <p class="role" id="role"></p>
                 <div class="ctas" id="hero-ctas">
-                  <a class="btn red" href="#network" data-hover><span>Enter the network ↓</span></a>
-                  <a class="btn" href="#ask" data-hover><span>Ask me ↗</span></a>
+                  <a class="btn red" href="#work" data-hover><span>See my work ↓</span></a>
+                  <a class="btn" href="#network" data-hover><span>Enter the network</span></a>
                 </div>
               </div>
               <p class="tagline" id="tagline"></p>
@@ -154,10 +154,91 @@
       </section>
 
 
+      <!-- WORK -->
+      <section class="sec" id="work">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">// 02 — work</span><span class="label" id="work-n"></span></div>
+          <h2 class="big split work-title">Selected <span class="outline">work</span><span class="red">.</span></h2>
+          <ul class="rows" id="rows"></ul>
+        </div>
+      </section>
+      <div class="peek" id="peek" aria-hidden="true"><canvas id="peek-c" width="640" height="400"></canvas><img id="peek-img" alt="" hidden /><p id="peek-p"></p></div>
+
+      <!-- ABOUT -->
+      <section class="sec" id="about">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">// 03 — about</span><span class="label" id="about-loc"></span></div>
+          <p class="statement" id="statement"></p>
+          <div class="ctx"><span id="ctx-n">read 0 / 0 tokens</span><span class="ctx-bar"><i id="ctx-bar"></i></span></div>
+          <div class="caps" id="caps"></div>
+          <div class="spec" id="spec"></div>
+        </div>
+      </section>
+
+      <!-- JOURNEY (only rendered once site.js holds real entries) -->
+      <section class="sec" id="journey" hidden>
+        <div class="wrap">
+          <div class="sec-head"><span class="label">// journey</span><span class="label">education · work · certificates</span></div>
+          <h2 class="big split">The road <span class="outline">so far</span><span class="red">.</span></h2>
+          <ol class="journey" id="journey-list"></ol>
+        </div>
+      </section>
+
+      <!-- ASK -->
+      <section class="sec" id="ask">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">// 04 — ask me</span><span class="label" id="ask-mode">glass-box rag</span></div>
+          <h2 class="big split ask-title">Ask anything.<br /><span class="outline">Watch it think</span><span class="red">.</span></h2>
+          <div class="ask-box">
+            <div class="prompt big-p">
+              <form class="ask-form" id="ask-form">
+                <input id="ask-q" aria-label="Ask a question about my work" placeholder="Ask about my work…" value="Has he built a RAG system?" autocomplete="off" maxlength="300" />
+                <button class="send" id="ask-go" type="submit" aria-label="Ask" data-hover>↑</button>
+              </form>
+            </div>
+            <div class="sugg">
+              <button class="chip-btn" data-aq="How does he avoid data leakage?" type="button" data-hover>How does he avoid data leakage?</button>
+              <button class="chip-btn" data-aq="Does he know PostgreSQL?" type="button" data-hover>Does he know PostgreSQL?</button>
+              <button class="chip-btn" data-aq="What did he use autoencoders for?" type="button" data-hover>What did he use autoencoders for?</button>
+              <button class="chip-btn" data-aq="Has he done computer vision?" type="button" data-hover>Has he done computer vision?</button>
+            </div>
+          </div>
+          <div class="pipe" id="pipe"><span class="beam"></span></div>
+          <div class="results">
+            <div class="answer-card">
+              <span class="label" id="ans-label">answer</span>
+              <div class="answer" id="answer" aria-live="polite"></div>
+              <div class="checks" id="checks"></div>
+              <p class="gen-note" id="gen-note"></p>
+            </div>
+            <div class="passages" id="passages"></div>
+          </div>
+          <div class="drawers">
+            <details class="drawer"><summary id="eval-sum">tested on questions</summary><div class="in"><div class="evals" id="evals"></div><ul class="fails" id="fails"></ul></div></details>
+            <details class="drawer"><summary id="prompt-sum">the exact prompt</summary><div class="in"><pre id="prompt-pre"></pre></div></details>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB: everything after this is optional play, with a way out -->
+      <section class="sec lab-intro" id="lab">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">// the lab</span><span class="label">4 experiments · each one runs live in this tab</span></div>
+          <h2 class="big split">The <span class="outline">lab</span><span class="red">.</span></h2>
+          <p class="lab-lede">That's the work. What follows is for anyone who wants to see how the machinery thinks: four experiments, each a real model or algorithm running in your browser. Short on time? <a class="skip" href="#contact" data-hover>Skip to contact →</a></p>
+          <ol class="lab-index">
+            <li><a href="#bend" data-hover><b>05</b><span>It bends space</span><em>how a network separates what no line can</em></a></li>
+            <li><a href="#descent" data-hover><b>06</b><span>Blindfolded</span><em>you against SGD, Momentum, RMSProp and Adam</em></a></li>
+            <li><a href="#vision" data-hover><b>07</b><span>What a CNN sees</span><em>real convolutions on your camera</em></a></li>
+            <li><a href="#tokens" data-hover><b>08</b><span>Token tax</span><em>why Arabic costs an LLM more</em></a></li>
+          </ol>
+        </div>
+      </section>
+
       <!-- BEND: a live-training network shown as what it really does to space -->
       <section class="sec lab" id="bend">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 02 — how it actually works</span><span class="label">live backprop · <span id="bd-arch"></span> · <span id="bd-params"></span> params</span></div>
+          <div class="sec-head"><span class="label">// 05 — how it actually works</span><span class="label">live backprop · <span id="bd-arch"></span> · <span id="bd-params"></span> params</span></div>
           <h2 class="big split">It doesn't draw a line.<br /><span class="outline">It bends space</span><span class="red">.</span></h2>
           <p class="lab-lede">No straight line can split these two spirals, so a neural network doesn't try. Each layer stretches, squashes and folds the plane the points live on, until in the last layer a single flat cut is enough. This one is training in your browser right now. Drag to orbit.</p>
           <div class="bend-grid">
@@ -194,7 +275,7 @@
       <!-- DESCENT: the visitor is the optimizer, then four real ones try -->
       <section class="sec lab" id="descent">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 03 — optimization</span><span class="label">landscape · <span id="ds-name"></span></span></div>
+          <div class="sec-head"><span class="label">// 06 — optimization</span><span class="label">landscape · <span id="ds-name"></span></span></div>
           <h2 class="big split">Find the bottom.<br /><span class="outline">Blindfolded</span><span class="red">.</span></h2>
           <p class="lab-lede">This is training, seen from inside. An optimizer never sees the loss landscape. At every step it knows two things: the loss where it stands, and which way is downhill. You get the same deal. Ten steps, lowest point wins. Then the fog lifts and four real optimizers try it from your starting point.</p>
           <div class="ds-grid">
@@ -234,7 +315,7 @@
       <!-- VISION: real convolutions on the camera, drawn as a 3D layer stack -->
       <section class="sec lab" id="vision">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 04 — computer vision</span><span class="label" id="vs-ms">conv · relu · max-pool</span></div>
+          <div class="sec-head"><span class="label">// 07 — computer vision</span><span class="label" id="vs-ms">conv · relu · max-pool</span></div>
           <h2 class="big split">See what a CNN sees<br /><span class="outline">when it sees you</span><span class="red">.</span></h2>
           <p class="lab-lede">Every image network starts the same way. Its first layer learns small filters for oriented edges, colour contrast and spots, slides each one across the picture, and keeps what fires. These are real convolutions, running on every frame in your browser: input, eight 7×7 filters with ReLU, max-pooling, then a second layer that combines them into corners and texture.</p>
           <div class="vs-grid">
@@ -253,73 +334,6 @@
               <label class="ctl slide"><span class="label">rotate the edge filters <b id="vs-angle-v">0°</b></span><input id="vs-angle" type="range" min="0" max="180" value="0" aria-label="Rotate the edge filters" /></label>
               <p class="vs-note">The filters are set by hand to the shapes trained networks learn on their own: AlexNet's first layer (Krizhevsky et al., 2012) is mostly these Gabor-like edges and colour blobs. Layer 2 is hand-wired too. In a trained CNN, dozens more layers keep combining like this until the maps mean "eye", "wheel", "face".</p>
             </div>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- ABOUT -->
-      <section class="sec" id="about">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// 05 — about</span><span class="label" id="about-loc"></span></div>
-          <p class="statement" id="statement"></p>
-          <div class="ctx"><span id="ctx-n">read 0 / 0 tokens</span><span class="ctx-bar"><i id="ctx-bar"></i></span></div>
-          <div class="caps" id="caps"></div>
-          <div class="spec" id="spec"></div>
-        </div>
-      </section>
-
-      <!-- WORK -->
-      <section class="sec" id="work">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// 06 — work</span><span class="label" id="work-n"></span></div>
-          <h2 class="big split work-title">Selected <span class="outline">experiments</span><span class="red">.</span></h2>
-          <ul class="rows" id="rows"></ul>
-        </div>
-      </section>
-      <div class="peek" id="peek" aria-hidden="true"><canvas id="peek-c" width="640" height="400"></canvas><img id="peek-img" alt="" hidden /><p id="peek-p"></p></div>
-
-      <!-- JOURNEY (only rendered once site.js holds real entries) -->
-      <section class="sec" id="journey" hidden>
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// journey</span><span class="label">education · work · certificates</span></div>
-          <h2 class="big split">The road <span class="outline">so far</span><span class="red">.</span></h2>
-          <ol class="journey" id="journey-list"></ol>
-        </div>
-      </section>
-
-      <!-- ASK -->
-      <section class="sec" id="ask">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// 07 — ask me</span><span class="label" id="ask-mode">glass-box rag</span></div>
-          <h2 class="big split ask-title">Ask anything.<br /><span class="outline">Watch it think</span><span class="red">.</span></h2>
-          <div class="ask-box">
-            <div class="prompt big-p">
-              <form class="ask-form" id="ask-form">
-                <input id="ask-q" aria-label="Ask a question about my work" placeholder="Ask about my work…" value="Has he built a RAG system?" autocomplete="off" maxlength="300" />
-                <button class="send" id="ask-go" type="submit" aria-label="Ask" data-hover>↑</button>
-              </form>
-            </div>
-            <div class="sugg">
-              <button class="chip-btn" data-aq="How does he avoid data leakage?" type="button" data-hover>How does he avoid data leakage?</button>
-              <button class="chip-btn" data-aq="Does he know PostgreSQL?" type="button" data-hover>Does he know PostgreSQL?</button>
-              <button class="chip-btn" data-aq="What did he use autoencoders for?" type="button" data-hover>What did he use autoencoders for?</button>
-              <button class="chip-btn" data-aq="Has he done computer vision?" type="button" data-hover>Has he done computer vision?</button>
-            </div>
-          </div>
-          <div class="pipe" id="pipe"><span class="beam"></span></div>
-          <div class="results">
-            <div class="answer-card">
-              <span class="label" id="ans-label">answer</span>
-              <div class="answer" id="answer" aria-live="polite"></div>
-              <div class="checks" id="checks"></div>
-              <p class="gen-note" id="gen-note"></p>
-            </div>
-            <div class="passages" id="passages"></div>
-          </div>
-          <div class="drawers">
-            <details class="drawer"><summary id="eval-sum">tested on questions</summary><div class="in"><div class="evals" id="evals"></div><ul class="fails" id="fails"></ul></div></details>
-            <details class="drawer"><summary id="prompt-sum">the exact prompt</summary><div class="in"><pre id="prompt-pre"></pre></div></details>
           </div>
         </div>
       </section>
