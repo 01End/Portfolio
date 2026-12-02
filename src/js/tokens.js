@@ -3,7 +3,7 @@
 // Arabic token-tax interstitial. Both use the real o200k tokenizer
 // once its chunk has loaded.
 // ------------------------------------------------------------------
-import { pieces, countTokens, loadTokenizer, tokenizerReady } from './tokenizer.js';
+import { pieces, displayPieces, isRTL, countTokens, loadTokenizer, tokenizerReady } from './tokenizer.js';
 
 const TAX_EN = 'I build machine learning systems from data to production.';
 const TAX_AR = 'أبني أنظمة تعلّم الآلة من البيانات حتى الإنتاج.';
@@ -41,7 +41,16 @@ export function initStatement(text, reduced) {
 export function initTokenTax() {
   const fill = (box, text) => {
     box.replaceChildren();
-    try { pieces(text).forEach((p) => { const s = document.createElement('span'); s.textContent = p.text; box.append(s); }); }
+    box.dir = isRTL(text) ? 'rtl' : 'ltr';
+    try {
+      displayPieces(pieces(text)).forEach((t) => {
+        const s = document.createElement('span');
+        // a token that is only whitespace would be an empty chip: show the whitespace
+        if (t && !t.trim()) { s.textContent = t.replace(/ /g, '␣').replace(/\n/g, '↵').replace(/\t/g, '⇥'); s.className = 'ws'; }
+        else s.textContent = t;
+        box.append(s);
+      });
+    }
     catch { const s = document.createElement('span'); s.textContent = 'special token refused'; box.append(s); }
     return countTokens(text);
   };

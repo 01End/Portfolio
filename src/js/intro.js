@@ -22,6 +22,7 @@ export function runIntro({ reduced, lenis }) {
     lenis?.stop();
     document.getElementById('intro-skip').addEventListener('click', end);
     intro.addEventListener('click', end);
+    setTimeout(end, 5000); // hard cap: a slow device must never get stuck behind the intro
 
     const l1 = document.getElementById('intro-l1');
     const l2 = document.getElementById('intro-l2');

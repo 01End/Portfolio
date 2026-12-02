@@ -205,46 +205,82 @@ details.drawer pre {
   margin: 0;
 }
 
+/* floating "ask me": a round logo button that opens into a label on hover */
 .fab {
   position: fixed;
   z-index: 48;
   right: var(--gut-r);
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 18px;
+  justify-content: flex-end;
+  width: 62px;
+  height: 62px;
   border-radius: 999px;
-  background: var(--red);
-  color: #fff;
-  font-family: var(--f-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  box-shadow: 0 10px 40px rgba(225, 6, 0, 0.45);
-  transition: transform 0.3s var(--ease), opacity 0.3s;
+  background: rgba(10, 10, 14, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(225, 6, 0, 0.75), 0 10px 40px rgba(225, 6, 0, 0.35);
+  overflow: hidden;
+  transition: width 0.45s var(--ease), background 0.3s, transform 0.3s var(--ease), opacity 0.3s;
 }
-.fab:hover {
-  transform: translateY(-3px);
+.fab::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px var(--red);
+  animation: fab-ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes fab-ring {
+  0% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+.fab-mark {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+}
+.fab-mark svg {
+  width: 34px;
+  height: 17px;
+  overflow: visible;
+}
+.fab-label {
+  flex: none;
+  padding-left: 22px;
+  font-family: var(--f-mono);
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(10px);
+  transition: opacity 0.3s, transform 0.45s var(--ease);
+}
+.fab:hover,
+.fab:focus-visible {
+  width: 158px;
+  background: var(--red);
+}
+.fab:hover::before {
+  animation: none;
+  opacity: 0;
+}
+.fab:hover .fab-label,
+.fab:focus-visible .fab-label {
+  opacity: 1;
+  transform: none;
+}
+.fab:hover .fab-mark svg {
+  --red: #fff;
 }
 .fab.hide {
   opacity: 0;
   pointer-events: none;
   transform: translateY(20px);
 }
-.fab i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff;
-  animation: blink 1.2s infinite;
-}
-@media (max-width: 640px) {
-  .fab span {
-    display: none;
-  }
-  .fab {
-    padding: 0 16px;
-  }
-}
+

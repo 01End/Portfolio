@@ -1,7 +1,8 @@
 // fonts (self-hosted — zero external requests)
-import '@fontsource-variable/syne';
+import '@fontsource/archivo-black';
 import '@fontsource-variable/instrument-sans';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'; // Arabic token chips: real shaping on every OS
 
 // styles
 import './styles/base.css';
@@ -23,6 +24,8 @@ import { runIntro } from './js/intro.js';
 import { createHeroName, fitDisplay } from './js/name.js';
 import { initStage } from './js/stage.js';
 import { initWork } from './js/work.js';
+import { initTrain } from './js/train.js';
+import { initRace } from './js/race.js';
 import { initStatement, initTokenTax } from './js/tokens.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
@@ -53,6 +56,8 @@ document.fonts?.ready.then(relayout);
 // 1 = the camera starts inside the network; the intro pulls it back out through the name
 const zoom = { v: reduced ? 0 : 1 };
 initStage({ heroName, zoom, reduced });
+initTrain({ reduced });
+initRace({ reduced });
 initWork(projects, site);
 initStatement(site.statement, reduced);
 initTokenTax();

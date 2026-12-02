@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="13" fill="#06060a"/>
-  <g stroke="#e10600" stroke-width="2.2">
-    <line x1="21" y1="22" x2="43" y2="32"/>
-    <line x1="21" y1="42" x2="43" y2="32"/>
-    <line x1="21" y1="22" x2="21" y2="42"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 263 263">
+  <rect width="263" height="263" rx="53" fill="#050507"/>
+  <g transform="translate(26 81.28)">
+    <path fill="#EEEBE4" fill-rule="evenodd" d="M0.00 100.00 L64.00 0.00 L70.00 0.00 L91.76 34.00 L91.76 0.00 L116.76 0.00 L116.76 25.50 L142.26 0.00 L175.26 0.00 L157.72 19.94 L210.56 100.00 L177.56 100.00 L138.87 41.37 L116.76 66.50 L116.76 73.06 L134.00 100.00 L103.00 100.00 L91.48 82.00 L42.52 82.00 L31.00 100.00 Z M56.60 60.00 L77.40 60.00 L67.00 43.75 Z"/>
+    <circle cx="138.88" cy="41.4" r="8.5" fill="#E10600"/>
   </g>
-  <circle cx="21" cy="22" r="5" fill="#ebe9e2"/>
-  <circle cx="21" cy="42" r="5" fill="#ebe9e2"/>
-  <circle cx="43" cy="32" r="6.5" fill="#e10600"/>
 </svg>

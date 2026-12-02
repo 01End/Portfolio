@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
 // Page chrome: custom cursor, scroll progress ("epoch"), solid nav
-// after the stage, and the floating "Ask my AI" button.
+// after the stage, and the floating "ask me" button.
 // ------------------------------------------------------------------
 const lerp = (a, b, t) => a + (b - a) * t;
 
