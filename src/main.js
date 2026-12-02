@@ -8,68 +8,78 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/sections.css';
 
+import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import { site } from './data/site.js';
 import { projects } from './data/projects.js';
+import { evalSet } from './data/eval.js';
 
-import { renderAll } from './js/render.js';
+import { renderContent } from './js/content.js';
 import { initSmoothScroll } from './js/smooth-scroll.js';
-import { initCursor } from './js/cursor.js';
-import { initScramble } from './js/scramble.js';
-import { initNeuralBg } from './js/neural-bg.js';
-import { initModal } from './js/modal.js';
-import { runPreloader } from './js/preloader.js';
-import { heroIntro, initAnimations } from './js/animations.js';
-import { restoreTheme, initTheme } from './js/theme.js';
-import { initHud } from './js/hud.js';
-import { initHero3d } from './js/hero3d.js';
-import { initWarp } from './js/warp.js';
-import { initPlayground } from './js/playground.js';
+import { initCursor, initScrollChrome } from './js/chrome.js';
 import { initScrollbar } from './js/scrollbar.js';
+import { runIntro } from './js/intro.js';
+import { createHeroName, fitDisplay } from './js/name.js';
+import { initStage } from './js/stage.js';
+import { initWork } from './js/work.js';
+import { initStatement, initTokenTax } from './js/tokens.js';
+import { initAsk } from './js/ask.js';
+import { initReveals } from './js/reveals.js';
+import { buildKnowledge } from './js/knowledge.js';
+import { loadTokenizer, pieces } from './js/tokenizer.js';
 
-restoreTheme(); // before first paint of the app shell
+// The full motion experience plays for everyone by default; ?motion=0 gives
+// the static version (no intro, no smooth scroll, no reveals).
+const reduced = new URLSearchParams(location.search).get('motion') === '0';
+const finePointer = matchMedia('(pointer: fine)').matches;
 
-// The full motion experience plays for everyone by default — a portfolio's
-// impact lives in the animation, and many machines have the OS "reduce motion"
-// flag on for performance reasons rather than a real need for stillness.
-// Anyone who genuinely wants the static version can append ?motion=0.
-const motionParam = new URLSearchParams(location.search).get('motion');
-const reduced = motionParam === '0';
-if (reduced) document.documentElement.classList.add('no-anim');
+// The sticky stage changes page height after load; always open at the top.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.scrollTo(0, 0);
 
-async function boot() {
-  // Chrome's deferred scroll restoration fights the pinned sections
-  // (pin-spacers change the page height after load and the browser
-  // re-applies the old scroll position seconds later). The site always
-  // opens at the top — preloader into hero.
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  window.scrollTo(0, 0);
+renderContent(site);
+const { lenis } = initSmoothScroll(reduced);
+initCursor();
+initScrollChrome();
 
-  renderAll(site, projects);
+const heroName = createHeroName(site, { finePointer });
+const relayout = () => { heroName.layout(); fitDisplay(); ScrollTrigger.refresh(); };
+heroName.layout();
+fitDisplay();
+window.addEventListener('resize', () => requestAnimationFrame(relayout));
+document.fonts?.ready.then(relayout);
 
-  const lenis = reduced ? null : initSmoothScroll();
-  lenis?.stop(); // hold the page still behind the preloader
+// 1 = the camera starts inside the network; the intro pulls it back out through the name
+const zoom = { v: reduced ? 0 : 1 };
+initStage({ heroName, zoom, reduced });
+initWork(projects, site);
+initStatement(site.statement, reduced);
+initTokenTax();
+const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: site.askEndpoint, reduced });
+initReveals(reduced);
+initScrollbar(lenis);
 
-  initCursor();
-  initTheme();
-  initHud(site);
-  initScramble(reduced);
-  initNeuralBg(reduced);
-  initModal(projects, lenis);
-  initAnimations({ lenis, reduced });
-  initWarp(reduced);
-  initPlayground();
-
-  await runPreloader(reduced);
-
-  lenis?.start();
-  heroIntro(reduced);
-  ScrollTrigger.refresh();
-  initScrollbar(lenis);
-
-  // decorative — loads three.js after the intro is already playing
-  initHero3d(reduced);
+// the tagline streams in token by token, like a model writing it
+async function streamTagline() {
+  const box = document.getElementById('tagline');
+  await Promise.race([loadTokenizer(), new Promise((r) => setTimeout(r, 900))]);
+  box.textContent = '';
+  for (const p of pieces(site.tagline)) {
+    const s = document.createElement('span');
+    s.className = 'tk new';
+    s.textContent = p.text;
+    box.append(s);
+    setTimeout(() => s.classList.remove('new'), 60);
+    await new Promise((r) => setTimeout(r, 34 + Math.random() * 40));
+  }
 }
 
-boot();
+runIntro({ reduced, lenis }).then(() => {
+  if (reduced) { loadTokenizer(); return; }
+  gsap.to(zoom, { v: 0, duration: 2.1, ease: 'expo.inOut' });
+  gsap.from('.role, .tagline, .ctas > *', { y: 24, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.06, delay: 1.3 });
+  streamTagline();
+  ScrollTrigger.refresh();
+});

@@ -126,6 +126,21 @@
       <div><label>hue (cover tint 0–360)</label><input type="text" id="f-hue" value="200" /></div>
       <div class="checkline" style="align-self:end"><input type="checkbox" id="f-featured" /><label for="f-featured">featured (full-width)</label></div>
     </div>
+    <div class="row">
+      <div><label>short title (the giant name in the work list — keep it to 2–3 words)</label><input type="text" id="f-short" placeholder="Endurance Recovery" /></div>
+      <div><label>cover animation (used until you upload a screenshot)</label>
+        <select id="f-art">
+          <option value="">auto</option>
+          <option value="curves">curves — values settling over time</option>
+          <option value="hourglass">hourglass — encoder / bottleneck</option>
+          <option value="chunks">chunks — documents + retrieval</option>
+          <option value="grid">grid — live dashboard</option>
+          <option value="clusters">clusters — groups / segmentation</option>
+          <option value="wave">wave — audio / signals</option>
+          <option value="calendar">calendar — streaks / habits</option>
+        </select>
+      </div>
+    </div>
     <label>tagline (one line under the title)</label><input type="text" id="f-tagline" />
     <label>description (modal intro)</label><textarea id="f-description"></textarea>
     <label>problem</label><textarea id="f-problem"></textarea>
@@ -266,6 +281,8 @@
     $('f-category').value = p?.category || 'ml';
     $('f-hue').value = p?.hue ?? 200;
     $('f-featured').checked = !!p?.featured;
+    $('f-short').value = p?.short || '';
+    $('f-art').value = p?.art || '';
     $('f-tagline').value = p?.tagline || '';
     $('f-description').value = p?.description || '';
     $('f-problem').value = p?.problem || '';
@@ -381,8 +398,11 @@
         uploaded.push(`projects/${id}/${name}`);
       }
       const proj = {
+        ...(editing || {}), // keep any fields this form does not edit
         id,
         title: $('f-title').value.trim(),
+        short: $('f-short').value.trim(),
+        art: $('f-art').value,
         category: $('f-category').value,
         featured: $('f-featured').checked,
         hue: Math.max(0, Math.min(360, parseInt($('f-hue').value, 10) || 0)),

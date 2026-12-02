@@ -1,95 +1,148 @@
 /* ============================================================
-   BASE — reset, design tokens, typography, global chrome
+   BASE — tokens, reset, scrollbar, global chrome
+   One dark, cinematic world. The accent comes from site.js.
    ============================================================ */
 
 :root {
-  /* palette (dark — default) */
-  --bg: #06060a;
-  --bg-soft: #0b0b12;
-  --surface: #10101a;
-  --surface-2: #16161f;
-  --text: #ebe9e2;
-  --text-dim: #8b8b96;
-  --line: rgba(235, 233, 226, 0.09);
-  --line-strong: rgba(235, 233, 226, 0.25);
-  --ink-stroke: rgba(235, 233, 226, 0.28); /* marquee outline text */
-  --canvas-node: 235, 233, 226; /* neural constellation nodes/links (rgb triplet) */
-  --card-hint-bg: rgba(6, 6, 10, 0.72);
-  --backdrop: rgba(4, 4, 8, 0.78);
-  --nav-glass: rgba(6, 6, 10, 0.68);
-  --cover-grid: rgba(235, 233, 226, 0.045);
-  --scroll-track: rgba(235, 233, 226, 0.05); /* scrollbar gauge rail */
-  --tag-bg: #d8fb43; /* acid tag chips on work covers */
-  --tag-text: #0c0c10;
-  --accent: #e10600; /* overridden from site.js at runtime */
-  --accent-soft: rgba(225, 6, 0, 0.14);
+  --bg: #050507;
+  --bg-2: #0b0b10;
+  --ink: #eeebe4;
+  --ink-2: #a4a1ab;
+  --ink-3: #5f5d68;
+  --line: rgba(238, 235, 228, 0.09);
+  --line-2: rgba(238, 235, 228, 0.18);
+  --red: #e10600; /* overridden from site.js accent at runtime */
+  --hot: #ff3b2f;
+  --cyan: #3fd0ff;
+  --ok: #3ddc84;
+  --glass: rgba(14, 14, 20, 0.62);
+  --accent: var(--red);
+  --accent-soft: rgba(225, 6, 0, 0.22);
+  --scroll-track: rgba(238, 235, 228, 0.05);
 
-  /* type */
-  --font-display: 'Syne Variable', sans-serif;
-  --font-body: 'Instrument Sans Variable', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', monospace;
+  --f-display: 'Syne Variable', 'Arial Black', Impact, system-ui, sans-serif;
+  --f-body: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* rhythm */
-  --pad: clamp(1.25rem, 4vw, 4rem);
-  --section-gap: clamp(6rem, 14vh, 11rem);
-
-  /* motion */
+  --gut: max(clamp(16px, 4vw, 56px), env(safe-area-inset-left, 0px));
+  --gut-r: max(clamp(16px, 4vw, 56px), env(safe-area-inset-right, 0px));
+  --ease: cubic-bezier(0.7, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-snap: cubic-bezier(0.65, 0, 0.35, 1);
-
-  /* layers */
   --z-nav: 50;
-  --z-modal: 80;
-  --z-cursor: 100;
-  --z-preloader: 120;
+  color-scheme: dark;
 }
-
-/* light theme — toggled via THEME[·] in the nav, persisted in localStorage */
-html[data-theme='light'] {
-  --bg: #f1efe9;
-  --bg-soft: #e9e7df;
-  --surface: #e2e0d8;
-  --surface-2: #d9d7cf;
-  --text: #131318;
-  --text-dim: #6b6b74;
-  --line: rgba(19, 19, 24, 0.12);
-  --line-strong: rgba(19, 19, 24, 0.3);
-  --ink-stroke: rgba(19, 19, 24, 0.32);
-  --canvas-node: 19, 19, 24;
-  --card-hint-bg: rgba(241, 239, 233, 0.8);
-  --backdrop: rgba(233, 231, 223, 0.8);
-  --nav-glass: rgba(241, 239, 233, 0.72);
-  --cover-grid: rgba(19, 19, 24, 0.06);
-  --scroll-track: rgba(19, 19, 24, 0.06);
+@property --ang {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+body {
   margin: 0;
-  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+}
+::selection {
+  background: var(--red);
+  color: #fff;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+img {
+  max-width: 100%;
+  display: block;
+}
+:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+}
+.mono {
+  font-family: var(--f-mono);
+}
+.red {
+  color: var(--red);
+}
+.wrap {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding-left: var(--gut);
+  padding-right: var(--gut-r);
+}
+.label {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-/* ---- scrollbar --------------------------------------------------- */
-
-/* HUD-style gauge: a faint rail with a crisp accent pill that grows on
-   grab. The thumb sits inside a transparent border, so shrinking the
-   border on hover/active fattens the pill — a clean tactile cue. */
+/* ---- scrollbar: faint rail + accent pill ------------------------- */
 html {
   scrollbar-width: thin;
   scrollbar-color: var(--accent) var(--scroll-track);
 }
-
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-
 ::-webkit-scrollbar-track {
   background: var(--scroll-track);
 }
-
 ::-webkit-scrollbar-thumb {
   background: var(--accent);
   background-clip: padding-box;
@@ -97,21 +150,6 @@ html {
   border-radius: 999px;
   min-height: 44px;
 }
-
-::-webkit-scrollbar-thumb:hover {
-  border-width: 2px;
-}
-
-::-webkit-scrollbar-thumb:active {
-  border-width: 1px;
-}
-
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* when the custom scrollbar is active, hide the native root bar
-   (inner scrollers like the modal keep their styled native bar) */
 html.custom-sb {
   scrollbar-width: none;
 }
@@ -119,9 +157,6 @@ html.custom-sb::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
-
-/* ---- custom scrollbar (haoqi-style edge rail) ------------------- */
-
 .scrollbar {
   position: fixed;
   top: 0;
@@ -134,8 +169,6 @@ html.custom-sb::-webkit-scrollbar {
   opacity: 0;
   transition: opacity 0.35s ease;
 }
-
-/* the faint full-height rail */
 .scrollbar::before {
   content: '';
   position: absolute;
@@ -145,11 +178,9 @@ html.custom-sb::-webkit-scrollbar {
   width: 2px;
   background: var(--scroll-track);
 }
-
 .scrollbar.is-visible {
   opacity: 1;
 }
-
 .scrollbar-thumb {
   position: absolute;
   top: 0;
@@ -162,298 +193,195 @@ html.custom-sb::-webkit-scrollbar {
   will-change: transform;
   transition: width 0.16s var(--ease-out), box-shadow 0.2s ease;
 }
-
-.scrollbar:hover .scrollbar-thumb {
-  width: 6px;
-}
-
+.scrollbar:hover .scrollbar-thumb,
 .scrollbar-thumb.is-drag,
 .scrollbar.is-drag .scrollbar-thumb {
   width: 6px;
+}
+.scrollbar-thumb.is-drag,
+.scrollbar.is-drag .scrollbar-thumb {
   cursor: grabbing;
   box-shadow: 0 0 10px var(--accent-soft);
 }
 
-html,
-body {
-  background: var(--bg);
-  color: var(--text);
-  overscroll-behavior-y: none;
-  transition: background 0.4s ease, color 0.4s ease;
-}
-
-body {
-  font-family: var(--font-body);
-  font-size: 1.0625rem;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  min-height: 100svh;
-  overflow-x: clip;
-}
-
-::selection {
-  background: var(--accent);
-  color: #fff;
-}
-
-img {
-  max-width: 100%;
-  display: block;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-/* native cursor hidden only when the custom one is active */
-body.has-cursor,
-body.has-cursor a,
-body.has-cursor button {
-  cursor: none;
-}
-
-/* ---- utilities ------------------------------------------------ */
-
-.mono {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.02em;
-}
-
-.accent { color: var(--accent); }
-.dim { color: var(--text-dim); }
-
-/* ---- headings ------------------------------------------------- */
-
-h1, h2, h3 {
-  font-family: var(--font-display);
-  font-weight: 800;
-  text-transform: uppercase;
-  line-height: 0.95;
-  letter-spacing: -0.015em;
-}
-
-/* split-line reveal scaffolding */
-.reveal-line {
-  display: block;
-  overflow: hidden;
-}
-.reveal-line > span {
-  display: block;
-  transform: translateY(110%);
-}
-html.no-anim .reveal-line > span { transform: none; }
-
-/* ---- grain overlay -------------------------------------------- */
-
+/* ---- grain, cursor, progress ------------------------------------- */
 .grain {
   position: fixed;
   inset: -50%;
-  width: 200%;
-  height: 200%;
+  z-index: 55;
   pointer-events: none;
-  z-index: 90;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain-shift 0.9s steps(4) infinite;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1s steps(6) infinite;
 }
-
-@keyframes grain-shift {
+@keyframes grain {
   0% { transform: translate(0, 0); }
-  25% { transform: translate(-2%, 1%); }
-  50% { transform: translate(1%, -2%); }
-  75% { transform: translate(-1%, 2%); }
-  100% { transform: translate(2%, -1%); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -4%); }
+  60% { transform: translate(-4%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
 }
-
-/* ---- custom cursor -------------------------------------------- */
-
-.cursor-dot,
-.cursor-ring {
+.cursor,
+.cursor-dot {
   position: fixed;
   top: 0;
   left: 0;
+  z-index: 70;
   pointer-events: none;
-  z-index: var(--z-cursor);
   border-radius: 50%;
-  opacity: 0;
+  mix-blend-mode: difference;
 }
-
-.cursor-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
-}
-
-.cursor-ring {
+.cursor {
   width: 34px;
   height: 34px;
-  border: 1px solid var(--line-strong);
-  transition: border-color 0.25s ease;
+  margin: -17px 0 0 -17px;
+  border: 1px solid #fff;
+  transition: width 0.25s, height 0.25s, margin 0.25s, background 0.25s;
 }
-
-.cursor-ring.is-hover {
-  border-color: var(--accent);
+.cursor.big {
+  width: 70px;
+  height: 70px;
+  margin: -35px 0 0 -35px;
+  background: #fff;
 }
-
-/* ---- epoch (scroll) progress ----------------------------------- */
-
-#epoch-progress {
+.cursor-dot {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  background: #fff;
+}
+@media (pointer: coarse) {
+  .cursor,
+  .cursor-dot {
+    display: none;
+  }
+}
+.progress {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   height: 2px;
-  /* above the nav so its glow isn't smeared by the nav's backdrop blur */
-  z-index: calc(var(--z-nav) + 1);
+  z-index: 52;
   pointer-events: none;
 }
-
-.epoch-fill {
+.progress i {
+  display: block;
   height: 100%;
-  width: 0%;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
+  width: 100%;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+  box-shadow: 0 0 12px var(--red);
 }
 
-.epoch-label {
+/* ---- nav --------------------------------------------------------- */
+.nav {
   position: fixed;
-  right: 1rem;
-  bottom: 0.85rem;
-  font-size: 0.65rem;
-  color: var(--text-dim);
-  letter-spacing: 0.08em;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-.epoch-label.is-visible {
-  opacity: 1;
-}
-
-html.no-anim .epoch-label.is-visible {
-  opacity: 1;
-}
-
-/* ---- HUD instrument layer -------------------------------------- */
-
-.hud-item {
-  position: fixed;
-  bottom: 0.85rem;
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  color: var(--text-dim);
-  pointer-events: none;
-  z-index: var(--z-nav);
-}
-
-.hud-left {
-  left: 1rem;
-}
-
-.hud-center {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-/* ---- blueprint grid overlay ------------------------------------- */
-
-#blueprint {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.bp-line {
-  position: absolute;
-  background: var(--line);
-  opacity: 0.55;
-}
-
-.bp-v {
   top: 0;
-  bottom: 0;
-  width: 1px;
-}
-
-.bp-h {
   left: 0;
   right: 0;
-  height: 1px;
+  z-index: var(--z-nav);
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid transparent;
+  transition: background 0.35s, border-color 0.35s;
 }
-
-.bp-cross {
-  position: absolute;
-  width: 13px;
-  height: 13px;
-  transform: translate(-50%, -50%);
+.nav.solid {
+  background: rgba(5, 5, 7, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: var(--line);
 }
-
-.bp-cross::before,
-.bp-cross::after {
+.nav-in {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 68px;
+  padding-left: var(--gut);
+  padding-right: var(--gut-r);
+}
+.logo {
+  font-family: var(--f-mono);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.logo span {
+  color: var(--red);
+}
+.nav-links {
+  display: flex;
+  gap: 30px;
+  margin: 0 auto;
+  font-family: var(--f-mono);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.nav-links a {
+  position: relative;
+  transition: color 0.2s;
+}
+.nav-links a:hover {
+  color: var(--ink);
+}
+.nav-links a::after {
   content: '';
   position: absolute;
-  background: var(--text-dim);
-  opacity: 0.6;
-}
-
-.bp-cross::before {
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-}
-
-.bp-cross::after {
-  top: 50%;
   left: 0;
   right: 0;
+  bottom: -4px;
   height: 1px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s var(--ease);
+}
+.nav-links a:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
-/* ---- sections shared ------------------------------------------ */
-
-.section,
-#work {
-  padding: var(--section-gap) var(--pad) 0;
+/* ---- intro: the prompt box --------------------------------------- */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
 }
-
-.section-head {
-  margin-bottom: clamp(2.5rem, 6vh, 5rem);
+.intro.gone {
+  pointer-events: none;
 }
-
-.section-label {
-  display: block;
-  color: var(--text-dim);
-  margin-bottom: 1.1rem;
+.intro-skip {
+  position: absolute;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
-
-.section-title {
-  font-size: clamp(2.4rem, 6.5vw, 5.5rem);
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  vertical-align: -0.18em;
+  background: var(--red);
+  margin-left: 2px;
+  animation: blink 1s steps(1) infinite;
 }
-
-/* ---- reduced motion -------------------------------------------- */
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .grain { animation: none; }
-  html:focus-within { scroll-behavior: auto; }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .grain {
+    animation: none;
   }
 }

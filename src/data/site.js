@@ -10,7 +10,7 @@ export const site = {
   title: 'Machine Learning Engineer',
   tagline:
     'I build end-to-end ML systems — from raw data to deployed models — and the full-stack apps that put them in people’s hands.',
-  eyebrow: '// ml engineer — portfolio v1.0',
+  eyebrow: '// machine learning engineer — portfolio v2.0',
   location: 'Egypt · UTC+2',
   status: 'open to work', // shown in the nav pill
 
@@ -33,17 +33,29 @@ export const site = {
   // to 'cv/Ahmed-Khaled-CV.pdf' — the button appears automatically.
   cvUrl: null,
 
+  // ---- live assistant ("Ask my AI") -------------------------------
+  // URL of the answer worker in /worker (see README). Leave null and the
+  // assistant answers by quoting the best-matching passage instead.
+  askEndpoint: null,
+
   // ---- about ----------------------------------------------------
+  // The big statement that lights up token by token as you scroll.
+  statement:
+    'I like owning the whole pipeline: framing the problem, wrangling the data, training and evaluating models, and shipping them as real applications people use. When a model ships, I care about the boring parts too: leakage checks, tests and honest evaluation.',
+
+  // Four tiles under the statement.
+  capabilities: [
+    { tag: 'pipelines', title: 'Data → deployed', text: 'Leakage-checked features, date-ordered splits, tested inference modules, apps on top.' },
+    { tag: 'deep learning', title: 'Representations', text: 'Autoencoders and embeddings in TensorFlow and Keras, benchmarked against honest baselines.' },
+    { tag: 'llm systems', title: 'RAG that cites', text: 'Chunking, retrieval, hybrid ranking and grounded generation, measured with evals.' },
+    { tag: 'product', title: 'Full-stack', text: "React, Node, PostgreSQL and PWAs: the engineering that puts models in people's hands." },
+  ],
+
+  // Paragraphs the assistant searches (not shown as-is on the page).
   about: [
     'I’m Ahmed — a machine learning engineer who likes owning the whole pipeline: framing the problem, wrangling the data, training and evaluating models, and shipping them as real applications people can use.',
     'My work spans classical ML, deep learning, and retrieval-augmented generation — plus the full-stack engineering (React, Node, Firebase) needed to wrap models in products.',
     'When a model ships, I care about the boring-but-critical parts too: leakage checks, monotonicity constraints, tests, and honest evaluation.',
-  ],
-
-  stats: [
-    { value: 10, suffix: '+', label: 'projects built end-to-end' },
-    { value: 6, suffix: '', label: 'ML pipelines shipped' },
-    { value: 3, suffix: '+', label: 'years writing code' },
   ],
 
   // ---- journey (timeline) ----------------------------------------
