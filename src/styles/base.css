@@ -161,13 +161,17 @@ html.custom-sb::-webkit-scrollbar {
   position: fixed;
   top: 0;
   right: 0;
-  width: 12px;
+  width: 14px;
   height: 100vh;
   height: 100svh;
   z-index: var(--z-nav);
-  pointer-events: none;
+  pointer-events: auto; /* the rail is a click target: click to jump */
+  cursor: pointer;
   opacity: 0;
   transition: opacity 0.35s ease;
+}
+.scrollbar:hover {
+  opacity: 1;
 }
 .scrollbar::before {
   content: '';
@@ -180,6 +184,14 @@ html.custom-sb::-webkit-scrollbar {
 }
 .scrollbar.is-visible {
   opacity: 1;
+}
+.scrollbar-thumb::after {
+  content: ''; /* a 16px-wide grab area around the thin visible pill */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 16px;
 }
 .scrollbar-thumb {
   position: absolute;

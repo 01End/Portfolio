@@ -20,9 +20,10 @@ export function initScrollbar(lenis) {
   document.body.appendChild(bar);
 
   const scrollTop = () => (lenis ? lenis.scroll : window.scrollY);
+  // force: Lenis ignores scrollTo while stopped or locked unless forced
   const scrollTo = (y, immediate) =>
     lenis
-      ? lenis.scrollTo(y, { immediate, duration: immediate ? 0 : 0.6 })
+      ? lenis.scrollTo(y, { immediate, force: true, duration: immediate ? 0 : 0.6 })
       : window.scrollTo({ top: y, behavior: immediate ? 'auto' : 'smooth' });
 
   let trackH = 0;
@@ -76,8 +77,8 @@ export function initScrollbar(lenis) {
     startScroll = scrollTop();
     thumb.setPointerCapture(e.pointerId);
     bar.classList.add('is-drag', 'is-visible');
-    lenis?.stop();
     e.preventDefault();
+    e.stopPropagation(); // don't let the rail's jump handler run too
   });
 
   thumb.addEventListener('pointermove', (e) => {
@@ -93,13 +94,13 @@ export function initScrollbar(lenis) {
     dragging = false;
     thumb.releasePointerCapture?.(e.pointerId);
     bar.classList.remove('is-drag');
-    lenis?.start();
     reveal();
   };
   thumb.addEventListener('pointerup', endDrag);
   thumb.addEventListener('pointercancel', endDrag);
 
   // --- click the rail to jump ---------------------------------------
+  bar.addEventListener('pointerenter', reveal);
   bar.addEventListener('pointerdown', (e) => {
     if (e.target === thumb) return;
     const p = Math.min(Math.max((e.clientY - thumbH / 2) / maxTravel, 0), 1);

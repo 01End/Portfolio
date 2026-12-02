@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Ahmed Khaled — ML Engineer</title>
-    <meta name="description" content="Portfolio of Ahmed Khaled — Machine Learning Engineer. A live neural network you can draw on, break and fool, an Ask-my-AI that shows its whole RAG pipeline, and end-to-end ML projects." />
-    <meta property="og:title" content="Ahmed Khaled — ML Engineer" />
-    <meta property="og:description" content="My real neural network, live in your browser: draw a digit, switch neurons off, fool it with an adversarial attack. Plus an AI that shows its sources." />
+    <title>Ahmed Khaled — AI Engineer</title>
+    <meta name="description" content="Ahmed Khaled, AI engineer in Doha, Qatar: LLM assistants with tool use, Arabic and English hybrid search, and production ML with honest evaluation. Plus a live neural network you can draw on, break and fool." />
+    <meta property="og:title" content="Ahmed Khaled — AI Engineer" />
+    <meta property="og:description" content="AI engineer in Doha: LLM assistants, Arabic and English search, production ML with metrics. Plus a real neural network, live in your browser." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://01end.github.io/Portfolio/" />
-    <meta property="og:site_name" content="Ahmed Khaled — ML Engineer" />
+    <meta property="og:site_name" content="Ahmed Khaled — AI Engineer" />
     <meta property="og:image" content="https://01end.github.io/Portfolio/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Ahmed Khaled — ML Engineer" />
-    <meta name="twitter:description" content="A live neural network you can draw on, break and fool — and an AI that shows its sources." />
+    <meta name="twitter:title" content="Ahmed Khaled — AI Engineer" />
+    <meta name="twitter:description" content="AI engineer in Doha: LLM assistants, Arabic and English search, production ML with metrics." />
     <meta name="twitter:image" content="https://01end.github.io/Portfolio/og.png" />
     <link rel="canonical" href="https://01end.github.io/Portfolio/" />
     <meta name="theme-color" content="#050507" />
@@ -27,10 +27,11 @@
       "@context": "https://schema.org",
       "@type": "Person",
       "name": "Ahmed Khaled",
-      "jobTitle": "Machine Learning Engineer",
+      "jobTitle": "AI Engineer",
+      "address": { "@type": "PostalAddress", "addressLocality": "Doha", "addressCountry": "QA" },
       "url": "https://01end.github.io/Portfolio/",
-      "sameAs": ["https://github.com/01End"],
-      "knowsAbout": ["Machine Learning", "Deep Learning", "Retrieval-Augmented Generation", "Neural Network Interpretability", "Data Science", "Full-Stack Development"]
+      "sameAs": ["https://github.com/01End", "https://www.linkedin.com/in/akhaledk"],
+      "knowsAbout": ["Large Language Models", "LLM Tool Use", "Retrieval-Augmented Generation", "Hybrid Search", "LLM Evaluation", "Machine Learning", "Computer Vision", "MLOps"]
     }
     </script>
     <script type="module" src="/src/main.js"></script>
@@ -192,15 +193,15 @@
           <div class="ask-box">
             <div class="prompt big-p">
               <form class="ask-form" id="ask-form">
-                <input id="ask-q" aria-label="Ask a question about my work" placeholder="Ask about my work…" value="Has he built a RAG system?" autocomplete="off" maxlength="300" />
+                <input id="ask-q" aria-label="Ask a question about my work" placeholder="Ask about my work…" value="How does he stop the model from inventing prices?" autocomplete="off" maxlength="300" />
                 <button class="send" id="ask-go" type="submit" aria-label="Ask" data-hover>↑</button>
               </form>
             </div>
             <div class="sugg">
               <button class="chip-btn" data-aq="How does he avoid data leakage?" type="button" data-hover>How does he avoid data leakage?</button>
-              <button class="chip-btn" data-aq="Does he know PostgreSQL?" type="button" data-hover>Does he know PostgreSQL?</button>
-              <button class="chip-btn" data-aq="What did he use autoencoders for?" type="button" data-hover>What did he use autoencoders for?</button>
-              <button class="chip-btn" data-aq="Has he done computer vision?" type="button" data-hover>Has he done computer vision?</button>
+              <button class="chip-btn" data-aq="What F1 did the fire detector reach?" type="button" data-hover>What F1 did the fire detector reach?</button>
+              <button class="chip-btn" data-aq="Has he built search in Arabic?" type="button" data-hover>Has he built search in Arabic?</button>
+              <button class="chip-btn" data-aq="Has he used Kafka in production?" type="button" data-hover>Has he used Kafka in production?</button>
             </div>
           </div>
           <div class="pipe" id="pipe"><span class="beam"></span></div>
@@ -351,7 +352,7 @@
               <div class="tok-row"><div class="hd"><span>العربية · same meaning</span><b id="ar-n">–</b></div><div class="toks" id="ar-t" dir="rtl"></div></div>
             </div>
             <div>
-              <p class="tax-copy">Models read tokens, not words. The same sentence in Arabic splits into more pieces, so it costs more, answers slower and fits less into the context window. If you build LLM products for Egypt, this is your budget and your latency.</p>
+              <p class="tax-copy">Models read tokens, not words. The same sentence in Arabic splits into more pieces, so it costs more, answers slower and fits less into the context window. If you build LLM products for Arabic speakers, like the assistants I build in Doha, this is your budget and your latency.</p>
               <div class="try"><div class="hd"><span>try your own text</span><span id="try-n">–</span></div><textarea id="try-in" aria-label="Text to tokenize" spellcheck="false">ship it 🚀 then measure</textarea><div class="toks" id="try-t"></div></div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------
-// "Ask my AI" — retrieval-augmented answers with every step visible:
+// "Ask me" — retrieval-augmented answers with every step visible:
 // tokenize → search → rank → prompt → generate → verify citations.
 // Retrieval always runs in the browser. Generation runs on the optional
 // answer worker (site.askEndpoint); without it, the assistant quotes the
@@ -15,8 +15,8 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const fmtMs = (ms) => (ms < 0.1 ? '<0.1 ms' : ms < 1000 ? ms.toFixed(ms < 10 ? 1 : 0) + ' ms' : (ms / 1000).toFixed(2) + ' s');
 const STEPS = [['tok', 'TOKENIZE'], ['search', 'SEARCH'], ['rank', 'RANK'], ['prompt', 'PROMPT'], ['gen', 'GENERATE'], ['verify', 'VERIFY']];
 
-export function initAsk({ passages, evalSet, name, endpoint, reduced }) {
-  const index = buildIndex(passages);
+export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [] }) {
+  const index = buildIndex(passages, { ignore });
   const pipe = $('pipe');
   STEPS.forEach(([k, label]) => { const n = el('div', 'node'); n.dataset.k = k; n.append(el('i'), el('b', null, label), el('span', null, '')); pipe.append(n); });
   const node = (k) => pipe.querySelector(`.node[data-k="${k}"]`);
@@ -174,7 +174,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced }) {
   const ev = runEval(index, evalSet);
   const box = $('evals');
   Object.entries(ev.res).forEach(([nm, r]) => { const d = el('div', nm === 'Hybrid' ? 'best' : ''); d.append(el('b', null, pct(r.h3)), el('span', null, `${nm.toLowerCase()} · top-3 hit · mrr ${r.mrr.toFixed(2)}`)); box.append(d); });
-  $('eval-sum').textContent = `tested on ${ev.n} questions · ${pct(ev.res.Hybrid.h3)} top-3 · ${ev.fails.length} misses, all shown`;
+  $('eval-sum').textContent = `tested on ${ev.n} questions · ${pct(ev.res.Hybrid.h3)} top-3 · ${ev.fails.length} ${ev.fails.length === 1 ? 'miss' : 'misses'}, all shown`;
   ev.fails.forEach((f) => { const li = el('li', null, f.q); li.append(el('small', null, `wanted ${f.gold.join(' / ')} · got ${f.got.join(', ')}`)); $('fails').append(li); });
 
   loadTokenizer().then(() => {

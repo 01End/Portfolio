@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------
-// Knowledge base + retrieval for "Ask my AI". Pure (no DOM), so the
+// Knowledge base + retrieval for "Ask me". Pure (no DOM), so the
 // same code builds the index in the browser and writes
 // public/knowledge.json at build time for the optional answer worker.
 //
@@ -19,14 +19,18 @@ const MODEL_FACTS = {
   testAccuracy: '97.29%',
 };
 
+export const nameWords = (site) => [site.firstName, site.lastName].map((w) => String(w).toLowerCase());
+
 export function buildKnowledge(site, projects) {
   const name = `${titleCase(site.firstName)} ${titleCase(site.lastName)}`;
   const first = titleCase(site.firstName);
   const P = [];
   const add = (id, type, title, text, extra = {}) => P.push({ id, type, title, text: text.replace(/\s+/g, ' ').trim(), ...extra });
 
-  add('profile', 'profile', 'Profile', `${name} is a ${site.title.toLowerCase()} based in ${site.location}. Current status: ${site.status}.`);
-  (site.about || []).forEach((t, i) => add(`about-${i + 1}`, 'profile', i === 0 ? 'About' : i === 1 ? 'Range of work' : 'How he ships models', t));
+  const role = site.title.toLowerCase();
+  add('profile', 'profile', 'Profile', `${name} is ${/^[aeiou]/.test(role) ? 'an' : 'a'} ${role} based in ${site.location}. Current status: ${site.status}.${site.lookingFor ? ` He is looking for ${site.lookingFor}.` : ''}`);
+  // about entries are strings or { title, text }
+  (site.about || []).forEach((a, i) => add(`about-${i + 1}`, 'profile', a.title || (i === 0 ? 'About' : 'About'), a.text || a));
 
   const links = [];
   if (site.email) links.push(`email at ${site.email}`);
@@ -38,17 +42,21 @@ export function buildKnowledge(site, projects) {
   const timeline = site.timeline || [];
   const real = timeline.filter((t) => ![t.title, t.place, t.period, t.note].some(isPlaceholder));
   if (real.length) {
-    real.forEach((t, i) => add(`t-${i + 1}`, t.tag === 'work' ? 'experience' : 'education', `${t.title}, ${t.place}`, `${t.title} at ${t.place} (${t.period}, ${t.tag}). ${t.note || ''}`));
+    const verb = { education: 'Studied for a', work: 'Works as', cert: 'Completed' };
+    real.forEach((t, i) => add(`t-${i + 1}`, t.tag === 'work' ? 'experience' : 'education', `${t.title}, ${t.place}`, `${verb[t.tag] || ''} ${t.title} at ${t.place} (${t.period}, ${t.tag}). ${t.note || ''}`));
   } else {
     add('experience', 'placeholder', 'Work history', 'Work history, education and certificates have not been published on the portfolio yet.');
   }
 
   projects.forEach((p) => add(`p-${p.id}`, 'project', p.title, [
-    `${p.title} (${p.year}): ${p.tagline}.`, p.description, p.problem, p.approach, p.results, `Built with ${(p.tech || []).join(', ')}.`,
+    `${p.title} (${p.org ? `${p.org}, ` : ''}${p.year}): ${p.tagline}.`, p.description, p.problem, p.approach, p.results,
+    (p.metrics || []).length ? `Metrics: ${p.metrics.map((m) => `${m.l}: ${m.v}`).join('; ')}.` : '',
+    (p.proof || []).length ? `${p.proof.join('. ')}.` : '',
+    `Built with ${(p.tech || []).join(', ')}.`,
   ].filter(Boolean).join(' '), { project: p.id }));
 
   add('m-digits', 'model', 'The digit model on this page', `The handwritten digit model on this page is a multilayer perceptron, 784 to 128 to 64 to 10, with ${MODEL_FACTS.params.toLocaleString('en-US')} parameters and ReLU activations, trained with Keras on MNIST with plus or minus 2 pixel shift augmentation. It reaches ${MODEL_FACTS.testAccuracy} accuracy on the 10,000 MNIST test images and runs on an inference engine ${first} wrote from scratch in JavaScript, verified to match the Python logits.`);
-  add('m-assistant', 'model', 'How this assistant works', `This portfolio assistant uses hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question.`);
+  add('m-assistant', 'model', 'How this assistant works', `This site's search and assistant use hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question.`);
   return P;
 }
 
@@ -110,12 +118,17 @@ const rankOf = (scores, min) => scores.map((s, i) => [i, s]).filter(([, s]) => s
 export const MIN_COS = 0.25;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-export function buildIndex(passages) {
+// ignore: words to drop from queries. Every passage is about the same
+// person, so his name carries no information about which passage answers
+// a question; left in, it pulls the passages that happen to repeat it.
+export function buildIndex(passages, { ignore = [] } = {}) {
+  const skip = new Set(ignore.map((w) => stem(w.toLowerCase())));
+  const ignoreRe = ignore.length ? new RegExp(`\\b(${ignore.join('|')})('s)?\\b`, 'gi') : null;
   const bm25 = buildBM25(passages.map((d) => terms(d.title + ' ' + d.text)));
   const tri = buildTrigram(passages.map((d) => d.title + ' ' + d.text));
   function retrieve(q, k = 4) {
-    const t0 = now(); const bs = bm25(terms(q)); const t1 = now();
-    const qv = tri.embed(q); const cs = tri.docs.map((d) => dot(qv, d)); const t2 = now();
+    const t0 = now(); const bs = bm25(terms(q).filter((w) => !skip.has(w))); const t1 = now();
+    const qv = tri.embed(ignoreRe ? q.replace(ignoreRe, ' ') : q); const cs = tri.docs.map((d) => dot(qv, d)); const t2 = now();
     const rb = rankOf(bs, 0), rc = rankOf(cs, 0.02);
     const rrf = new Array(passages.length).fill(0);
     rb.forEach((i, r) => { rrf[i] += 1 / (60 + r + 1); });
