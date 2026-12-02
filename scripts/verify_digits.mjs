@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createNet, forward, softmax, argmax } from '../src/js/nn.js';
+import { loadNet, forward as forwardFull, loadProbe, cacheLayer1, evaluateProbe } from '../src/js/model.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const manifest = JSON.parse(readFileSync(join(here, '../public/model/digits.json')));
@@ -24,7 +25,25 @@ expected.inputs.forEach((input, i) => {
 
 console.log(`argmax agreement: ${agree}/20`);
 console.log(`max softmax diff: ${maxDiff.toExponential(2)}`);
-if (agree !== 20 || maxDiff > 1e-3) {
+
+// The site's instrumented engine (src/js/model.js: masks, gradients, PGD) must
+// match the reference engine exactly when no neuron is switched off.
+const m = loadNet(manifest, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+const ones = new Float32Array(128).fill(1);
+let maxLogitDiff = 0;
+expected.inputs.forEach((input, i) => {
+  const z = forwardFull(m, Float32Array.from(input), ones).z3;
+  for (let j = 0; j < 10; j++) maxLogitDiff = Math.max(maxLogitDiff, Math.abs(z[j] - expected.logits[i][j]));
+});
+console.log(`model.js max logit diff vs Python: ${maxLogitDiff.toExponential(2)}`);
+
+// Held-out probe set: the accuracy the site reports before any ablation.
+const pb = readFileSync(join(here, '../public/model/probe.dat'));
+const probe = loadProbe(pb.buffer.slice(pb.byteOffset, pb.byteOffset + pb.byteLength));
+const { acc } = evaluateProbe(m, probe, cacheLayer1(m, probe), ones);
+console.log(`probe accuracy (1,000 MNIST test digits): ${(acc * 100).toFixed(1)}%`);
+
+if (agree !== 20 || maxDiff > 1e-3 || maxLogitDiff > 1e-3 || acc < 0.95) {
   console.error('VERIFICATION FAILED');
   process.exit(1);
 }

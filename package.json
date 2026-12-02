@@ -4,14 +4,16 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "node scripts/build-knowledge.mjs && vite",
+    "build": "node scripts/build-knowledge.mjs && vite build",
+    "preview": "vite preview",
+    "verify": "node scripts/verify_digits.mjs"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.2.5",
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@fontsource-variable/syne": "^5.2.5",
+    "gpt-tokenizer": "^2.9.0",
     "gsap": "^3.12.7",
     "lenis": "^1.1.20",
     "three": "^0.185.1"

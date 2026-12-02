@@ -2,53 +2,37 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 
-// Lenis drives scrolling through GSAP's ticker so ScrollTrigger,
-// the canvas, and the scroll position never fight each other.
-export function initSmoothScroll() {
-  const lenis = new Lenis({
-    duration: 1.15,
-    smoothWheel: true,
+gsap.registerPlugin(ScrollTrigger);
+
+// Lenis drives scrolling through GSAP's ticker so ScrollTrigger, the WebGL
+// stage and the scroll position never fight each other.
+export function initSmoothScroll(reduced) {
+  const lenis = reduced ? null : new Lenis({ lerp: 0.09, smoothWheel: true });
+  if (lenis) {
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  const stage = document.getElementById('stage');
+  function targetY(hash) {
+    if (hash === '#top') return 0;
+    // "#network" is a point inside the sticky stage, where the camera has flown into the model
+    if (hash === '#network') return stage.offsetTop + (stage.offsetHeight - innerHeight) * 0.66;
+    const el = document.querySelector(hash);
+    return el ? window.scrollY + el.getBoundingClientRect().top : null;
+  }
+  function scrollToHash(hash) {
+    const y = targetY(hash);
+    if (y == null) return;
+    if (lenis) lenis.scrollTo(y, { duration: 1.6 });
+    else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute('href').length < 2) return;
+    e.preventDefault();
+    scrollToHash(a.getAttribute('href'));
   });
-
-  lenis.on('scroll', ScrollTrigger.update);
-
-  gsap.ticker.add((time) => {
-    lenis.raf(time * 1000);
-  });
-  gsap.ticker.lagSmoothing(0);
-
-  // Anchor links scroll through Lenis (with room for the fixed nav)
-  let programmatic = false;
-  document.querySelectorAll('a[href^="#"]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const id = a.getAttribute('href');
-      if (id.length > 1 && document.querySelector(id)) {
-        e.preventDefault();
-        programmatic = true;
-        lenis.scrollTo(id, {
-          offset: id === '#hero' ? 0 : -72,
-          duration: 1.3,
-          onComplete: () => {
-            programmatic = false;
-          },
-        });
-      }
-    });
-  });
-
-  // A wheel during a programmatic scroll must cancel it — otherwise
-  // Lenis resumes toward the old anchor target and yanks the page back.
-  window.addEventListener(
-    'wheel',
-    () => {
-      if (programmatic) {
-        programmatic = false;
-        lenis.stop();
-        lenis.start();
-      }
-    },
-    { passive: true }
-  );
-
-  return lenis;
+  return { lenis, scrollToHash };
 }

@@ -1,12 +1,14 @@
-# Ahmed Khaled — Portfolio
+# Ahmed Khaled — Portfolio v2
 
-Dark, cinematic, single-page portfolio built from scratch. The concept: **a living ML system** — terminal boot preloader, an interactive neural constellation that reaches toward your cursor, a chrome 3D centerpiece in the hero, scroll progress rendered as training epochs, and a pinned horizontal gallery of featured work. A HUD instrument layer (live clock, cursor coordinates) and a blueprint grid overlay run across the whole site, and a `theme[d]`/`theme[l]` toggle in the nav switches between dark and light.
+A dark, cinematic portfolio where the spectacle is the AI itself. Every number on the page is computed live in the visitor's browser.
 
-**Stack:** Vanilla JS + [Vite](https://vitejs.dev) · [GSAP ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) smooth scroll · [three.js](https://threejs.org) (lazy-loaded for the hero 3D) · self-hosted fonts (Syne, Instrument Sans, JetBrains Mono). No frameworks, no templates.
+- **The name is a window into the model.** `AHMED` is solid; `KHALED` is cut out of the dark, and the real digit network shows through its letters, reading held-out test digits live. The cursor is a lamp that reveals more of it. Tokenizer brackets on the name show its real o200k token ids.
+- **Intro:** a prompt box runs `tokenize("Ahmed Khaled")`, then the camera pulls back out of the network through the L of KHALED.
+- **Inside the model** (`// 01`): scrolling dives through the L into the 3D network. Draw a digit and every glowing line is a weight that fires on it. **Break it** switches off the 10 neurons that fire hardest and re-measures held-out accuracy; **Fool it** runs a PGD adversarial attack (gradients backpropagated by hand) and flips the prediction.
+- **Ask my AI** (`// 04`): retrieval-augmented answers with the whole pipeline visible — tokenize, search, rank, the exact prompt, generate, citation check — plus the assistant's own 25-question eval with its misses listed. It abstains when nothing in the portfolio matches.
+- **Token tax** (`// 05`): the same sentence in Arabic costs 1.5× the tokens of English, counted live.
 
-**The playground** (`// 05`) is a real neural network: an MLP (784→128→64→10, 97.3% on MNIST) trained with `scripts/train_digits.py`, its weights shipped as raw Float32 (`public/model/digits.dat`) and executed by a from-scratch JS inference engine ([src/js/nn.js](src/js/nn.js)) — verified to match the Python model's logits exactly (`node scripts/verify_digits.mjs`). Retrain any time with `python scripts/train_digits.py`.
-
-**The journey timeline** reads from `timeline` in `src/data/site.js` — the shipped entries are placeholders; replace them with your real education/work/certificates.
+**Stack:** Vanilla JS + [Vite](https://vitejs.dev) · [three.js](https://threejs.org) (lazy) · [GSAP ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) · [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (o200k_base, lazy) · self-hosted Syne / Instrument Sans / JetBrains Mono.
 
 ## Run it
 
@@ -14,44 +16,59 @@ Dark, cinematic, single-page portfolio built from scratch. The concept: **a livi
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build → dist/
-npm run preview  # preview the production build
+npm run verify   # check the JS engines against the Python model
 ```
 
-## Editing content — no layout code required
+`dev` and `build` first run `scripts/build-knowledge.mjs`, which writes `public/knowledge.json` (what the assistant searches) and `src/data/name-tokens.json` (the token ids shown on the name). Don't edit those two by hand.
 
-Everything you'd ever want to change lives in two files:
+## Editing content
 
 | File | Controls |
 |---|---|
-| `src/data/site.js` | Name, title, tagline, about text, stats, skills, socials, accent color, CV link, HUD clock label/timezone |
-| `src/data/projects.json` | Every project card, the work showcase, and modals |
+| `src/data/site.js` | Name, title, tagline, statement, capability tiles, about paragraphs (searched by the assistant), skills, socials, email, CV, timeline, accent colour, `askEndpoint` |
+| `src/data/projects.json` | The work list and the assistant's project passages (edit in `/admin.html`) |
+| `src/data/eval.js` | The assistant's test questions and the passages that answer them |
+
+- **Timeline:** the journey section stays hidden while `timeline` contains `[placeholders]`. Fill in real entries and it appears, and the assistant can answer questions about it.
+- **Links:** socials with `url: '#'` are hidden. Add your LinkedIn URL and it shows up in the contact section.
+- **CV:** drop the PDF in `public/cv/` and set `cvUrl: 'cv/Ahmed-Khaled-CV.pdf'`. Buttons appear in the hero and contact sections.
+- **Projects:** `short` is the giant name in the work list. `art` picks the animated cover (`curves`, `hourglass`, `chunks`, `grid`, `clusters`, `wave`, `calendar`); an uploaded screenshot replaces it. A project's **Code** button only appears when `github` points at a repository, not your profile.
 
 ### The admin page — `/admin.html`
 
-Manage projects from the browser at **`https://01end.github.io/Portfolio/admin.html`**: add/edit/delete/reorder projects, upload screenshots (auto-resized to webp), and publish — every save is a git commit that auto-deploys in ~1 minute.
+Add, edit, reorder and delete projects from the browser, with screenshot upload; every save is a git commit that redeploys. Sign in with a GitHub fine-grained token limited to this repository (Contents: read and write). The form edits `short` and `art` too, and keeps any field it doesn't show.
 
-**Access:** paste a GitHub **fine-grained personal access token** (GitHub → Settings → Developer settings → Fine-grained tokens → Repository access: *Only 01End/Portfolio*, Permissions: *Contents — Read and write*, nothing else). The token lives only in your browser (session or device storage — your choice). There is no password stored in the site to crack: GitHub performs the authentication, and the page is inert without a valid token.
+## The model
 
-### Add a new project
+`scripts/train_digits.py` trains the MLP (784 → 128 → 64 → 10, 109,386 parameters, 97.29% on the MNIST test set) and exports raw Float32 weights to `public/model/digits.dat`. `scripts/export_probe.py` exports `public/model/probe.dat`: 1,000 MNIST **test** digits (seed 42) the site uses for every accuracy it shows, so nothing is measured on training data.
 
-1. Append one object to the array in `src/data/projects.js` (copy an existing one).
-2. Optional: drop screenshots into `public/projects/<id>/` and list them in `images: [...]`. With no images the site renders a styled placeholder cover using the project's `hue`.
-3. Set `featured: true` to also show it in the big horizontal gallery.
+`src/js/nn.js` is the reference engine; `src/js/model.js` is the instrumented one (neuron masks, input gradients, PGD). `npm run verify` checks both against the Python logits and checks probe accuracy.
 
-### Change the accent color
+## The live assistant (optional)
 
-One line in `src/data/site.js`: `accent: '#e10600'`.
+Without `askEndpoint` the assistant answers by quoting the best-matching passage. To have Claude write the answers, deploy the worker in `worker/` (Cloudflare Workers):
 
-### Add your CV
+```bash
+cd worker
+npm install
+npx wrangler login
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler deploy
+```
 
-Drop the PDF at `public/cv/Ahmed-Khaled-CV.pdf` and set `cvUrl: 'cv/Ahmed-Khaled-CV.pdf'` in `site.js` — the hero button appears automatically.
+Then set `askEndpoint` in `src/data/site.js` to the URL `wrangler deploy` prints.
 
-## Motion & accessibility
+How it stays safe and cheap:
 
-The site honors `prefers-reduced-motion`: visitors with reduced motion enabled (including Windows "Animation effects" off) get a fully readable static version — no preloader, no smooth scroll, vertical gallery.
+- The browser sends only `{ question, ids }`. The worker looks the ids up in the site's published `knowledge.json` and rebuilds the prompt itself, so it can't be used as a general-purpose proxy. Questions are capped at 300 characters.
+- Only `ALLOWED_ORIGIN` may call it, and each visitor IP gets 6 questions a minute (`wrangler.toml`).
+- It uses `claude-opus-5-5` at low effort (`MODEL`, `EFFORT` in `wrangler.toml`). Server-side refusal fallbacks are on: if a safety classifier declines a question, the API retries it on its default fallback model.
+- Put the API key in its own Anthropic workspace with a monthly spend limit. That limit is the hard cap on cost.
 
-Override for demos/testing: append `?motion=1` (force full motion) or `?motion=0` (force static).
+## Motion
+
+Full motion plays for everyone by default. `?motion=0` gives the static version: no intro, no smooth scroll, no reveals, no autoplay.
 
 ## Deploy
 
-Pushing to `master` on GitHub triggers `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages (enable **Settings → Pages → Source: GitHub Actions** once).
+Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages.

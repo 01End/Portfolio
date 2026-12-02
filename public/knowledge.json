@@ -1,0 +1,120 @@
+{
+ "name": "Ahmed Khaled",
+ "passages": [
+  {
+   "id": "profile",
+   "type": "profile",
+   "title": "Profile",
+   "text": "Ahmed Khaled is a machine learning engineer based in Egypt · UTC+2. Current status: open to work."
+  },
+  {
+   "id": "about-1",
+   "type": "profile",
+   "title": "About",
+   "text": "I’m Ahmed — a machine learning engineer who likes owning the whole pipeline: framing the problem, wrangling the data, training and evaluating models, and shipping them as real applications people can use."
+  },
+  {
+   "id": "about-2",
+   "type": "profile",
+   "title": "Range of work",
+   "text": "My work spans classical ML, deep learning, and retrieval-augmented generation — plus the full-stack engineering (React, Node, Firebase) needed to wrap models in products."
+  },
+  {
+   "id": "about-3",
+   "type": "profile",
+   "title": "How he ships models",
+   "text": "When a model ships, I care about the boring-but-critical parts too: leakage checks, monotonicity constraints, tests, and honest evaluation."
+  },
+  {
+   "id": "contact",
+   "type": "profile",
+   "title": "Contact",
+   "text": "To contact Ahmed or hire him, reach him by email at kemostar97@gmail.com, or GitHub at github.com/01End."
+  },
+  {
+   "id": "s-ml-ai",
+   "type": "skill",
+   "title": "ML / AI skills",
+   "text": "ML / AI skills and tools: Python, Pandas, NumPy, scikit-learn, TensorFlow / Keras, XGBoost, RAG & LLMs, Streamlit."
+  },
+  {
+   "id": "s-full-stack",
+   "type": "skill",
+   "title": "Full-Stack skills",
+   "text": "Full-Stack skills and tools: JavaScript, React, Node.js, Firebase, HTML / CSS, SQL / PostgreSQL, REST APIs, PWA."
+  },
+  {
+   "id": "s-practice",
+   "type": "skill",
+   "title": "Practice skills",
+   "text": "Practice skills and tools: Git, Docker, Pytest, Jupyter, Data Viz, MLOps, Feature Engineering, Model Evaluation."
+  },
+  {
+   "id": "experience",
+   "type": "placeholder",
+   "title": "Work history",
+   "text": "Work history, education and certificates have not been published on the portfolio yet."
+  },
+  {
+   "id": "p-endurance-recovery",
+   "type": "project",
+   "title": "Endurance Recovery Time Predictor",
+   "text": "Endurance Recovery Time Predictor (2026): Predicting post-race recovery from vet-gate data. An end-to-end ML pipeline that predicts how endurance horses recover across vet-gate loops during races — shipped as an interactive Streamlit app. Endurance race teams get sparse, wide-format vet-gate readings mid-race and have to judge whether a horse will recover in time for the next loop — mostly by gut feeling. Built the full pipeline: wide-to-long preprocessing with sanity checks, leakage-checked feature engineering, date-ordered train/test splits, model selection and evaluation, then monotone post-processing so predictions respect physiological ordering across loops. Covered with schema and monotonicity tests. A tested inference module plus a Streamlit app that predicts recovery loop-by-loop, with prior-loop completeness enforced and monotonicity guaranteed. Built with Python, Pandas, scikit-learn, Streamlit, Pytest.",
+   "project": "endurance-recovery"
+  },
+  {
+   "id": "p-route-embeddings",
+   "type": "project",
+   "title": "Route Session Embeddings",
+   "text": "Route Session Embeddings (2026): Deep-learning autoencoders for route data — graduation project. Graduation project: representation learning on route-session data using deep autoencoders, benchmarked against baseline dense models. Raw route sessions are high-dimensional and hard to compare — classical features lose the structure that makes two sessions similar. Designed and trained deep autoencoder architectures to compress sessions into dense embeddings, then compared baseline, embedding, and autoencoder models on downstream prediction quality. Learned embeddings that outperform the raw-feature baseline, packaged as reusable .h5 models with a documented training notebook. Built with TensorFlow, Keras, Autoencoders, NumPy, Jupyter.",
+   "project": "route-embeddings"
+  },
+  {
+   "id": "p-mektrackx",
+   "type": "project",
+   "title": "MekTrackX Platform",
+   "text": "MekTrackX Platform (2026): Full-stack operations & tracking platform. A production-grade full-stack platform with a React frontend and API backend — built, debugged, and packaged for real deployment. Operations tracking was scattered across spreadsheets and chat — no single place to see live state, history, or accountability. Built a React single-page app on a Node/PostgreSQL backend with clean REST APIs, production build scripts, and environment-aware configuration for one-command startup. A deployable platform with a hardened production build process and a clear path to hosted rollout. Built with React, Node.js, PostgreSQL, REST, Vite.",
+   "project": "mektrackx"
+  },
+  {
+   "id": "p-heart-disease",
+   "type": "project",
+   "title": "Heart Disease Risk & Patient Clustering",
+   "text": "Heart Disease Risk & Patient Clustering (2025): Classification + unsupervised patient segmentation. Dual-track medical ML study: supervised risk prediction alongside unsupervised clustering to discover patient phenotypes. Predicting heart-disease risk is only half the story — clinicians also want to know which kinds of patients the data contains. Trained and compared classification models for risk prediction, then applied clustering to segment patients into interpretable groups, validating cluster quality and visualizing the structure. A calibrated risk classifier plus clinically readable patient clusters, documented with full EDA and evaluation. Built with Python, scikit-learn, Pandas, Matplotlib, Clustering.",
+   "project": "heart-disease"
+  },
+  {
+   "id": "p-music-popularity",
+   "type": "project",
+   "title": "Music Popularity Prediction",
+   "text": "Music Popularity Prediction (2025): Audio-feature regression & pattern discovery. Predicting track popularity from audio features and mining the patterns that separate hits from misses. Streaming catalogs are enormous — what measurable audio properties actually correlate with a track getting traction? Explored and engineered audio features, trained regression models to predict popularity, and used pattern-discovery techniques to surface which sonic traits drive the predictions. A popularity model with interpretable feature importances and an analysis of the audio patterns behind popular tracks. Built with Python, Pandas, scikit-learn, Regression, EDA.",
+   "project": "music-popularity"
+  },
+  {
+   "id": "p-rag-egyptian-schools",
+   "type": "project",
+   "title": "RAG for Egyptian Schools",
+   "text": "RAG for Egyptian Schools (2026): Retrieval-augmented generation over school content. A retrieval-augmented generation system that answers questions about Egyptian school material by grounding an LLM in indexed documents. LLMs hallucinate on local curriculum details — students need answers grounded in the actual source material. Chunked and embedded source documents into a vector index, then built a retrieval pipeline that feeds the most relevant passages to the LLM with the user’s question. Grounded, source-backed answers over local content instead of generic model guesses. Built with Python, LLMs, Embeddings, Vector Search, RAG.",
+   "project": "rag-egyptian-schools"
+  },
+  {
+   "id": "p-streakfit",
+   "type": "project",
+   "title": "StreakFit",
+   "text": "StreakFit (2026): Offline-first fitness & cut tracker PWA. A zero-dependency vanilla-JS progressive web app for tracking workouts, streaks, and a cutting phase — installable and fully offline. Fitness apps are bloated, online-only, and want subscriptions for what is essentially a well-designed local tracker. Hand-built the whole thing in vanilla JavaScript with localStorage persistence, service-worker offline support, and a macro/workout planning workflow — deployed free on GitHub Pages. A fast, installable PWA used daily — no backend, no accounts, no tracking. Built with JavaScript, PWA, Service Workers, localStorage, GitHub Pages.",
+   "project": "streakfit"
+  },
+  {
+   "id": "m-digits",
+   "type": "model",
+   "title": "The digit model on this page",
+   "text": "The handwritten digit model on this page is a multilayer perceptron, 784 to 128 to 64 to 10, with 109,386 parameters and ReLU activations, trained with Keras on MNIST with plus or minus 2 pixel shift augmentation. It reaches 97.29% accuracy on the 10,000 MNIST test images and runs on an inference engine Ahmed wrote from scratch in JavaScript, verified to match the Python logits."
+  },
+  {
+   "id": "m-assistant",
+   "type": "model",
+   "title": "How this assistant works",
+   "text": "This portfolio assistant uses hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question."
+  }
+ ]
+}

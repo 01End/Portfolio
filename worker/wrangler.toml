@@ -1,0 +1,22 @@
+# "Ask my AI" answer worker — see README.md ("The live assistant").
+name = "portfolio-ask"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Where the built site (and its knowledge.json) is published.
+SITE_URL = "https://01end.github.io/Portfolio/"
+# Only pages served from this origin may call the worker.
+ALLOWED_ORIGIN = "https://01end.github.io"
+MODEL = "claude-opus-5-5"
+# Short, grounded answers: low effort keeps them fast and cheap.
+EFFORT = "low"
+
+# 6 questions per minute per visitor IP.
+[[ratelimits]]
+name = "ASK_LIMITER"
+namespace_id = "1001"
+simple = { limit = 6, period = 60 }
+
+# The API key is a secret, never a var:  npx wrangler secret put ANTHROPIC_API_KEY
