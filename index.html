@@ -53,7 +53,7 @@
         <a class="logo" href="#top" data-hover aria-label="Ahmed Khaled — back to top"><svg aria-hidden="true"><use href="#ak-logo" /></svg></a>
         <nav class="nav-links" aria-label="Primary">
           <a href="#network" data-hover>network</a>
-          <a href="#train" data-hover>lab</a>
+          <a href="#bend" data-hover>lab</a>
           <a href="#about" data-hover>about</a>
           <a href="#work" data-hover>work</a>
           <a href="#ask" data-hover>ask</a>
@@ -109,20 +109,31 @@
             <div class="net-head" id="network">
               <p class="eyebrow">// 01 — inside the model</p>
               <h2>Draw a digit.<br />Watch <span class="red" id="param-count">109,386</span> parameters think.</h2>
-              <p>My network, running on an inference engine I wrote from scratch. Every glowing line is a real weight firing on your input. Then break it, or fool it.</p>
+              <p>My network, running on an inference engine I wrote from scratch. Every glowing line is a real weight firing on your input. Ask it <b>why</b>, drag your drawing across its decision boundary, break it, or fool it.</p>
             </div>
             <div class="card pad-card">
               <span class="label">draw 0–9</span>
-              <canvas id="pad" width="280" height="280" aria-label="Drawing pad. Draw a digit from 0 to 9."></canvas>
+              <div class="pad-wrap">
+                <canvas id="pad" width="280" height="280" aria-label="Drawing pad. Draw a digit from 0 to 9."></canvas>
+                <canvas id="pad-why" width="28" height="28" aria-hidden="true"></canvas>
+                <button class="why-btn" id="why-btn" type="button" data-hover aria-pressed="false">why?</button>
+              </div>
+              <p class="why-key" id="why-key">red: ink here makes it <b id="why-d">more sure</b> · cyan: less sure</p>
               <div class="pad-tools">
                 <button class="btn small" id="pad-clear" type="button" data-hover><span>Clear</span></button>
                 <button class="btn small" id="pad-sample" type="button" data-hover><span>Test digit</span></button>
+              </div>
+              <div class="neurons" id="neurons-box">
+                <span class="label">layer-1 neurons firing hardest</span>
+                <div class="nrow" id="nrow"></div>
               </div>
             </div>
             <div class="card out-card">
               <span class="label">model output</span>
               <div class="pred"><b id="pred">–</b><span><em id="pred-conf">–</em>confidence</span></div>
+              <p class="hist-h">click a digit: your input slides into a real one</p>
               <div class="hist" id="hist"></div>
+              <div class="cross" id="cross" hidden><canvas id="cross-c" aria-hidden="true"></canvas><span id="cross-t"></span></div>
               <div class="acts">
                 <button class="btn small" id="ko" type="button" data-hover><span>Break it</span></button>
                 <button class="btn small red" id="fool" type="button" data-hover><span>Fool it</span></button>
@@ -143,75 +154,114 @@
       </section>
 
 
-      <!-- TRAIN: a network learns in the browser, frame by frame -->
-      <section class="sec lab" id="train">
+      <!-- BEND: a live-training network shown as what it really does to space -->
+      <section class="sec lab" id="bend">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 02 — train it</span><span class="label">backprop · <span id="tr-arch"></span> · <span id="tr-params"></span> params</span></div>
-          <h2 class="big split">Watch a network <span class="outline">learn</span><span class="red">.</span></h2>
-          <p class="lab-lede">A small neural network is training in your browser right now. Every frame is a real gradient step: the colours are its decision, the curves are its loss on the data it trains on and on data it never sees. Make it too big, add noise, and watch it overfit.</p>
-          <div class="lab-grid">
-            <div class="field-wrap">
-              <canvas id="tr-field" aria-label="Decision field of the training network"></canvas>
-              <canvas id="tr-points" aria-hidden="true"></canvas>
-              <span class="field-hint">click to add points · filled = train · rings = held out</span>
+          <div class="sec-head"><span class="label">// 02 — how it actually works</span><span class="label">live backprop · <span id="bd-arch"></span> · <span id="bd-params"></span> params</span></div>
+          <h2 class="big split">It doesn't draw a line.<br /><span class="outline">It bends space</span><span class="red">.</span></h2>
+          <p class="lab-lede">No straight line can split these two spirals, so a neural network doesn't try. Each layer stretches, squashes and folds the plane the points live on, until in the last layer a single flat cut is enough. This one is training in your browser right now. Drag to orbit.</p>
+          <div class="bend-grid">
+            <div class="bend-stage">
+              <canvas id="bend-gl" aria-label="The input plane, folded by the network's layers"></canvas>
+              <span class="bend-where" id="bd-where"></span>
+              <p class="no-gl-msg">This part needs WebGL.</p>
             </div>
-            <div class="lab-panel">
+            <div class="bend-panel">
+              <ol class="bend-steps">
+                <li><b>01 · flat</b>Red and cyan are tangled together. No straight line on this plane splits them.</li>
+                <li><b>02 · bend</b>Every layer computes tanh(Wx + b): stretch, rotate, squash. Stack a few and the sheet folds over itself. The grid lines are the original plane, so you can follow where each region goes.</li>
+                <li><b>03 · cut</b>The last hidden layer has 3 neurons, so its space is 3D and we can look at it. Here one flat plane separates the colours. That plane <em>is</em> the output neuron.</li>
+              </ol>
+              <label class="ctl slide"><span class="label">input space <b>↔</b> last hidden layer</span><input id="bd-t" type="range" min="0" max="100" value="0" aria-label="Morph from input space to the last hidden layer" /></label>
               <div class="ctl"><span class="label">data</span><div class="seg">
-                <button class="seg-b on" data-tr-data data-v="spiral" type="button">spiral</button><button class="seg-b" data-tr-data data-v="circles" type="button">circles</button><button class="seg-b" data-tr-data data-v="xor" type="button">xor</button><button class="seg-b" data-tr-data data-v="moons" type="button">moons</button></div></div>
-              <div class="ctl"><span class="label">neurons per layer</span><div class="seg">
-                <button class="seg-b" data-tr-width data-v="4" type="button">4</button><button class="seg-b" data-tr-width data-v="8" type="button">8</button><button class="seg-b on" data-tr-width data-v="12" type="button">12</button><button class="seg-b" data-tr-width data-v="24" type="button">24</button></div></div>
-              <div class="ctl"><span class="label">hidden layers</span><div class="seg">
-                <button class="seg-b" data-tr-depth data-v="1" type="button">1</button><button class="seg-b on" data-tr-depth data-v="2" type="button">2</button><button class="seg-b" data-tr-depth data-v="3" type="button">3</button></div></div>
-              <div class="ctl"><span class="label">optimizer</span><div class="seg">
-                <button class="seg-b on" data-tr-opt data-v="adam" type="button">adam</button><button class="seg-b" data-tr-opt data-v="sgd" type="button">sgd</button></div></div>
-              <label class="ctl slide"><span class="label">learning rate <b id="tr-lr-v"></b></span><input id="tr-lr" type="range" min="0" max="100" value="58" /></label>
-              <label class="ctl slide"><span class="label">noise <b id="tr-noise-v">0.15</b></span><input id="tr-noise" type="range" min="0" max="60" value="15" /></label>
+                <button class="seg-b on" data-bd-data data-v="spiral" type="button">spiral</button><button class="seg-b" data-bd-data data-v="circles" type="button">circles</button><button class="seg-b" data-bd-data data-v="xor" type="button">xor</button><button class="seg-b" data-bd-data data-v="moons" type="button">moons</button></div></div>
               <div class="tr-stats">
-                <div><span class="label">step</span><b id="tr-epoch">00000</b></div>
-                <div><span class="label">train loss</span><b class="r" id="tr-loss">–</b></div>
-                <div><span class="label">held-out loss</span><b class="c" id="tr-test">–</b></div>
-                <div><span class="label">held-out acc</span><b id="tr-acc">–</b></div>
+                <div><span class="label">step</span><b id="bd-step">00000</b></div>
+                <div><span class="label">loss</span><b class="r" id="bd-loss">–</b></div>
+                <div><span class="label">accuracy</span><b id="bd-acc">–</b></div>
               </div>
-              <canvas id="tr-chart" aria-label="Train and held-out loss over time"></canvas>
-              <p class="tr-gap" id="tr-gap" aria-live="polite"></p>
-              <div class="pad-tools">
-                <button class="btn small red" id="tr-play" type="button" data-hover><span>Pause</span></button>
-                <button class="btn small" id="tr-reset" type="button" data-hover><span>Reset weights</span></button>
-                <button class="btn small" id="tr-cls" type="button" data-hover><span>adding red</span></button>
+              <p class="tr-gap" id="bd-state"></p>
+              <div class="lab-btns">
+                <button class="btn small" id="bd-play" type="button" data-hover><span>Pause</span></button>
+                <button class="btn small" id="bd-reset" type="button" data-hover><span>Retrain</span></button>
+                <button class="btn small toggle" id="bd-auto" type="button" data-hover><span>Auto-morph</span></button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- RACE: four optimizers, one loss landscape -->
-      <section class="sec lab" id="race">
+      <!-- DESCENT: the visitor is the optimizer, then four real ones try -->
+      <section class="sec lab" id="descent">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 03 — optimizers</span><span class="label">himmelblau's function · four minima</span></div>
-          <h2 class="big split">Four optimizers. <span class="outline">One landscape</span><span class="red">.</span></h2>
-          <p class="lab-lede">SGD, Momentum, RMSProp and Adam start from the same point on a loss surface with four valleys. Same gradients, different update rules, so they take different paths and sometimes settle in different minima. Click the surface to choose where they start.</p>
-          <div class="race">
-            <div class="race-stage"><canvas id="race-gl" aria-label="3D loss surface with four optimizers descending it"></canvas><p class="no-gl-msg">The race needs WebGL.</p></div>
-            <div class="race-panel">
-              <p class="label" id="rc-start"></p>
-              <div class="rc-row" id="rc-sgd"><i style="--c:#EEEBE4"></i><div><b>SGD</b><code>θ ← θ − η∇L</code><span class="rc-end" id="rc-sgd-end"></span></div><span class="rc-num"><b id="rc-sgd-loss">–</b><small id="rc-sgd-steps">0</small></span></div>
-              <div class="rc-row" id="rc-mom"><i style="--c:#3FD0FF"></i><div><b>Momentum</b><code>v ← βv + ∇L · θ ← θ − ηv</code><span class="rc-end" id="rc-mom-end"></span></div><span class="rc-num"><b id="rc-mom-loss">–</b><small id="rc-mom-steps">0</small></span></div>
-              <div class="rc-row" id="rc-rms"><i style="--c:#F0B44C"></i><div><b>RMSProp</b><code>s ← ρs + (1−ρ)∇L² · θ ← θ − η∇L/√s</code><span class="rc-end" id="rc-rms-end"></span></div><span class="rc-num"><b id="rc-rms-loss">–</b><small id="rc-rms-steps">0</small></span></div>
-              <div class="rc-row" id="rc-adam"><i style="--c:#FF3B2F"></i><div><b>Adam</b><code>m̂/(√v̂ + ε), bias-corrected</code><span class="rc-end" id="rc-adam-end"></span></div><span class="rc-num"><b id="rc-adam-loss">–</b><small id="rc-adam-steps">0</small></span></div>
-              <div class="pad-tools">
-                <button class="btn small red" id="rc-restart" type="button" data-hover><span>Race again</span></button>
-                <button class="btn small" id="rc-random" type="button" data-hover><span>Random start</span></button>
+          <div class="sec-head"><span class="label">// 03 — optimization</span><span class="label">landscape · <span id="ds-name"></span></span></div>
+          <h2 class="big split">Find the bottom.<br /><span class="outline">Blindfolded</span><span class="red">.</span></h2>
+          <p class="lab-lede">This is training, seen from inside. An optimizer never sees the loss landscape. At every step it knows two things: the loss where it stands, and which way is downhill. You get the same deal. Ten steps, lowest point wins. Then the fog lifts and four real optimizers try it from your starting point.</p>
+          <div class="ds-grid">
+            <div class="ds-stage">
+              <canvas id="ds-gl" aria-label="Fogged loss landscape. Click to take a step."></canvas>
+              <div class="ds-hud">
+                <div><span>step</span><b id="ds-step">0 / 10</b></div>
+                <div><span>loss here</span><b id="ds-here">–</b></div>
+                <div><span>best</span><b class="r" id="ds-best">–</b></div>
+                <div><span>slope</span><b class="c" id="ds-slope">–</b></div>
               </div>
-              <p class="label rc-note">columns: loss · steps. White rings mark the four minima.</p>
+              <span class="ds-hint" id="ds-hint"></span>
+              <p class="no-gl-msg">This part needs WebGL.</p>
+            </div>
+            <div class="ds-panel">
+              <div class="ctl"><span class="label">landscape</span><div class="seg">
+                <button class="seg-b on" data-ds-land data-v="valleys" type="button">four valleys</button><button class="seg-b" data-ds-land data-v="ravine" type="button">ravine</button><button class="seg-b" data-ds-land data-v="trap" type="button">trap</button><button class="seg-b" data-ds-land data-v="eggs" type="button">egg crate</button></div></div>
+              <p class="ds-note" id="ds-note"></p>
+              <div class="ds-board">
+                <div class="ds-row you" style="--c: #ffffff"><i></i><div><b>You</b><code>your eyes · 10 steps</code></div><span id="ds-you">–</span></div>
+                <div class="ds-row" id="ds-r-sgd" style="--c: #EEEBE4"><i></i><div><b>SGD</b><code>θ ← θ − η∇L</code></div><span id="ds-sgd">hidden in the fog</span></div>
+                <div class="ds-row" id="ds-r-mom" style="--c: #3FD0FF"><i></i><div><b>Momentum</b><code>v ← βv + ∇L · θ ← θ − ηv</code></div><span id="ds-mom">hidden in the fog</span></div>
+                <div class="ds-row" id="ds-r-rms" style="--c: #F0B44C"><i></i><div><b>RMSProp</b><code>s ← ρs + (1−ρ)∇L² · θ ← θ − η∇L/√s</code></div><span id="ds-rms">hidden in the fog</span></div>
+                <div class="ds-row" id="ds-r-adam" style="--c: #FF3B2F"><i></i><div><b>Adam</b><code>m̂ / (√v̂ + ε), bias-corrected</code></div><span id="ds-adam">hidden in the fog</span></div>
+              </div>
+              <p class="ds-verdict" id="ds-verdict" aria-live="polite"></p>
+              <p class="ds-tally" id="ds-tally">loss shown as distance above the global minimum · one fixed learning rate per optimizer, same on every landscape</p>
+              <div class="lab-btns">
+                <button class="btn small red" id="ds-reveal" type="button" data-hover><span>Lift the fog</span></button>
+                <button class="btn small red" id="ds-again" type="button" data-hover hidden><span>Play again</span></button>
+              </div>
             </div>
           </div>
         </div>
       </section>
+
+      <!-- VISION: real convolutions on the camera, drawn as a 3D layer stack -->
+      <section class="sec lab" id="vision">
+        <div class="wrap">
+          <div class="sec-head"><span class="label">// 04 — computer vision</span><span class="label" id="vs-ms">conv · relu · max-pool</span></div>
+          <h2 class="big split">See what a CNN sees<br /><span class="outline">when it sees you</span><span class="red">.</span></h2>
+          <p class="lab-lede">Every image network starts the same way. Its first layer learns small filters for oriented edges, colour contrast and spots, slides each one across the picture, and keeps what fires. These are real convolutions, running on every frame in your browser: input, eight 7×7 filters with ReLU, max-pooling, then a second layer that combines them into corners and texture.</p>
+          <div class="vs-grid">
+            <div class="vs-stage">
+              <canvas id="vs-gl" aria-label="Input image and its feature maps, layer by layer"></canvas>
+              <div class="vs-labels" id="vs-labels" aria-hidden="true"></div>
+              <span class="vs-what" id="vs-what"></span>
+              <p class="no-gl-msg">This part needs WebGL.</p>
+            </div>
+            <div class="vs-panel">
+              <div class="lab-btns">
+                <button class="btn small red" id="vs-cam" type="button" data-hover><span>Use my camera</span></button>
+              </div>
+              <p class="vs-src" id="vs-src"></p>
+              <div class="ctl"><span class="label">layer-1 filters · hover one to follow it</span><div class="kerns" id="vs-kernels"></div></div>
+              <label class="ctl slide"><span class="label">rotate the edge filters <b id="vs-angle-v">0°</b></span><input id="vs-angle" type="range" min="0" max="180" value="0" aria-label="Rotate the edge filters" /></label>
+              <p class="vs-note">The filters are set by hand to the shapes trained networks learn on their own: AlexNet's first layer (Krizhevsky et al., 2012) is mostly these Gabor-like edges and colour blobs. Layer 2 is hand-wired too. In a trained CNN, dozens more layers keep combining like this until the maps mean "eye", "wheel", "face".</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
 
       <!-- ABOUT -->
       <section class="sec" id="about">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 04 — about</span><span class="label" id="about-loc"></span></div>
+          <div class="sec-head"><span class="label">// 05 — about</span><span class="label" id="about-loc"></span></div>
           <p class="statement" id="statement"></p>
           <div class="ctx"><span id="ctx-n">read 0 / 0 tokens</span><span class="ctx-bar"><i id="ctx-bar"></i></span></div>
           <div class="caps" id="caps"></div>
@@ -222,7 +272,7 @@
       <!-- WORK -->
       <section class="sec" id="work">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 05 — work</span><span class="label" id="work-n"></span></div>
+          <div class="sec-head"><span class="label">// 06 — work</span><span class="label" id="work-n"></span></div>
           <h2 class="big split work-title">Selected <span class="outline">experiments</span><span class="red">.</span></h2>
           <ul class="rows" id="rows"></ul>
         </div>
@@ -241,7 +291,7 @@
       <!-- ASK -->
       <section class="sec" id="ask">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 06 — ask me</span><span class="label" id="ask-mode">glass-box rag</span></div>
+          <div class="sec-head"><span class="label">// 07 — ask me</span><span class="label" id="ask-mode">glass-box rag</span></div>
           <h2 class="big split ask-title">Ask anything.<br /><span class="outline">Watch it think</span><span class="red">.</span></h2>
           <div class="ask-box">
             <div class="prompt big-p">
@@ -277,7 +327,7 @@
       <!-- TOKENS -->
       <section class="sec" id="tokens">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 07 — tokens</span><span class="label">o200k_base · counted live</span></div>
+          <div class="sec-head"><span class="label">// 08 — tokens</span><span class="label">o200k_base · counted live</span></div>
           <h2 class="big split">Arabic pays a</h2>
           <div class="tax-num" id="tax-x">1.5×</div>
           <h2 class="big split">token <span class="outline">tax</span><span class="red">.</span></h2>
@@ -297,7 +347,7 @@
       <!-- CONTACT -->
       <section class="sec contact" id="contact">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 08 — contact</span><span class="label" id="contact-loc"></span></div>
+          <div class="sec-head"><span class="label">// 09 — contact</span><span class="label" id="contact-loc"></span></div>
           <p class="say"><span class="red">&gt;</span> say_hello()<span class="caret"></span></p>
           <h2 class="big split">Let's build<br /><span class="outline">something</span><span class="red">.</span></h2>
           <div class="email-line" id="email-line"></div>

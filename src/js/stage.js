@@ -2,10 +2,12 @@
 // The stage: a 300vh section with a sticky viewport. Scroll progress
 // p (0 → 1) fades the hero out, dives through the name into the
 // network, and brings up the interactive controls: draw a digit,
-// load a held-out test digit, break the network (switch neurons off),
-// or fool it (PGD adversarial attack).
+// load a held-out test digit, ask it why (input-gradient saliency),
+// slide the input into a real digit of another class and mark where
+// the prediction flips, break the network (switch neurons off), or
+// fool it (PGD adversarial attack).
 // ------------------------------------------------------------------
-import { loadNet, forward, pgd, argmax, loadProbe, probeImage, cacheLayer1, evaluateProbe } from './model.js';
+import { loadNet, forward, pgd, argmax, loadProbe, probeImage, cacheLayer1, evaluateProbe, inputGradient } from './model.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -59,7 +61,8 @@ export function initStage({ heroName, zoom, reduced }) {
     padDirty = true;
     if (!padRaf) padRaf = requestAnimationFrame(() => { padRaf = 0; readPad(); });
   }
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); autoplay = false; if (!padDirty) clearPad(); drawing = true; lastPt = toPad(e); stroke(lastPt, lastPt); });
+  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); autoplay = false; endCross(); if (!padDirty) clearPad(); drawing = true; lastPt = toPad(e); stroke(lastPt, lastPt); });
+  function endCross() { crossing++; $('cross').hidden = true; }
   pad.addEventListener('pointermove', (e) => { if (!drawing) return; const p = toPad(e); stroke(lastPt, p); lastPt = p; });
   pad.addEventListener('pointerup', () => { drawing = false; });
   pad.addEventListener('pointercancel', () => { drawing = false; });
@@ -96,11 +99,95 @@ export function initStage({ heroName, zoom, reduced }) {
   // ---------------- readouts ----------------
   const hist = $('hist');
   const cols = [];
-  for (let d = 0; d < 10; d++) { const c = document.createElement('div'); const i = document.createElement('i'); const s = document.createElement('span'); s.textContent = d; c.append(i, s); hist.append(c); cols.push({ c, i }); }
+  for (let d = 0; d < 10; d++) {
+    const c = document.createElement('button');
+    c.type = 'button'; c.dataset.hover = ''; c.setAttribute('aria-label', `Slide the input into a real ${d}`);
+    const i = document.createElement('i'); const s = document.createElement('span'); s.textContent = d;
+    c.append(i, s); hist.append(c); cols.push({ c, i });
+    c.addEventListener('click', () => crossTo(d));
+  }
+
+  // ---------------- why? (saliency) ----------------
+  // d log p(top) / d pixels: where extra ink would raise (red) or lower (cyan)
+  // the network's confidence in its own answer.
+  const whyC = $('pad-why'), whyCtx = whyC.getContext('2d'), whyImg = whyCtx.createImageData(28, 28);
+  let whyOn = false;
+  // SmoothGrad (Smilkov et al., 2017): average the gradient over noisy copies
+  // of the input, then blur lightly, so the map shows regions, not pixel noise.
+  let seed = 1;
+  const noise = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 - 0.5; };
+  function drawWhy(top) {
+    if (!whyOn || !net) return;
+    const acc = new Float32Array(784), xn = new Float32Array(784), N = 8;
+    for (let n = 0; n < N; n++) {
+      for (let i = 0; i < 784; i++) xn[i] = Math.min(1, Math.max(0, X[i] + noise() * 0.5));
+      const g = inputGradient(net, xn, mask, top);
+      for (let i = 0; i < 784; i++) acc[i] -= g[i] / N; // minus: direction that raises log p(top)
+    }
+    const sm = new Float32Array(784);
+    let scale = 0;
+    for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
+      let t = 0, w = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const yy = y + j, xx = x + i; if (yy < 0 || yy > 27 || xx < 0 || xx > 27) continue; const k = i || j ? 1 : 2; t += acc[yy * 28 + xx] * k; w += k; }
+      sm[y * 28 + x] = t / w;
+      scale = Math.max(scale, Math.abs(t / w));
+    }
+    const d = whyImg.data;
+    for (let i = 0; i < 784; i++) {
+      const v = sm[i] / (scale || 1), o = i * 4;
+      if (v > 0) { d[o] = 255; d[o + 1] = 40; d[o + 2] = 20; } else { d[o] = 63; d[o + 1] = 208; d[o + 2] = 255; }
+      d[o + 3] = Math.round(Math.min(1, Math.abs(v) ** 1.3 * 1.4) * 215);
+    }
+    whyCtx.putImageData(whyImg, 0, 0);
+    $('why-d').textContent = `more sure it's a ${top}`;
+  }
+  $('why-btn').addEventListener('click', () => {
+    whyOn = !whyOn;
+    $('why-btn').setAttribute('aria-pressed', String(whyOn));
+    $('pad-why').parentElement.parentElement.classList.toggle('why-on', whyOn);
+    if (current) drawWhy(argmax(current.p));
+  });
+
+  // ---------------- layer-1 neurons: what each one looks for ----------------
+  const nrow = $('nrow');
+  const tiles = Array.from({ length: 5 }, () => {
+    const t = document.createElement('div'); t.className = 'ntile';
+    const c = document.createElement('canvas'); c.width = 28; c.height = 28;
+    const b = document.createElement('b');
+    t.append(c, b); nrow.append(t);
+    return { t, ctx: c.getContext('2d'), b };
+  });
+  let neuronImgs = null;
+  function buildNeuronImgs() {
+    neuronImgs = [];
+    for (let j = 0; j < 128; j++) {
+      let m = 0;
+      for (let i = 0; i < 784; i++) m = Math.max(m, Math.abs(net.W1[i * 128 + j]));
+      const im = new ImageData(28, 28);
+      for (let i = 0; i < 784; i++) {
+        const v = net.W1[i * 128 + j] / (m || 1), o = i * 4, k = Math.min(1, Math.abs(v) * 1.6);
+        const c = v > 0 ? [255, 50, 30] : [63, 208, 255];
+        im.data[o] = 6 + c[0] * k; im.data[o + 1] = 6 + c[1] * k; im.data[o + 2] = 9 + c[2] * k; im.data[o + 3] = 255;
+      }
+      neuronImgs.push(im);
+    }
+  }
+  function drawNeurons(f) {
+    if (!neuronImgs) return;
+    const top = [...f.a1].map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).slice(0, tiles.length);
+    tiles.forEach((tl, n) => {
+      const [v, j] = top[n];
+      tl.ctx.putImageData(neuronImgs[j], 0, 0);
+      tl.b.textContent = v.toFixed(1);
+      tl.t.title = `neuron ${j} fires ${v.toFixed(2)}. Red pixels excite it, cyan inhibit it.`;
+      tl.t.classList.toggle('dead', v <= 0);
+    });
+  }
 
   function setInput(x, opts = {}) {
     if (!net) return;
     X = x; source = opts.source || ''; srcIdx = opts.idx ?? -1;
+    if (source !== 'cross' && !$('cross').hidden) endCross();
     if (!opts.keepFooled) { fooled = false; X0 = null; }
     const t0 = performance.now();
     const f = forward(net, X, mask);
@@ -110,10 +197,72 @@ export function initStage({ heroName, zoom, reduced }) {
     $('pred').textContent = String(top);
     $('pred-conf').textContent = pct(f.p[top]);
     cols.forEach(({ c, i }, d) => { i.style.height = Math.max(2, f.p[d] * 100) + '%'; c.classList.toggle('top', d === top); });
-    $('hud-l').textContent = source === 'test' ? `live inference · test digit #${String(srcIdx).padStart(4, '0')}` : source === 'adv' ? 'live inference · adversarial input' : 'live inference · your drawing';
+    $('hud-l').textContent = source === 'test' ? `live inference · test digit #${String(srcIdx).padStart(4, '0')}` : source === 'adv' ? 'live inference · adversarial input' : source === 'cross' ? 'live inference · crossing the decision boundary' : 'live inference · your drawing';
     $('hud-m').textContent = `pred ${top} · ${pct(f.p[top])} · ${ms.toFixed(2)} ms`;
     if (opts.showPad !== false && source !== 'drawn') showOnPad(X);
     scene?.update(f, X, mask);
+    drawWhy(top);
+    drawNeurons(f);
+  }
+
+  // ---------------- cross the boundary ----------------
+  // Slide the current input, pixel by pixel, into the most similar real test
+  // digit of class k, and mark the point where the prediction flips.
+  const cross = $('cross'), crossC = $('cross-c'), crossCtx = crossC.getContext('2d');
+  let crossing = 0;
+  function crossTo(k) {
+    if (!net || !current) return;
+    autoplay = false;
+    const from = argmax(current.p);
+    const base = Float32Array.from(X);
+    let nb = 0; for (let i = 0; i < 784; i++) nb += base[i] * base[i];
+    let best = -1, bestS = -Infinity;
+    for (const idx of good) {
+      if (probe.y[idx] !== k) continue;
+      let dot = 0, nt = 0;
+      for (let i = 0; i < 784; i++) { const v = probe.img[idx * 784 + i] / 255; dot += v * base[i]; nt += v * v; }
+      const sim = nb > 0 ? dot / Math.sqrt(nb * nt) : Math.random();
+      if (sim > bestS) { bestS = sim; best = idx; }
+    }
+    if (best < 0) return;
+    const target = probeImage(probe, best);
+    const curve = [];
+    let flip = -1;
+    const run = ++crossing, t0 = performance.now(), dur = reduced ? 0 : 1900;
+    cross.hidden = false;
+    const x = new Float32Array(784);
+    const step = (now) => {
+      if (run !== crossing) return;
+      const u = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const t = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2; // ease in-out
+      for (let i = 0; i < 784; i++) x[i] = base[i] * (1 - t) + target[i] * t;
+      setInput(Float32Array.from(x), { source: 'cross', idx: best });
+      const p = current.p;
+      curve.push([t, p[from], p[k]]);
+      if (flip < 0 && argmax(p) === k) flip = t;
+      drawCross(curve, flip, from, k);
+      if (u < 1) requestAnimationFrame(step);
+      else if (from !== k) flash();
+    };
+    requestAnimationFrame(step);
+  }
+  function drawCross(curve, flip, from, k) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(crossC.clientWidth * dpr), H = Math.round(crossC.clientHeight * dpr);
+    if (crossC.width !== W || crossC.height !== H) { crossC.width = W; crossC.height = H; }
+    crossCtx.clearRect(0, 0, W, H);
+    const line = (idx, color) => {
+      crossCtx.strokeStyle = color; crossCtx.lineWidth = 1.6 * dpr; crossCtx.beginPath();
+      curve.forEach((c, i) => { const px = c[0] * W, py = H - 2 * dpr - c[idx] * (H - 4 * dpr); if (i) crossCtx.lineTo(px, py); else crossCtx.moveTo(px, py); });
+      crossCtx.stroke();
+    };
+    if (from !== k) line(1, 'rgba(238,235,228,.75)');
+    line(2, '#ff3b2f');
+    if (flip >= 0) {
+      crossCtx.fillStyle = '#ff3b2f';
+      crossCtx.fillRect(flip * W - dpr, 0, 2 * dpr, H);
+    }
+    $('cross-t').textContent = from === k ? `already a ${k}: sliding into a real one` : flip >= 0 ? `${from} → ${k} at ${Math.round(flip * 100)}% of the way` : `p(${k}) climbing…`;
   }
   function maskChanged() {
     const off = 128 - mask.reduce((a, b) => a + b, 0);
@@ -131,8 +280,8 @@ export function initStage({ heroName, zoom, reduced }) {
   function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
   function glitch(text, soft) { const g = $('glitch'); $('glitch-t').textContent = text; g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); if (!soft) flash(); }
 
-  $('pad-clear').addEventListener('click', () => { autoplay = false; clearPad(); padDirty = false; });
-  $('pad-sample').addEventListener('click', () => { autoplay = false; if (probe) randomTest(); });
+  $('pad-clear').addEventListener('click', () => { autoplay = false; endCross(); clearPad(); padDirty = false; });
+  $('pad-sample').addEventListener('click', () => { autoplay = false; endCross(); if (probe) randomTest(); });
   $('ko').addEventListener('click', () => {
     if (!current) return;
     autoplay = false;
@@ -196,6 +345,7 @@ export function initStage({ heroName, zoom, reduced }) {
       ]);
       net = loadNet(manifest, wbuf);
       $('param-count').textContent = net.params.toLocaleString('en-US');
+      buildNeuronImgs();
       probe = loadProbe(pbuf);
       A1 = cacheLayer1(net, probe);
       const r = evaluateProbe(net, probe, A1, mask);
