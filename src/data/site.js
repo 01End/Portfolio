@@ -23,7 +23,7 @@ export const site = {
   accent: '#e10600',
 
   // ---- contact --------------------------------------------------
-  email: 'kemostar97@gmail.com',
+  email: 'ahmedkhaledd.dev@gmail.com',
   socials: [
     { label: 'GitHub', short: 'gh', url: 'https://github.com/01End' },
     { label: 'LinkedIn', short: 'in', url: '#' }, // ← put your LinkedIn URL here

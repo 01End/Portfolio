@@ -5,7 +5,7 @@
 //     shows through its letters (and around the cursor, a "lamp"),
 //   - tokenizer brackets annotate the name with its real o200k ids.
 // Scrolling dives through one letter of the last name into the network.
-// Also: fitDisplay() keeps very wide Syne headings inside their column.
+// Also: fitDisplay() keeps big display headings inside their column.
 // ------------------------------------------------------------------
 import nameTokens from '../data/name-tokens.json';
 
@@ -47,7 +47,7 @@ export function createHeroName(site, { finePointer }) {
 
   function layout() {
     const fam = displayFamily();
-    const font = (fs) => `800 ${fs}px ${fam}`;
+    const font = (fs) => `400 ${fs}px ${fam}`;
     const w = (txt, fs) => { meas.font = font(fs); return meas.measureText(txt).width - 0.01 * fs * txt.length; };
     const cs = getComputedStyle(heroUI);
     const avail = heroUI.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -120,7 +120,7 @@ export function createHeroName(site, { finePointer }) {
   return { N, layout, apply };
 }
 
-// Syne is very wide: shrink any display heading whose longest word would not fit its column.
+// Shrink any display heading whose longest word would not fit its column.
 export function fitDisplay() {
   const fam = displayFamily();
   document.querySelectorAll('.big, .row-title, .net-head h2, .tax-num, .journey h3').forEach((h) => {

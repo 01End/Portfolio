@@ -143,7 +143,7 @@ export function initWork(projects, site) {
     if (canvas) live.push({ canvas, kind, li });
 
     b.addEventListener('click', () => {
-      peek.classList.remove('on'); peekKind = null;
+      peek.classList.remove('on'); peekKind = null; document.body.classList.remove('peeking');
       const open = !li.classList.contains('open');
       li.classList.toggle('open', open);
       b.setAttribute('aria-expanded', String(open));
@@ -155,8 +155,9 @@ export function initWork(projects, site) {
       peekKind = cover ? 'image' : kind;
       document.getElementById('peek-p').textContent = p.tagline;
       peek.classList.add('on');
+      document.body.classList.add('peeking'); // the preview card is the cursor while it is shown
     });
-    b.addEventListener('pointerleave', () => { peek.classList.remove('on'); peekKind = null; });
+    b.addEventListener('pointerleave', () => { peek.classList.remove('on'); peekKind = null; document.body.classList.remove('peeking'); });
   });
   fitDisplay();
 

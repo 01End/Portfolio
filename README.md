@@ -5,10 +5,14 @@ A dark, cinematic portfolio where the spectacle is the AI itself. Every number o
 - **The name is a window into the model.** `AHMED` is solid; `KHALED` is cut out of the dark, and the real digit network shows through its letters, reading held-out test digits live. The cursor is a lamp that reveals more of it. Tokenizer brackets on the name show its real o200k token ids.
 - **Intro:** a prompt box runs `tokenize("Ahmed Khaled")`, then the camera pulls back out of the network through the L of KHALED.
 - **Inside the model** (`// 01`): scrolling dives through the L into the 3D network. Draw a digit and every glowing line is a weight that fires on it. **Break it** switches off the 10 neurons that fire hardest and re-measures held-out accuracy; **Fool it** runs a PGD adversarial attack (gradients backpropagated by hand) and flips the prediction.
-- **Ask my AI** (`// 04`): retrieval-augmented answers with the whole pipeline visible — tokenize, search, rank, the exact prompt, generate, citation check — plus the assistant's own 25-question eval with its misses listed. It abstains when nothing in the portfolio matches.
-- **Token tax** (`// 05`): the same sentence in Arabic costs 1.5× the tokens of English, counted live.
+- **Train it** (`// 02`): a small MLP trains live in the browser on spiral / circles / xor / moons. Change width, depth, optimizer, learning rate and noise and watch the decision boundary, the train vs held-out loss curves, and overfitting happen. Click the field to add points.
+- **Optimizers** (`// 03`): SGD, Momentum, RMSProp and Adam race down the same 3D loss surface (Himmelblau's function, four minima) from the same start. Click the surface to move the start and see them settle in different valleys.
+- **Ask me** (`// 06`): retrieval-augmented answers with the whole pipeline visible — tokenize, search, rank, the exact prompt, generate, citation check — plus the assistant's own 25-question eval with its misses listed. It abstains when nothing in the portfolio matches. The floating AK button opens it from anywhere.
+- **Token tax** (`// 07`): the same sentence in Arabic costs 1.5× the tokens of English, counted live. Chips cut mid-word keep their Arabic joining (a tatweel marks the cut), and you can tokenize your own text.
 
-**Stack:** Vanilla JS + [Vite](https://vitejs.dev) · [three.js](https://threejs.org) (lazy) · [GSAP ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) · [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (o200k_base, lazy) · self-hosted Syne / Instrument Sans / JetBrains Mono.
+**Stack:** Vanilla JS + [Vite](https://vitejs.dev) · [three.js](https://threejs.org) (lazy) · [GSAP ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) · [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (o200k_base, lazy) · self-hosted Archivo Black / Instrument Sans / JetBrains Mono / IBM Plex Sans Arabic (Arabic subset only).
+
+**Logo:** the AK monogram lives in `public/logo.svg` and `public/favicon.svg`, and inline as the `#ak-logo` SVG symbol at the top of `index.html` (nav and the floating button use it). The red dot is the K's junction, drawn as a network node.
 
 ## Run it
 
@@ -62,7 +66,7 @@ How it stays safe and cheap:
 
 - The browser sends only `{ question, ids }`. The worker looks the ids up in the site's published `knowledge.json` and rebuilds the prompt itself, so it can't be used as a general-purpose proxy. Questions are capped at 300 characters.
 - Only `ALLOWED_ORIGIN` may call it, and each visitor IP gets 6 questions a minute (`wrangler.toml`).
-- It uses `claude-opus-5-5` at low effort (`MODEL`, `EFFORT` in `wrangler.toml`). Server-side refusal fallbacks are on: if a safety classifier declines a question, the API retries it on its default fallback model.
+- It uses the model and effort set in `wrangler.toml` (`MODEL`, `EFFORT`; low effort by default). Server-side refusal fallbacks are on: if a safety classifier declines a question, the API retries it on its default fallback model.
 - Put the API key in its own Anthropic workspace with a monthly spend limit. That limit is the hard cap on cost.
 
 ## Motion

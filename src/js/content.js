@@ -87,7 +87,7 @@ export function renderContent(site) {
   }
   const askBtn = el('a', 'btn');
   askBtn.href = '#ask'; askBtn.dataset.hover = '';
-  askBtn.append(el('span', null, 'Ask my AI first'));
+  askBtn.append(el('span', null, 'Ask me first'));
   row.append(askBtn);
   $('foot-l').textContent = `© ${new Date().getFullYear()} ${name} · ${site.footerNote}`;
 }

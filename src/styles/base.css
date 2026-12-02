@@ -20,7 +20,7 @@
   --accent-soft: rgba(225, 6, 0, 0.22);
   --scroll-track: rgba(238, 235, 228, 0.05);
 
-  --f-display: 'Syne Variable', 'Arial Black', Impact, system-ui, sans-serif;
+  --f-display: 'Archivo Black', 'Arial Black', Impact, system-ui, sans-serif;
   --f-body: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
@@ -245,6 +245,12 @@ html.custom-sb::-webkit-scrollbar {
   margin: -35px 0 0 -35px;
   background: #fff;
 }
+.peeking .cursor,
+.peeking .cursor-dot,
+body:has(.fab:hover) .cursor,
+body:has(.fab:hover) .cursor-dot {
+  opacity: 0;
+}
 .cursor-dot {
   width: 5px;
   height: 5px;
@@ -302,13 +308,21 @@ html.custom-sb::-webkit-scrollbar {
   padding-right: var(--gut-r);
 }
 .logo {
-  font-family: var(--f-mono);
-  font-weight: 600;
-  font-size: 17px;
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  color: var(--ink);
+  transition: color 0.3s;
 }
-.logo span {
-  color: var(--red);
+.logo svg {
+  width: 52px;
+  height: 25px;
+  display: block;
+  overflow: visible;
+}
+.logo:hover {
+  color: #fff;
+}
+[hidden] {
+  display: none !important;
 }
 .nav-links {
   display: flex;
