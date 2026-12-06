@@ -109,13 +109,17 @@
           <div class="net-ui" id="net-ui">
             <div class="net-head" id="network">
               <p class="eyebrow">// 01 — inside the model</p>
-              <h2>Draw a digit.<br />Watch <span class="red" id="param-count">109,386</span> parameters think.</h2>
-              <p>My network, running on an inference engine I wrote from scratch. Every glowing line is a real weight firing on your input. Ask it <b>why</b>, drag your drawing across its decision boundary, break it, or fool it.</p>
+              <h2>Draw something.<br />Watch <span class="red" id="param-count">109,386</span> parameters think.</h2>
+              <p>Two networks, one engine I wrote from scratch. One reads digits; <b>my world</b> learned ten things from my work. Ask it <b>why</b>, slide your drawing across its decision boundary, break it, or fool it.</p>
             </div>
             <div class="card pad-card">
-              <span class="label">draw 0–9</span>
+              <div class="mode-seg" role="group" aria-label="Which network">
+                <button class="on" type="button" data-mode="digits" aria-pressed="true" data-hover>digits</button>
+                <button type="button" data-mode="sketch" aria-pressed="false" data-hover>my world</button>
+              </div>
               <div class="pad-wrap">
-                <canvas id="pad" width="280" height="280" aria-label="Drawing pad. Draw a digit from 0 to 9."></canvas>
+                <p class="sk-hint" id="sk-hint" hidden></p>
+                <canvas id="pad" width="280" height="280" aria-label="Drawing pad"></canvas>
                 <canvas id="pad-why" width="28" height="28" aria-hidden="true"></canvas>
                 <button class="why-btn" id="why-btn" type="button" data-hover aria-pressed="false">why?</button>
               </div>
@@ -132,7 +136,8 @@
             <div class="card out-card">
               <span class="label">model output</span>
               <div class="pred"><b id="pred">–</b><span><em id="pred-conf">–</em>confidence</span></div>
-              <p class="hist-h">click a digit: your input slides into a real one</p>
+              <a class="pred-link" id="pred-link" href="#work" hidden data-hover></a>
+              <p class="hist-h" id="hist-h">click a digit: your input slides into a real one</p>
               <div class="hist" id="hist"></div>
               <div class="cross" id="cross" hidden><canvas id="cross-c" aria-hidden="true"></canvas><span id="cross-t"></span></div>
               <div class="acts">
@@ -224,125 +229,62 @@
       <!-- LAB: everything after this is optional play, with a way out -->
       <section class="sec lab-intro" id="lab">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// the lab</span><span class="label">4 experiments · each one runs live in this tab</span></div>
+          <div class="sec-head"><span class="label">// the lab</span><span class="label">3 experiments · each one runs live in this tab</span></div>
           <h2 class="big split">The <span class="outline">lab</span><span class="red">.</span></h2>
-          <p class="lab-lede">That's the work. What follows is for anyone who wants to see how the machinery thinks: four experiments, each a real model or algorithm running in your browser. Short on time? <a class="skip" href="#contact" data-hover>Skip to contact →</a></p>
+          <p class="lab-lede">That's the work. What follows is for anyone who wants to play with it: real models running in your browser, each tied to something I build. Short on time? <a class="skip" href="#contact" data-hover>Skip to contact →</a></p>
           <ol class="lab-index">
-            <li><a href="#bend" data-hover><b>05</b><span>It bends space</span><em>how a network separates what no line can</em></a></li>
-            <li><a href="#descent" data-hover><b>06</b><span>Blindfolded</span><em>you against SGD, Momentum, RMSProp and Adam</em></a></li>
-            <li><a href="#vision" data-hover><b>07</b><span>What a CNN sees</span><em>real convolutions on your camera</em></a></li>
-            <li><a href="#tokens" data-hover><b>08</b><span>Token tax</span><em>why Arabic costs an LLM more</em></a></li>
+            <li><a href="#network" data-hover><b>01</b><span>Draw my world</span><em>a horse, a campfire, a camel: the network links each one to my work</em></a></li>
+            <li><a href="#hands" data-hover><b>05</b><span>Raise your hand</span><em>hand tracking on your camera: gestures, air drawing, and a question for me</em></a></li>
+            <li><a href="#tokens" data-hover><b>06</b><span>Token tax</span><em>why Arabic costs an LLM more</em></a></li>
           </ol>
         </div>
       </section>
 
-      <!-- BEND: a live-training network shown as what it really does to space -->
-      <section class="sec lab" id="bend">
+      <!-- HANDS: hand tracking on the camera, my gesture logic on top -->
+      <section class="sec lab" id="hands">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 05 — how it actually works</span><span class="label">live backprop · <span id="bd-arch"></span> · <span id="bd-params"></span> params</span></div>
-          <h2 class="big split">It doesn't draw a line.<br /><span class="outline">It bends space</span><span class="red">.</span></h2>
-          <p class="lab-lede">No straight line can split these two spirals, so a neural network doesn't try. Each layer stretches, squashes and folds the plane the points live on, until in the last layer a single flat cut is enough. This one is training in your browser right now. Drag to orbit.</p>
-          <div class="bend-grid">
-            <div class="bend-stage">
-              <canvas id="bend-gl" aria-label="The input plane, folded by the network's layers"></canvas>
-              <span class="bend-where" id="bd-where"></span>
-              <p class="no-gl-msg">This part needs WebGL.</p>
+          <div class="sec-head"><span class="label">// 05 — computer vision</span><span class="label" id="hd-perf">camera off</span></div>
+          <h2 class="big split">Raise your hand<span class="red">.</span><br /><span class="outline">I'll see it.</span></h2>
+          <p class="lab-lede">Turn on your camera. Google's MediaPipe finds 21 points on your hand; everything after that is mine: a One Euro filter that stops the jitter without lagging, finger states from joint angles, gestures that have to hold for a few frames before they count, and a pinch that becomes a pen. Raise your hand to ask me a question. Pinch and draw something from my world in the air.</p>
+          <div class="hd-grid">
+            <div class="hd-stage">
+              <video id="hd-video" playsinline muted aria-hidden="true"></video>
+              <canvas id="hd-canvas" aria-label="Your hand, its 21 landmarks and what you draw"></canvas>
+              <div class="hd-gesture" aria-live="polite"><b id="hd-g-icon">·</b><span id="hd-g-label">reading…</span></div>
+              <span class="hd-hand" id="hd-hand">schematic</span>
+              <div class="hd-raise" id="hd-raise" hidden><i></i><span>🙋 Yes? Hold it…</span></div>
+              <div class="hd-guess" id="hd-guess" hidden>
+                <canvas id="hd-thumb" width="28" height="28" aria-label="What the network saw"></canvas>
+                <div><b id="hd-guess-top"></b><span id="hd-guess-rest"></span><a id="hd-guess-link" href="#work" data-hover></a></div>
+              </div>
             </div>
-            <div class="bend-panel">
-              <ol class="bend-steps">
-                <li><b>01 · flat</b>Red and cyan are tangled together. No straight line on this plane splits them.</li>
-                <li><b>02 · bend</b>Every layer computes tanh(Wx + b): stretch, rotate, squash. Stack a few and the sheet folds over itself. The grid lines are the original plane, so you can follow where each region goes.</li>
-                <li><b>03 · cut</b>The last hidden layer has 3 neurons, so its space is 3D and we can look at it. Here one flat plane separates the colours. That plane <em>is</em> the output neuron.</li>
+            <div class="hd-panel">
+              <div class="lab-btns">
+                <button class="btn small red" id="hd-cam" type="button" data-hover><span>Turn on my camera</span></button>
+                <button class="btn small toggle on" id="hd-smooth" type="button" aria-pressed="true" data-hover><span>One Euro filter: on</span></button>
+                <button class="btn small" id="hd-clear" type="button" data-hover><span>Clear drawing</span></button>
+              </div>
+              <p class="lab-src" id="hd-src"></p>
+              <ol class="hd-how">
+                <li><b>🙋 raise your hand</b> and hold it: you'll be taken to ask me a question.</li>
+                <li><b>🤏 pinch</b> thumb and index to draw in the air; let go and the sketch network reads it.</li>
+                <li><b>✊ make a fist</b> to clear the drawing.</li>
               </ol>
-              <label class="ctl slide"><span class="label">input space <b>↔</b> last hidden layer</span><input id="bd-t" type="range" min="0" max="100" value="0" aria-label="Morph from input space to the last hidden layer" /></label>
-              <div class="ctl"><span class="label">data</span><div class="seg">
-                <button class="seg-b on" data-bd-data data-v="spiral" type="button">spiral</button><button class="seg-b" data-bd-data data-v="circles" type="button">circles</button><button class="seg-b" data-bd-data data-v="xor" type="button">xor</button><button class="seg-b" data-bd-data data-v="moons" type="button">moons</button></div></div>
-              <div class="tr-stats">
-                <div><span class="label">step</span><b id="bd-step">00000</b></div>
-                <div><span class="label">loss</span><b class="r" id="bd-loss">–</b></div>
-                <div><span class="label">accuracy</span><b id="bd-acc">–</b></div>
+              <div class="ctl"><span class="label">fingers · joint angles</span><div class="hd-fingers" id="hd-fingers"></div></div>
+              <div class="tr-stats hd-stats">
+                <div><span class="label">fingertip jitter</span><b id="hd-jit">–</b></div>
               </div>
-              <p class="tr-gap" id="bd-state"></p>
-              <div class="lab-btns">
-                <button class="btn small" id="bd-play" type="button" data-hover><span>Pause</span></button>
-                <button class="btn small" id="bd-reset" type="button" data-hover><span>Retrain</span></button>
-                <button class="btn small toggle" id="bd-auto" type="button" data-hover><span>Auto-morph</span></button>
-              </div>
+              <p class="lab-note">Hand detection and the 21 landmarks: MediaPipe Hand Landmarker (Apache 2.0), running in WebAssembly. Gestures, filtering, the pen and the drawing network: written for this page. Frames never leave your browser, and the camera stops when you scroll away.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- DESCENT: the visitor is the optimizer, then four real ones try -->
-      <section class="sec lab" id="descent">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// 06 — optimization</span><span class="label">landscape · <span id="ds-name"></span></span></div>
-          <h2 class="big split">Find the bottom.<br /><span class="outline">Blindfolded</span><span class="red">.</span></h2>
-          <p class="lab-lede">This is training, seen from inside. An optimizer never sees the loss landscape. At every step it knows two things: the loss where it stands, and which way is downhill. You get the same deal. Ten steps, lowest point wins. Then the fog lifts and four real optimizers try it from your starting point.</p>
-          <div class="ds-grid">
-            <div class="ds-stage">
-              <canvas id="ds-gl" aria-label="Fogged loss landscape. Click to take a step."></canvas>
-              <div class="ds-hud">
-                <div><span>step</span><b id="ds-step">0 / 10</b></div>
-                <div><span>loss here</span><b id="ds-here">–</b></div>
-                <div><span>best</span><b class="r" id="ds-best">–</b></div>
-                <div><span>slope</span><b class="c" id="ds-slope">–</b></div>
-              </div>
-              <span class="ds-hint" id="ds-hint"></span>
-              <p class="no-gl-msg">This part needs WebGL.</p>
-            </div>
-            <div class="ds-panel">
-              <div class="ctl"><span class="label">landscape</span><div class="seg">
-                <button class="seg-b on" data-ds-land data-v="valleys" type="button">four valleys</button><button class="seg-b" data-ds-land data-v="ravine" type="button">ravine</button><button class="seg-b" data-ds-land data-v="trap" type="button">trap</button><button class="seg-b" data-ds-land data-v="eggs" type="button">egg crate</button></div></div>
-              <p class="ds-note" id="ds-note"></p>
-              <div class="ds-board">
-                <div class="ds-row you" style="--c: #ffffff"><i></i><div><b>You</b><code>your eyes · 10 steps</code></div><span id="ds-you">–</span></div>
-                <div class="ds-row" id="ds-r-sgd" style="--c: #EEEBE4"><i></i><div><b>SGD</b><code>θ ← θ − η∇L</code></div><span id="ds-sgd">hidden in the fog</span></div>
-                <div class="ds-row" id="ds-r-mom" style="--c: #3FD0FF"><i></i><div><b>Momentum</b><code>v ← βv + ∇L · θ ← θ − ηv</code></div><span id="ds-mom">hidden in the fog</span></div>
-                <div class="ds-row" id="ds-r-rms" style="--c: #F0B44C"><i></i><div><b>RMSProp</b><code>s ← ρs + (1−ρ)∇L² · θ ← θ − η∇L/√s</code></div><span id="ds-rms">hidden in the fog</span></div>
-                <div class="ds-row" id="ds-r-adam" style="--c: #FF3B2F"><i></i><div><b>Adam</b><code>m̂ / (√v̂ + ε), bias-corrected</code></div><span id="ds-adam">hidden in the fog</span></div>
-              </div>
-              <p class="ds-verdict" id="ds-verdict" aria-live="polite"></p>
-              <p class="ds-tally" id="ds-tally">loss shown as distance above the global minimum · one fixed learning rate per optimizer, same on every landscape</p>
-              <div class="lab-btns">
-                <button class="btn small red" id="ds-reveal" type="button" data-hover><span>Lift the fog</span></button>
-                <button class="btn small red" id="ds-again" type="button" data-hover hidden><span>Play again</span></button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VISION: real convolutions on the camera, drawn as a 3D layer stack -->
-      <section class="sec lab" id="vision">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// 07 — computer vision</span><span class="label" id="vs-ms">conv · relu · max-pool</span></div>
-          <h2 class="big split">See what a CNN sees<br /><span class="outline">when it sees you</span><span class="red">.</span></h2>
-          <p class="lab-lede">Every image network starts the same way. Its first layer learns small filters for oriented edges, colour contrast and spots, slides each one across the picture, and keeps what fires. These are real convolutions, running on every frame in your browser: input, eight 7×7 filters with ReLU, max-pooling, then a second layer that combines them into corners and texture.</p>
-          <div class="vs-grid">
-            <div class="vs-stage">
-              <canvas id="vs-gl" aria-label="Input image and its feature maps, layer by layer"></canvas>
-              <div class="vs-labels" id="vs-labels" aria-hidden="true"></div>
-              <span class="vs-what" id="vs-what"></span>
-              <p class="no-gl-msg">This part needs WebGL.</p>
-            </div>
-            <div class="vs-panel">
-              <div class="lab-btns">
-                <button class="btn small red" id="vs-cam" type="button" data-hover><span>Use my camera</span></button>
-              </div>
-              <p class="vs-src" id="vs-src"></p>
-              <div class="ctl"><span class="label">layer-1 filters · hover one to follow it</span><div class="kerns" id="vs-kernels"></div></div>
-              <label class="ctl slide"><span class="label">rotate the edge filters <b id="vs-angle-v">0°</b></span><input id="vs-angle" type="range" min="0" max="180" value="0" aria-label="Rotate the edge filters" /></label>
-              <p class="vs-note">The filters are set by hand to the shapes trained networks learn on their own: AlexNet's first layer (Krizhevsky et al., 2012) is mostly these Gabor-like edges and colour blobs. Layer 2 is hand-wired too. In a trained CNN, dozens more layers keep combining like this until the maps mean "eye", "wheel", "face".</p>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <!-- TOKENS -->
       <section class="sec" id="tokens">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 08 — tokens</span><span class="label">o200k_base · counted live</span></div>
+          <div class="sec-head"><span class="label">// 06 — tokens</span><span class="label">o200k_base · counted live</span></div>
           <h2 class="big split">Arabic pays a</h2>
           <div class="tax-num" id="tax-x">1.5×</div>
           <h2 class="big split">token <span class="outline">tax</span><span class="red">.</span></h2>
@@ -362,7 +304,7 @@
       <!-- CONTACT -->
       <section class="sec contact" id="contact">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 09 — contact</span><span class="label" id="contact-loc"></span></div>
+          <div class="sec-head"><span class="label">// 07 — contact</span><span class="label" id="contact-loc"></span></div>
           <p class="say"><span class="red">&gt;</span> say_hello()<span class="caret"></span></p>
           <h2 class="big split">Let's build<br /><span class="outline">something</span><span class="red">.</span></h2>
           <div class="email-line" id="email-line"></div>

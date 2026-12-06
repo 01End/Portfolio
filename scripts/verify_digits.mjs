@@ -43,7 +43,24 @@ const probe = loadProbe(pb.buffer.slice(pb.byteOffset, pb.byteOffset + pb.byteLe
 const { acc } = evaluateProbe(m, probe, cacheLayer1(m, probe), ones);
 console.log(`probe accuracy (1,000 MNIST test digits): ${(acc * 100).toFixed(1)}%`);
 
-if (agree !== 20 || maxDiff > 1e-3 || maxLogitDiff > 1e-3 || acc < 0.95) {
+// The "my world" sketch model (scripts/train_sketch.py): same engine, same checks.
+const sk = JSON.parse(readFileSync(join(here, '../public/model/sketch.json')));
+const sb = readFileSync(join(here, '../public/model/sketch.dat'));
+const skNet = loadNet(sk, sb.buffer.slice(sb.byteOffset, sb.byteOffset + sb.byteLength));
+const skExp = JSON.parse(readFileSync(join(here, 'sketch_expected.json')));
+let skDiff = 0, skAgree = 0;
+skExp.inputs.forEach((input, i) => {
+  const z = forwardFull(skNet, Float32Array.from(input), ones).z3;
+  for (let j = 0; j < 10; j++) skDiff = Math.max(skDiff, Math.abs(z[j] - skExp.logits[i][j]));
+  if (argmax(z) === argmax(Float32Array.from(skExp.logits[i]))) skAgree++;
+});
+const spb = readFileSync(join(here, '../public/model/sketch_probe.dat'));
+const skProbe = loadProbe(spb.buffer.slice(spb.byteOffset, spb.byteOffset + spb.byteLength));
+const skAcc = evaluateProbe(skNet, skProbe, cacheLayer1(skNet, skProbe), ones).acc;
+console.log(`sketch model: argmax agreement ${skAgree}/20, max logit diff vs Python ${skDiff.toExponential(2)}`);
+console.log(`sketch probe accuracy (1,000 held-out Quick, Draw! sketches): ${(skAcc * 100).toFixed(1)}% · manifest says ${(sk.testAccuracy * 100).toFixed(1)}% on ${sk.testSize}`);
+
+if (agree !== 20 || maxDiff > 1e-3 || maxLogitDiff > 1e-3 || acc < 0.95 || skAgree !== 20 || skDiff > 1e-3 || skAcc < 0.8) {
   console.error('VERIFICATION FAILED');
   process.exit(1);
 }

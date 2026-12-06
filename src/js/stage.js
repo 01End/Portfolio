@@ -1,13 +1,23 @@
 // ------------------------------------------------------------------
 // The stage: a 300vh section with a sticky viewport. Scroll progress
 // p (0 → 1) fades the hero out, dives through the name into the
-// network, and brings up the interactive controls: draw a digit,
-// load a held-out test digit, ask it why (input-gradient saliency),
+// network, and brings up the interactive controls. Two networks share
+// the same shape: one reads digits (MNIST), the other ten things from
+// my work (Quick, Draw!). Draw, load a held-out test example, ask it
+// why (input-gradient saliency),
 // slide the input into a real digit of another class and mark where
 // the prediction flips, break the network (switch neurons off), or
 // fool it (PGD adversarial attack).
 // ------------------------------------------------------------------
 import { loadNet, forward, pgd, argmax, loadProbe, probeImage, cacheLayer1, evaluateProbe, inputGradient } from './model.js';
+import { rasterize } from './rasterize.js';
+import { SKETCH } from '../data/sketch.js';
+
+const DIGITS = Array.from({ length: 10 }, (_, d) => String(d));
+const FILES = {
+  digits: ['digits.json', 'digits.dat', 'probe.dat'],
+  sketch: ['sketch.json', 'sketch.dat', 'sketch_probe.dat'],
+};
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -40,6 +50,9 @@ export function initStage({ heroName, zoom, reduced }) {
 
   // ---------------- model state ----------------
   let net = null, probe = null, A1 = null, baseAcc = null, scene = null, good = [];
+  let mode = 'digits', labels = DIGITS;
+  const models = {};
+  const isSketch = () => mode === 'sketch';
   const mask = new Float32Array(128).fill(1);
   let X = new Float32Array(784), X0 = null, fooled = false, current = null, source = '', srcIdx = -1;
   let autoplay = true;
@@ -54,19 +67,25 @@ export function initStage({ heroName, zoom, reduced }) {
   small.width = 28; small.height = 28;
   const sctx = small.getContext('2d', { willReadFrequently: true });
   let drawing = false, lastPt = null, padDirty = false, padRaf = 0;
+  let strokes = []; // the drawing as vectors, for the sketch network's preprocessing
   const toPad = (e) => { const r = pad.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * PADN, y: ((e.clientY - r.top) / r.height) * PADN }; };
   function stroke(a, b) {
-    pctx.strokeStyle = '#fff'; pctx.lineWidth = 20; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+    pctx.strokeStyle = '#fff'; pctx.lineWidth = isSketch() ? 9 : 20; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
     pctx.beginPath(); pctx.moveTo(a.x, a.y); pctx.lineTo(b.x, b.y); pctx.stroke();
     padDirty = true;
     if (!padRaf) padRaf = requestAnimationFrame(() => { padRaf = 0; readPad(); });
   }
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); autoplay = false; endCross(); if (!padDirty) clearPad(); drawing = true; lastPt = toPad(e); stroke(lastPt, lastPt); });
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); pad.setPointerCapture(e.pointerId); autoplay = false; endCross();
+    if (!padDirty) { clearPad(); strokes = []; }
+    drawing = true; lastPt = toPad(e); strokes.push([lastPt]); stroke(lastPt, lastPt);
+  });
   function endCross() { crossing++; $('cross').hidden = true; }
-  pad.addEventListener('pointermove', (e) => { if (!drawing) return; const p = toPad(e); stroke(lastPt, p); lastPt = p; });
+  pad.addEventListener('pointermove', (e) => { if (!drawing) return; const p = toPad(e); strokes[strokes.length - 1].push(p); stroke(lastPt, p); lastPt = p; });
   pad.addEventListener('pointerup', () => { drawing = false; });
   pad.addEventListener('pointercancel', () => { drawing = false; });
   function readPad() {
+    if (isSketch()) { const x = rasterize(strokes, 'quickdraw'); if (x) setInput(x, { source: 'drawn' }); return; }
     const img = pctx.getImageData(0, 0, PADN, PADN).data;
     let minX = PADN, minY = PADN, maxX = 0, maxY = 0, found = false;
     for (let y = 0; y < PADN; y++) for (let x = 0; x < PADN; x++) if (img[(y * PADN + x) * 4] > 20) { found = true; if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
@@ -94,6 +113,7 @@ export function initStage({ heroName, zoom, reduced }) {
     pctx.drawImage(small, 0, 0, PADN, PADN);
     pctx.imageSmoothingEnabled = true;
     padDirty = false;
+    strokes = [];
   }
 
   // ---------------- readouts ----------------
@@ -101,11 +121,20 @@ export function initStage({ heroName, zoom, reduced }) {
   const cols = [];
   for (let d = 0; d < 10; d++) {
     const c = document.createElement('button');
-    c.type = 'button'; c.dataset.hover = ''; c.setAttribute('aria-label', `Slide the input into a real ${d}`);
-    const i = document.createElement('i'); const s = document.createElement('span'); s.textContent = d;
-    c.append(i, s); hist.append(c); cols.push({ c, i });
+    c.type = 'button'; c.dataset.hover = '';
+    const i = document.createElement('i'); const s = document.createElement('span');
+    c.append(i, s); hist.append(c); cols.push({ c, i, s });
     c.addEventListener('click', () => crossTo(d));
   }
+  function setLabels() {
+    cols.forEach(({ c, s }, d) => {
+      s.textContent = isSketch() ? SKETCH[d].icon : labels[d];
+      c.title = labels[d];
+      c.setAttribute('aria-label', `Slide the input into a real ${labels[d]}`);
+    });
+    hist.classList.toggle('icons', isSketch());
+  }
+  setLabels();
 
   // ---------------- why? (saliency) ----------------
   // d log p(top) / d pixels: where extra ink would raise (red) or lower (cyan)
@@ -139,7 +168,7 @@ export function initStage({ heroName, zoom, reduced }) {
       d[o + 3] = Math.round(Math.min(1, Math.abs(v) ** 1.3 * 1.4) * 215);
     }
     whyCtx.putImageData(whyImg, 0, 0);
-    $('why-d').textContent = `more sure it's a ${top}`;
+    $('why-d').textContent = `more sure it's a ${labels[top]}`;
   }
   $('why-btn').addEventListener('click', () => {
     whyOn = !whyOn;
@@ -194,11 +223,22 @@ export function initStage({ heroName, zoom, reduced }) {
     const ms = performance.now() - t0;
     current = f;
     const top = argmax(f.p);
-    $('pred').textContent = String(top);
+    $('pred').textContent = labels[top];
+    $('pred').classList.toggle('word', isSketch());
     $('pred-conf').textContent = pct(f.p[top]);
     cols.forEach(({ c, i }, d) => { i.style.height = Math.max(2, f.p[d] * 100) + '%'; c.classList.toggle('top', d === top); });
-    $('hud-l').textContent = source === 'test' ? `live inference · test digit #${String(srcIdx).padStart(4, '0')}` : source === 'adv' ? 'live inference · adversarial input' : source === 'cross' ? 'live inference · crossing the decision boundary' : 'live inference · your drawing';
-    $('hud-m').textContent = `pred ${top} · ${pct(f.p[top])} · ${ms.toFixed(2)} ms`;
+    const unit = isSketch() ? 'sketch' : 'digit';
+    $('hud-l').textContent = source === 'test' ? `live inference · test ${unit} #${String(srcIdx).padStart(4, '0')}` : source === 'adv' ? 'live inference · adversarial input' : source === 'cross' ? 'live inference · crossing the decision boundary' : 'live inference · your drawing';
+    $('hud-m').textContent = `pred ${labels[top]} · ${pct(f.p[top])} · ${ms.toFixed(2)} ms`;
+    // in "my world" mode every class points at the work it stands for
+    const link = $('pred-link');
+    link.hidden = !isSketch();
+    if (isSketch()) {
+      const c = SKETCH[top];
+      link.textContent = f.p[top] < 0.5 ? 'not sure yet: keep drawing' : `${c.icon} ${c.line} →`;
+      link.href = c.project ? `#work` : '#about';
+      link.dataset.project = c.project || '';
+    }
     if (opts.showPad !== false && source !== 'drawn') showOnPad(X);
     scene?.update(f, X, mask);
     drawWhy(top);
@@ -262,7 +302,8 @@ export function initStage({ heroName, zoom, reduced }) {
       crossCtx.fillStyle = '#ff3b2f';
       crossCtx.fillRect(flip * W - dpr, 0, 2 * dpr, H);
     }
-    $('cross-t').textContent = from === k ? `already a ${k}: sliding into a real one` : flip >= 0 ? `${from} → ${k} at ${Math.round(flip * 100)}% of the way` : `p(${k}) climbing…`;
+    const A = labels[from], B = labels[k];
+    $('cross-t').textContent = from === k ? `already a ${B}: sliding into a real one` : flip >= 0 ? `${A} → ${B} at ${Math.round(flip * 100)}% of the way` : `p(${B}) climbing…`;
   }
   function maskChanged() {
     const off = 128 - mask.reduce((a, b) => a + b, 0);
@@ -314,7 +355,7 @@ export function initStage({ heroName, zoom, reduced }) {
     setInput(r.x, { source: 'adv', keepFooled: true, idx: srcIdx });
     $('mode-l').textContent = `ε ${eps.toFixed(2)} · ${r.flippedAt} steps`;
     $('mode-v').textContent = `${changed} px nudged`;
-    glitch(`${r.y} → ${after}`);
+    glitch(isSketch() ? `${SKETCH[r.y].icon} → ${SKETCH[after].icon}` : `${r.y} → ${after}`);
   });
 
   // ---------------- frame loop ----------------
@@ -334,24 +375,67 @@ export function initStage({ heroName, zoom, reduced }) {
   function kick() { if (!running) requestAnimationFrame(frame); }
   kick();
 
-  // ---------------- load weights + held-out digits, then the 3D scene ----------------
+  // ---------------- models: weights + held-out probe set, loaded on demand ----------------
   const base = import.meta.env.BASE_URL;
+  async function loadModel(name) {
+    if (models[name]) return models[name];
+    const [jf, wf, pf] = FILES[name];
+    const [manifest, wbuf, pbuf] = await Promise.all([
+      fetch(`${base}model/${jf}`).then((r) => r.json()),
+      fetch(`${base}model/${wf}`).then((r) => r.arrayBuffer()),
+      fetch(`${base}model/${pf}`).then((r) => r.arrayBuffer()),
+    ]);
+    const m = { manifest, net: loadNet(manifest, wbuf) };
+    m.probe = loadProbe(pbuf);
+    m.A1 = cacheLayer1(m.net, m.probe);
+    const r = evaluateProbe(m.net, m.probe, m.A1, new Float32Array(128).fill(1));
+    m.baseAcc = r.acc;
+    m.good = [];
+    for (let k = 0; k < m.probe.n; k++) if (r.correct[k]) m.good.push(k);
+    models[name] = m;
+    return m;
+  }
+  function useModel(name) {
+    const m = models[name];
+    mode = name; labels = name === 'sketch' ? SKETCH.map((c) => c.name) : DIGITS;
+    ({ net, probe, A1, baseAcc, good } = m);
+    mask.fill(1); fooled = false; X0 = null;
+    buildNeuronImgs();
+    setLabels();
+    scene?.setNet(net, labels);
+    $('pad-sample').querySelector('span').textContent = name === 'sketch' ? 'Test sketch' : 'Test digit';
+    $('hist-h').textContent = name === 'sketch' ? 'click one: your drawing slides into a real one' : 'click a digit: your input slides into a real one';
+    pad.setAttribute('aria-label', name === 'sketch' ? `Drawing pad. Draw one of: ${labels.join(', ')}.` : 'Drawing pad. Draw a digit from 0 to 9.');
+    const hint = $('sk-hint');
+    hint.hidden = name !== 'sketch';
+    hint.textContent = SKETCH.map((c) => c.icon).join(' ');
+    hint.title = labels.join(', ');
+    document.querySelectorAll('.mode-seg button').forEach((b) => { const on = b.dataset.mode === name; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+  document.querySelectorAll('.mode-seg button').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.mode === mode) return;
+    autoplay = false; endCross();
+    b.classList.add('busy');
+    try { await loadModel(b.dataset.mode); } catch { b.classList.remove('busy'); $('hud-l').textContent = 'model files unavailable'; return; }
+    b.classList.remove('busy');
+    useModel(b.dataset.mode);
+    clearPad(); padDirty = false; strokes = [];
+    maskChanged();
+    randomTest();
+  }));
+  // the prediction link opens the matching project in the work list
+  $('pred-link').addEventListener('click', () => {
+    const id = $('pred-link').dataset.project;
+    if (!id) return;
+    const row = document.querySelector(`.row[data-id="${id}"]`);
+    if (row && !row.classList.contains('open')) row.querySelector('.row-btn').click();
+  });
+
   (async () => {
     try {
-      const [manifest, wbuf, pbuf] = await Promise.all([
-        fetch(`${base}model/digits.json`).then((r) => r.json()),
-        fetch(`${base}model/digits.dat`).then((r) => r.arrayBuffer()),
-        fetch(`${base}model/probe.dat`).then((r) => r.arrayBuffer()),
-      ]);
-      net = loadNet(manifest, wbuf);
+      await loadModel('digits');
+      useModel('digits');
       $('param-count').textContent = net.params.toLocaleString('en-US');
-      buildNeuronImgs();
-      probe = loadProbe(pbuf);
-      A1 = cacheLayer1(net, probe);
-      const r = evaluateProbe(net, probe, A1, mask);
-      baseAcc = r.acc;
-      good = [];
-      for (let k = 0; k < probe.n; k++) if (r.correct[k]) good.push(k);
       try {
         const { createScene } = await import('./scene.js');
         scene = createScene({ canvas: $('gl'), net, labelsBox: $('labels') });

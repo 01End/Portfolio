@@ -24,9 +24,7 @@ import { runIntro } from './js/intro.js';
 import { createHeroName, fitDisplay } from './js/name.js';
 import { initStage } from './js/stage.js';
 import { initWork } from './js/work.js';
-import { initBend } from './js/bend.js';
-import { initDescent } from './js/descent.js';
-import { initVision } from './js/vision.js';
+import { initHands } from './js/hands.js';
 import { initStatement, initTokenTax } from './js/tokens.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
@@ -57,9 +55,11 @@ document.fonts?.ready.then(relayout);
 // 1 = the camera starts inside the network; the intro pulls it back out through the name
 const zoom = { v: reduced ? 0 : 1 };
 initStage({ heroName, zoom, reduced });
-initBend({ reduced });
-initDescent({ reduced });
-initVision({ reduced });
+initHands({
+  reduced,
+  // raising your hand on camera scrolls to the questions
+  scrollToId: (id) => { const el = document.getElementById(id); if (lenis) lenis.scrollTo(el, { offset: -10 }); else el.scrollIntoView({ behavior: 'smooth' }); },
+});
 initWork(projects, site);
 initStatement(site.statement, reduced);
 initTokenTax();
