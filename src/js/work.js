@@ -215,6 +215,7 @@ export function initWork(projects, site) {
     const cover = p.images && p.images[0] ? base + p.images[0] : null;
     const li = document.createElement('li');
     li.className = 'row';
+    li.dataset.id = p.id;
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'row-btn';

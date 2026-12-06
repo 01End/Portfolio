@@ -49,8 +49,10 @@ export function createScene({ canvas, net, labelsBox }) {
   nodes.frustumCulled = false;
   group.add(nodes);
 
-  // static web: each neuron's strongest weights, faint
-  {
+  // static web: each neuron's strongest weights, faint (rebuilt when the network changes)
+  let web = null;
+  function buildWeb(net) {
+    if (web) { group.remove(web); web.geometry.dispose(); web.material.dispose(); }
     const segs = [], cols = [];
     const add = (a, b, w, mx, s) => {
       const k = Math.min(1, Math.abs(w) / mx) * s;
@@ -69,10 +71,12 @@ export function createScene({ canvas, net, labelsBox }) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    const web = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    web = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     web.frustumCulled = false;
     group.add(web);
   }
+  let curNet = net, wordLabels = false;
+  buildWeb(net);
 
   // active paths for the current input
   const aPos = new Float32Array(MAXL * 6), aCol = new Float32Array(MAXL * 6);
@@ -107,6 +111,7 @@ export function createScene({ canvas, net, labelsBox }) {
 
   let winner = -1;
   function update(f, x, mask) {
+    const net = curNet;
     for (let i = 0; i < 784; i++) { const v = x[i]; tCol.set(v > 0.02 ? [0.35 + 0.65 * v, 0.2 + 0.7 * v, 0.18 + 0.65 * v] : [0.09, 0.09, 0.11], i * 3); tSize[i] = 0.055 + 0.15 * v; }
     let m1 = 1e-9; for (let j = 0; j < 128; j++) m1 = Math.max(m1, f.a1[j]);
     for (let j = 0; j < 128; j++) {
@@ -215,7 +220,7 @@ export function createScene({ canvas, net, labelsBox }) {
     for (let d = 0; d < 10; d++) {
       v3.set(P[(OFF.out + d) * 3] + 0.75, P[(OFF.out + d) * 3 + 1], P[(OFF.out + d) * 3 + 2]).applyMatrix4(group.matrixWorld).project(camera);
       const s = outLabels[d];
-      s.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wc}px, ${(-v3.y * 0.5 + 0.5) * Hc}px) translate(-50%,-50%)`;
+      s.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wc}px, ${(-v3.y * 0.5 + 0.5) * Hc}px) translate(${wordLabels ? '-8px' : '-50%'},-50%)`;
       s.classList.toggle('win', d === winner);
       s.style.opacity = String(netIn * (d === winner ? 1 : 0.8));
     }
@@ -226,5 +231,14 @@ export function createScene({ canvas, net, labelsBox }) {
     });
   }
 
-  return { update, render };
+  // swap in another network with the same shape (e.g. digits ↔ sketches)
+  function setNet(next, labels) {
+    curNet = next;
+    buildWeb(next);
+    wordLabels = labels.some((l) => l.length > 1);
+    labelsBox.classList.toggle('words', wordLabels);
+    outLabels.forEach((s, d) => { s.textContent = labels[d]; });
+  }
+
+  return { update, render, setNet };
 }
