@@ -100,6 +100,7 @@
                 <div class="ctas" id="hero-ctas">
                   <a class="btn red" href="#work" data-hover><span>See my work ↓</span></a>
                   <a class="btn" href="#network" data-hover><span>Enter the network</span></a>
+                  <button class="btn eye-btn" id="eye-btn" type="button" data-hover title="Uses your camera. Frames stay in your browser."><span>👁 Look through my name</span></button>
                 </div>
               </div>
               <p class="tagline" id="tagline"></p>
@@ -109,24 +110,20 @@
           <div class="net-ui" id="net-ui">
             <div class="net-head" id="network">
               <p class="eyebrow">// 01 — inside the model</p>
-              <h2>Draw something.<br />Watch <span class="red" id="param-count">109,386</span> parameters think.</h2>
-              <p>Two networks, one engine I wrote from scratch. One reads digits; <b>my world</b> learned ten things from my work. Ask it <b>why</b>, slide your drawing across its decision boundary, break it, or fool it.</p>
+              <h2>Watch <span class="red" id="param-count">109,386</span><br />parameters think.</h2>
+              <p>It's reading real handwritten digits right now, on an engine I wrote from scratch. <b>Hover any neuron</b> to see what it looks for. One click to ask it <b>why</b>, break it, or fool it.</p>
             </div>
             <div class="card pad-card">
-              <div class="mode-seg" role="group" aria-label="Which network">
-                <button class="on" type="button" data-mode="digits" aria-pressed="true" data-hover>digits</button>
-                <button type="button" data-mode="sketch" aria-pressed="false" data-hover>my world</button>
-              </div>
+              <span class="label">what it sees · or draw your own</span>
               <div class="pad-wrap">
-                <p class="sk-hint" id="sk-hint" hidden></p>
-                <canvas id="pad" width="280" height="280" aria-label="Drawing pad"></canvas>
+                <canvas id="pad" width="280" height="280" aria-label="What the network sees. Draw a digit here to change it."></canvas>
                 <canvas id="pad-why" width="28" height="28" aria-hidden="true"></canvas>
                 <button class="why-btn" id="why-btn" type="button" data-hover aria-pressed="false">why?</button>
               </div>
               <p class="why-key" id="why-key">red: ink here makes it <b id="why-d">more sure</b> · cyan: less sure</p>
               <div class="pad-tools">
                 <button class="btn small" id="pad-clear" type="button" data-hover><span>Clear</span></button>
-                <button class="btn small" id="pad-sample" type="button" data-hover><span>Test digit</span></button>
+                <button class="btn small" id="pad-sample" type="button" data-hover><span>Next digit</span></button>
               </div>
               <div class="neurons" id="neurons-box">
                 <span class="label">layer-1 neurons firing hardest</span>
@@ -136,7 +133,6 @@
             <div class="card out-card">
               <span class="label">model output</span>
               <div class="pred"><b id="pred">–</b><span><em id="pred-conf">–</em>confidence</span></div>
-              <a class="pred-link" id="pred-link" href="#work" hidden data-hover></a>
               <p class="hist-h" id="hist-h">click a digit: your input slides into a real one</p>
               <div class="hist" id="hist"></div>
               <div class="cross" id="cross" hidden><canvas id="cross-c" aria-hidden="true"></canvas><span id="cross-t"></span></div>
@@ -233,48 +229,43 @@
           <h2 class="big split">The <span class="outline">lab</span><span class="red">.</span></h2>
           <p class="lab-lede">That's the work. What follows is for anyone who wants to play with it: real models running in your browser, each tied to something I build. Short on time? <a class="skip" href="#contact" data-hover>Skip to contact →</a></p>
           <ol class="lab-index">
-            <li><a href="#network" data-hover><b>01</b><span>Draw my world</span><em>a horse, a campfire, a camel: the network links each one to my work</em></a></li>
-            <li><a href="#hands" data-hover><b>05</b><span>Raise your hand</span><em>hand tracking on your camera: gestures, air drawing, and a question for me</em></a></li>
+            <li><a href="#network" data-hover><b>01</b><span>Inside the model</span><em>hover any neuron to see what it looks for, then fool it</em></a></li>
+            <li><a href="#see" data-hover><b>05</b><span>Look around</span><em>your camera turns the screen into a window; raise your hand to ask me</em></a></li>
             <li><a href="#tokens" data-hover><b>06</b><span>Token tax</span><em>why Arabic costs an LLM more</em></a></li>
           </ol>
         </div>
       </section>
 
-      <!-- HANDS: hand tracking on the camera, my gesture logic on top -->
-      <section class="sec lab" id="hands">
+      <!-- SEE: the camera, two pretrained detectors, and the geometry on top -->
+      <section class="sec lab" id="see">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 05 — computer vision</span><span class="label" id="hd-perf">camera off</span></div>
-          <h2 class="big split">Raise your hand<span class="red">.</span><br /><span class="outline">I'll see it.</span></h2>
-          <p class="lab-lede">Turn on your camera. Google's MediaPipe finds 21 points on your hand; everything after that is mine: a One Euro filter that stops the jitter without lagging, finger states from joint angles, gestures that have to hold for a few frames before they count, and a pinch that becomes a pen. Raise your hand to ask me a question. Pinch and draw something from my world in the air.</p>
-          <div class="hd-grid">
-            <div class="hd-stage">
-              <video id="hd-video" playsinline muted aria-hidden="true"></video>
-              <canvas id="hd-canvas" aria-label="Your hand, its 21 landmarks and what you draw"></canvas>
-              <div class="hd-gesture" aria-live="polite"><b id="hd-g-icon">·</b><span id="hd-g-label">reading…</span></div>
-              <span class="hd-hand" id="hd-hand">schematic</span>
-              <div class="hd-raise" id="hd-raise" hidden><i></i><span>🙋 Yes? Hold it…</span></div>
-              <div class="hd-guess" id="hd-guess" hidden>
-                <canvas id="hd-thumb" width="28" height="28" aria-label="What the network saw"></canvas>
-                <div><b id="hd-guess-top"></b><span id="hd-guess-rest"></span><a id="hd-guess-link" href="#work" data-hover></a></div>
-              </div>
+          <div class="sec-head"><span class="label">// 05 — computer vision</span><span class="label" id="see-perf">camera off</span></div>
+          <h2 class="big split">Look around<span class="red">.</span><br /><span class="outline">Raise your hand.</span></h2>
+          <p class="lab-lede">Turn on your camera and the page starts to see you. Move your head and this room shifts like a real window into the screen; my name at the top of the page does the same. Raise your hand and you're taken to ask me a question. Google's MediaPipe models find your face and hands; the geometry that turns them into a window and a raised hand is mine. Nothing leaves your browser.</p>
+          <div class="see-grid">
+            <div class="see-stage">
+              <canvas id="see-room" aria-label="A room behind the screen that shifts with your head, with my projects floating inside"></canvas>
+              <div class="see-pip"><canvas id="see-pip" aria-label="What the models see"></canvas><span>what the models see</span></div>
+              <span class="see-hint" id="see-hint"></span>
             </div>
-            <div class="hd-panel">
+            <div class="see-panel">
               <div class="lab-btns">
-                <button class="btn small red" id="hd-cam" type="button" data-hover><span>Turn on my camera</span></button>
-                <button class="btn small toggle on" id="hd-smooth" type="button" aria-pressed="true" data-hover><span>One Euro filter: on</span></button>
-                <button class="btn small" id="hd-clear" type="button" data-hover><span>Clear drawing</span></button>
+                <button class="btn small red" id="see-cam" type="button" data-hover><span>Turn on my camera</span></button>
+                <button class="btn small toggle on" id="see-smooth" type="button" aria-pressed="true" data-hover><span>One Euro filter: on</span></button>
               </div>
-              <p class="lab-src" id="hd-src"></p>
-              <ol class="hd-how">
-                <li><b>🙋 raise your hand</b> and hold it: you'll be taken to ask me a question.</li>
-                <li><b>🤏 pinch</b> thumb and index to draw in the air; let go and the sketch network reads it.</li>
-                <li><b>✊ make a fist</b> to clear the drawing.</li>
+              <p class="lab-src" id="see-src"></p>
+              <div class="tr-stats see-stats">
+                <div><span class="label">your head</span><b id="see-head">–</b></div>
+                <div><span class="label">distance</span><b id="see-dist">–</b></div>
+                <div><span class="label">hands</span><b id="see-hands">–</b></div>
+              </div>
+              <div class="ctl"><span class="label">gesture classifier · live scores</span><div class="see-bars" id="see-bars"></div></div>
+              <ol class="see-how">
+                <li><b>Face → where your eyes are.</b> BlazeFace gives a box. A pinhole-camera model turns its width into distance (a 15 cm face, a 60° lens) and its centre into your head position.</li>
+                <li><b>Head → a window.</b> An off-axis projection: the eye moves, the screen stays fixed, so everything behind it shifts with real parallax.</li>
+                <li><b>Hand above your face = raised.</b> No finger angles to get wrong. Hold it for 0.7 s.</li>
+                <li><b>Gestures</b> come from MediaPipe's classifier, trained on real hands, and only count once they hold for 6 frames.</li>
               </ol>
-              <div class="ctl"><span class="label">fingers · joint angles</span><div class="hd-fingers" id="hd-fingers"></div></div>
-              <div class="tr-stats hd-stats">
-                <div><span class="label">fingertip jitter</span><b id="hd-jit">–</b></div>
-              </div>
-              <p class="lab-note">Hand detection and the 21 landmarks: MediaPipe Hand Landmarker (Apache 2.0), running in WebAssembly. Gestures, filtering, the pen and the drawing network: written for this page. Frames never leave your browser, and the camera stops when you scroll away.</p>
             </div>
           </div>
         </div>

@@ -300,87 +300,6 @@
 .hist button:hover span {
   color: var(--ink);
 }
-.mode-seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 3px;
-  margin-bottom: 10px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-}
-.mode-seg button {
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 8px;
-  background: transparent;
-  color: var(--ink-2);
-  font-family: var(--f-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: background 0.25s, color 0.25s;
-}
-.mode-seg button.on {
-  background: var(--red);
-  color: #fff;
-}
-@media (max-width: 900px) {
-  .mode-seg button {
-    padding: 5px 2px;
-    font-size: 10px;
-    letter-spacing: 0;
-    white-space: nowrap;
-  }
-}
-.mode-seg button.busy {
-  opacity: 0.6;
-}
-.sk-hint {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 6px;
-  z-index: 1;
-  margin: 0;
-  padding: 3px 4px;
-  border-radius: 6px;
-  background: rgba(5, 5, 7, 0.7);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  pointer-events: none;
-}
-.pred b.word {
-  font-size: clamp(26px, 2.4vw, 40px);
-  line-height: 0.95;
-  text-transform: uppercase;
-  max-width: 150px;
-  overflow-wrap: anywhere;
-}
-.pred-link {
-  display: block;
-  margin-top: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(225, 6, 0, 0.45);
-  border-radius: 10px;
-  background: rgba(225, 6, 0, 0.08);
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--ink);
-  transition: background 0.25s, border-color 0.25s;
-}
-.pred-link:hover {
-  background: rgba(225, 6, 0, 0.2);
-  border-color: var(--red);
-}
-.hist.icons span {
-  font-size: 12px;
-  line-height: 1;
-}
 .hist-h {
   margin-top: 12px;
   font-family: var(--f-mono);
@@ -603,15 +522,60 @@
   font-size: 26px;
   text-shadow: 0 0 18px var(--red), 0 0 4px var(--red);
 }
-.words .olab {
-  font-family: var(--f-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
+/* hover a neuron in 3D: what it looks for */
+.probe-tip {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 280px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(8, 8, 11, 0.92);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.18s, transform 0.18s;
 }
-.words .olab.win {
-  font-size: 15px;
+.probe-tip.on {
+  opacity: 1;
+  transform: none;
+}
+.probe-tip canvas {
+  width: 84px;
+  height: 84px;
+  border-radius: 8px;
+  image-rendering: pixelated;
+  border: 1px solid var(--line);
+  background: #000;
+}
+.probe-tip b {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hot);
+  letter-spacing: 0.04em;
+}
+.probe-tip span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.probe-tip.no-img {
+  grid-template-columns: minmax(0, 1fr);
+  width: 230px;
+}
+.probe-tip.no-img canvas {
+  display: none;
 }
 .cap {
   position: absolute;
