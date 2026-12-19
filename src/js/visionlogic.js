@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
 // The geometry between the detectors and the page. Pure (no DOM), so
-// it is unit-tested on real detector output (scripts/vision_fixtures.json).
+// it is unit-tested in Node (scripts/verify_vision.mjs).
 //
 // Detectors (MediaPipe, pretrained): a face box per frame, and per hand
 // 21 landmarks + a gesture label from a classifier trained on real hands.

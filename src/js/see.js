@@ -19,9 +19,20 @@ export function initSee({ projects, reduced }) {
   let visible = false, raf = 0, W = 0, H = 0, dpr = 1;
   let mx = 0, my = 0, emx = 0, emy = 0, ez = 1;
 
-  // ---- floating targets: my projects at different depths (stable layout) ----
+  // ---- floating targets: my projects on a loose grid, each at its own depth ----
+  // columns × rows spread them across the room; alternating depths keep
+  // neighbours apart, a little seeded jitter keeps it from looking ruled
   let s = 11; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const targets = projects.map((p, i) => ({ label: (p.short || p.title).toUpperCase(), fx: (rnd() - 0.5) * 0.78, fy: (rnd() - 0.5) * 0.6, fz: 0.18 + (i / projects.length) * 0.72 + rnd() * 0.06 }));
+  const cols = 3, rows = Math.ceil(projects.length / cols);
+  const targets = projects.map((p, i) => {
+    const c = i % cols, r = Math.floor(i / cols);
+    return {
+      label: (p.short || p.title).toUpperCase(),
+      fx: ((c + 0.5) / cols - 0.5) * 0.84 + (rnd() - 0.5) * 0.04,
+      fy: ((r + 0.5) / rows - 0.5) * 0.72 + (rnd() - 0.5) * 0.04,
+      fz: 0.15 + (((i * 5) % projects.length) / projects.length) * 0.7,
+    };
+  });
 
   // ---- gesture bars ----
   const bars = Object.fromEntries(CLASSES.filter((c) => c !== 'None').map((c) => {
@@ -84,7 +95,7 @@ export function initSee({ projects, reduced }) {
       const [x, y, q] = P(X, Y, Z), [fx, fy] = P(X, hh, Z);
       g.strokeStyle = 'rgba(238,235,228,.18)'; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(x, y); g.lineTo(fx, fy); g.stroke(); g.setLineDash([]);
       g.fillStyle = 'rgba(225,6,0,.35)'; g.beginPath(); g.ellipse(fx, fy, 10 * q, 3 * q, 0, 0, 7); g.fill();
-      const fs = Math.max(9, 26 * q);
+      const fs = Math.max(8, Math.min(24, W / 40) * q);
       g.font = `400 ${fs}px "Archivo Black", "Arial Black", sans-serif`;
       g.textAlign = 'center'; g.textBaseline = 'bottom';
       g.fillStyle = `rgba(238,235,228,${0.35 + 0.65 * Math.min(1, q)})`;

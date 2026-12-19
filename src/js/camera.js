@@ -34,8 +34,18 @@ export const cam = {
 
 function setState(s, message = '') { cam.state = s; cam.message = message; emit('state', cam); }
 
+// MediaPipe's WASM prints its TFLite INFO lines through console.error; they are not errors
+let quieted = false;
+function quietInfoLogs() {
+  if (quieted) return;
+  quieted = true;
+  const err = console.error.bind(console);
+  console.error = (...a) => { if (typeof a[0] === 'string' && a[0].startsWith('INFO: ')) return; err(...a); };
+}
+
 async function loadModels() {
   if (face) return;
+  quietInfoLogs();
   const { FilesetResolver, FaceDetector, GestureRecognizer } = await import('@mediapipe/tasks-vision');
   vision = await FilesetResolver.forVisionTasks(`${base}mediapipe/wasm`);
   const faceOpts = (delegate) => ({ baseOptions: { modelAssetPath: `${base}mediapipe/face_detector.tflite`, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });

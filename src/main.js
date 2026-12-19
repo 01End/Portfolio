@@ -24,7 +24,9 @@ import { runIntro } from './js/intro.js';
 import { createHeroName, fitDisplay } from './js/name.js';
 import { initStage } from './js/stage.js';
 import { initWork } from './js/work.js';
-import { initHands } from './js/hands.js';
+import { initSee } from './js/see.js';
+import { initCamUI } from './js/camui.js';
+import { cam } from './js/camera.js';
 import { initStatement, initTokenTax } from './js/tokens.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
@@ -55,10 +57,15 @@ document.fonts?.ready.then(relayout);
 // 1 = the camera starts inside the network; the intro pulls it back out through the name
 const zoom = { v: reduced ? 0 : 1 };
 initStage({ heroName, zoom, reduced });
-initHands({
-  reduced,
-  // raising your hand on camera scrolls to the questions
-  scrollToId: (id) => { const el = document.getElementById(id); if (lenis) lenis.scrollTo(el, { offset: -10 }); else el.scrollIntoView({ behavior: 'smooth' }); },
+// raising your hand on camera scrolls to the questions
+const scrollToId = (id) => { const el = document.getElementById(id); if (lenis) lenis.scrollTo(el, { offset: -10 }); else el.scrollIntoView({ behavior: 'smooth' }); };
+initSee({ projects, reduced });
+initCamUI({ email: site.email, scrollToId });
+const eyeBtn = document.getElementById('eye-btn');
+eyeBtn?.addEventListener('click', () => (cam.state === 'on' ? cam.stop() : cam.start()));
+cam.on((type) => {
+  if (type !== 'state' || !eyeBtn) return;
+  eyeBtn.querySelector('span').textContent = cam.state === 'on' ? '👁 Stop looking' : cam.state === 'loading' ? 'Starting…' : '👁 Look through my name';
 });
 initWork(projects, site);
 initStatement(site.statement, reduced);
