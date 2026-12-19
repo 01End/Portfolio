@@ -1,7 +1,8 @@
 // Copies MediaPipe's WebAssembly runtime from node_modules into public/
 // so the site serves it itself (it is 14 MB, so it is not committed:
-// every build copies it fresh). The hand model public/mediapipe/hand_landmarker.task
-// is committed. Both load only when a visitor turns the camera on.
+// every build copies it fresh). The models, public/mediapipe/face_detector.tflite
+// and gesture_recognizer.task, are committed. All of it loads only when a
+// visitor turns the camera on.
 import { mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
