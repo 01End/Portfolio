@@ -287,3 +287,240 @@ details.drawer pre {
   transform: translateY(20px);
 }
 
+
+/* ---- the nav status pill opens the 30-second recruiter view ------- */
+.pill-btn {
+  cursor: pointer;
+  transition: border-color 0.25s, color 0.25s;
+}
+.pill-btn em {
+  font-style: normal;
+  color: var(--ink-3);
+  padding-left: 8px;
+  border-left: 1px solid var(--line-2);
+  transition: color 0.25s;
+}
+.pill-btn:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+.pill-btn:hover em {
+  color: var(--hot);
+}
+
+/* ---- recruiter view (recruiter.js) --------------------------------- */
+.rv {
+  width: min(720px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--ink);
+}
+.rv::backdrop {
+  background: rgba(5, 5, 7, 0.72);
+  backdrop-filter: blur(4px);
+}
+.rv[open] {
+  animation: rv-in 0.45s var(--ease);
+}
+@keyframes rv-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+.rv-in {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 34px 38px 0;
+}
+.rv-head {
+  position: relative;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.rv-head h2 {
+  margin: 10px 0 4px;
+  font-family: var(--f-display);
+  font-size: clamp(30px, 5vw, 46px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.rv-role {
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.rv-x {
+  position: absolute;
+  right: -10px;
+  top: -12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rv-x:hover {
+  border-color: var(--hot);
+  color: var(--hot);
+}
+.rv-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 18px 0 0;
+  font-size: 14.5px;
+}
+.rv-facts dt {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding-top: 2px;
+}
+.rv-facts dd {
+  margin: 0;
+  color: var(--ink);
+}
+.rv-facts a {
+  color: var(--ink);
+}
+.rv-facts a:hover {
+  color: var(--hot);
+}
+.rv-sec {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rv-sec h3 {
+  margin: 0 0 12px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.rv-job {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.rv-job b {
+  font-weight: 600;
+}
+.rv-job span,
+.rv-stack span {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.rv-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--line);
+}
+.rv-nums > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--bg);
+}
+.rv-nums b {
+  font-family: var(--f-display);
+  font-size: 24px;
+  line-height: 1.05;
+  font-weight: 400;
+}
+.rv-nums span {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.rv-nums em {
+  font-style: normal;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.rv-projects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.rv-projects li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.rv-projects a {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.rv-projects a:hover {
+  color: var(--hot);
+}
+.rv-projects span {
+  color: var(--ink-2);
+}
+.rv-stack {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.rv-stack b {
+  font-weight: 600;
+  font-size: 14px;
+}
+.rv-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 0 22px;
+  background: linear-gradient(transparent, var(--bg-2) 18%);
+}
+@media (max-width: 640px) {
+  .rv-in {
+    padding: 26px 20px 0;
+  }
+  .rv-x {
+    right: 0;
+    top: -6px;
+  }
+  .rv-nums {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rv-projects li,
+  .rv-stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .rv-foot .btn.red span {
+    white-space: normal;
+  }
+}

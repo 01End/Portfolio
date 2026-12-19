@@ -26,6 +26,7 @@ import { initStage } from './js/stage.js';
 import { initWork } from './js/work.js';
 import { initSee } from './js/see.js';
 import { initCamUI } from './js/camui.js';
+import { initRecruiter } from './js/recruiter.js';
 import { cam } from './js/camera.js';
 import { initStatement, initTokenTax } from './js/tokens.js';
 import { initAsk } from './js/ask.js';
@@ -73,6 +74,7 @@ initTokenTax();
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: site.askEndpoint, reduced, ignore: nameWords(site) });
 initReveals(reduced);
+initRecruiter({ site, projects });
 initScrollbar(lenis);
 
 // the tagline streams in token by token, like a model writing it
