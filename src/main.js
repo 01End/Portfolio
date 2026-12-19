@@ -67,7 +67,7 @@ cam.on((type) => {
   if (type !== 'state' || !eyeBtn) return;
   eyeBtn.querySelector('span').textContent = cam.state === 'on' ? '👁 Stop looking' : cam.state === 'loading' ? 'Starting…' : '👁 Look through my name';
 });
-initWork(projects, site);
+initWork(projects, site, { reduced });
 initStatement(site.statement, reduced);
 initTokenTax();
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());

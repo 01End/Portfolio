@@ -7,7 +7,7 @@
     "dev": "node scripts/build-knowledge.mjs && node scripts/copy-mediapipe.mjs && vite",
     "build": "node scripts/build-knowledge.mjs && node scripts/copy-mediapipe.mjs && vite build",
     "preview": "vite preview",
-    "verify": "node scripts/verify_digits.mjs && node scripts/verify_vision.mjs"
+    "verify": "node scripts/verify_digits.mjs && node scripts/verify_vision.mjs && node scripts/verify_projects.mjs"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.2.5",

@@ -1,11 +1,13 @@
 // ------------------------------------------------------------------
 // Work: a giant editorial list. Each row shows its headline metric;
 // hovering turns it red and a preview follows the cursor; clicking
-// opens the metrics, problem / approach / result + proof, and stack. Each project has a small generative cover that hints
+// opens the metrics, an animated architecture diagram (flow.js), problem /
+// approach / result + proof, and stack. Each project has a small generative cover that hints
 // at what it does (set `art` in projects.json, or upload screenshots
 // in the admin page — the first image replaces the cover).
 // ------------------------------------------------------------------
 import { fitDisplay } from './name.js';
+import { renderFlow } from './flow.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -198,7 +200,7 @@ export function drawArt(ctx, kind, t, W, H) {
   }
 }
 
-export function initWork(projects, site) {
+export function initWork(projects, site, { reduced = false } = {}) {
   const base = import.meta.env.BASE_URL;
   const rows = document.getElementById('rows');
   const peek = document.getElementById('peek');
@@ -238,6 +240,13 @@ export function initWork(projects, site) {
       k.className = 'row-kpis';
       p.metrics.forEach((m) => { const d = document.createElement('div'); d.append(span('v', m.v), span('l', m.l)); k.append(d); });
       inner.append(k);
+    }
+    let flow = null;
+    if (p.flow?.nodes?.length) {
+      flow = renderFlow(p.flow, { reduced });
+      const h = document.createElement('h4'); h.className = 'flow-h'; h.textContent = 'how it fits together';
+      inner.append(h, flow.el);
+      flow.play(false);
     }
     const grid = document.createElement('div');
     grid.className = 'row-in';
@@ -279,6 +288,7 @@ export function initWork(projects, site) {
       const open = !li.classList.contains('open');
       li.classList.toggle('open', open);
       b.setAttribute('aria-expanded', String(open));
+      flow?.play(open);
     });
     b.addEventListener('pointerenter', () => {
       if (li.classList.contains('open')) return;
