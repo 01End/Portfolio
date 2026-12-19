@@ -21,6 +21,23 @@
       "Off-topic gate, rate limits and spend caps in front of the model"
     ],
     "tech": ["Claude API · tool use", "Streaming", "Prompt caching", "LLM evaluation", "Java", "Spring Boot", "GCP Cloud Run"],
+    "flow": {
+      "nodes": [
+        {"id": "in", "c": 0, "r": 0, "label": "a pet and a budget", "note": "Arabic or English", "kind": "in"},
+        {"id": "gate", "c": 1, "r": 0, "label": "Off-topic gate", "note": "rate limits · spend caps", "kind": "guard"},
+        {"id": "llm", "c": 2, "r": 0, "label": "Claude tool use", "note": "prompt caching", "kind": "model"},
+        {"id": "code", "c": 3, "r": 0, "label": "Code sets every price and checks stock", "kind": "code"},
+        {"id": "out", "c": 4, "r": 0, "label": "ready basket", "kind": "out"},
+        {"id": "eval", "c": 2, "r": 1, "label": "Evaluation suites", "note": "every prompt or model change", "kind": "guard"}
+      ],
+      "edges": [
+        {"from": "in", "to": "gate"},
+        {"from": "gate", "to": "llm"},
+        {"from": "llm", "to": "code", "label": "tool use"},
+        {"from": "code", "to": "out", "label": "streaming"},
+        {"from": "eval", "to": "llm", "label": "re-run", "kind": "dash"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""
@@ -51,6 +68,24 @@
       "Measured on a temporal holdout, not a random split"
     ],
     "tech": ["LightGBM", "FastAPI", "Docker", "Python", "Pandas", "Pytest"],
+    "flow": {
+      "nodes": [
+        {"id": "in", "c": 0, "r": 0, "label": "150,000+ race-loop records", "note": "8 venues", "kind": "in"},
+        {"id": "feat", "c": 1, "r": 0, "label": "Leakage-checked features", "note": "date-ordered splits", "kind": "code"},
+        {"id": "gbm", "c": 2, "r": 0, "label": "15 LightGBM models", "note": "gap from a heart-rate decay formula", "kind": "model"},
+        {"id": "risk", "c": 2, "r": 1, "label": "risk classifier", "note": "ROC-AUC 0.88", "kind": "model"},
+        {"id": "api", "c": 3, "r": 0, "label": "FastAPI", "note": "Docker", "kind": "code"},
+        {"id": "out", "c": 4, "r": 0, "label": "web and mobile", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "in", "to": "feat"},
+        {"from": "feat", "to": "gbm"},
+        {"from": "feat", "to": "risk"},
+        {"from": "gbm", "to": "api"},
+        {"from": "risk", "to": "api", "label": "8.6% → 44%"},
+        {"from": "api", "to": "out"}
+      ]
+    },
     "images": [],
     "github": "https://github.com/iniyan25/endurance-recovery",
     "live": ""
@@ -77,6 +112,24 @@
       "One search box for dialect, typos and descriptions"
     ],
     "tech": ["pgvector", "Text embeddings", "Trigram matching", "Reciprocal Rank Fusion", "Arabic text normalisation", "PostgreSQL"],
+    "flow": {
+      "nodes": [
+        {"id": "in", "c": 0, "r": 0, "label": "Gulf Arabic", "note": "misspelt and descriptive queries", "kind": "in"},
+        {"id": "norm", "c": 1, "r": 0, "label": "Arabic normalisation", "kind": "code"},
+        {"id": "tri", "c": 2, "r": 0, "label": "Trigram matching", "note": "spelling variants and typos", "kind": "code"},
+        {"id": "vec", "c": 2, "r": 1, "label": "pgvector semantic search", "note": "descriptive queries", "kind": "model"},
+        {"id": "rrf", "c": 3, "r": 0, "label": "Reciprocal Rank Fusion", "note": "no score calibration", "kind": "code"},
+        {"id": "out", "c": 4, "r": 0, "label": "the right product", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "in", "to": "norm"},
+        {"from": "norm", "to": "tri"},
+        {"from": "in", "to": "vec"},
+        {"from": "tri", "to": "rrf"},
+        {"from": "vec", "to": "rrf", "label": "ranked lists"},
+        {"from": "rrf", "to": "out"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""
@@ -106,6 +159,23 @@
       "N-of-M frame debouncing with a cooldown against false alarms"
     ],
     "tech": ["RetinaNet (ResNet50-FPN)", "Object detection", "OpenCV", "Python", "Streamlit"],
+    "flow": {
+      "nodes": [
+        {"id": "data", "c": 0, "r": 1, "label": "21,000+ fire and smoke images", "kind": "in"},
+        {"id": "cam", "c": 0, "r": 0, "label": "building's cameras", "note": "several floors", "kind": "in"},
+        {"id": "det", "c": 1, "r": 0, "label": "RetinaNet (ResNet50-FPN)", "note": "F1 0.29 → 0.57", "kind": "model"},
+        {"id": "zone", "c": 2, "r": 0, "label": "per-camera polygon zones", "note": "detection maps to a floor", "kind": "code"},
+        {"id": "deb", "c": 3, "r": 0, "label": "debouncer", "note": "N-of-M frame · cooldown", "kind": "guard"},
+        {"id": "out", "c": 4, "r": 0, "label": "per-floor alarms", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "data", "to": "det", "label": "fine-tuned", "kind": "dash"},
+        {"from": "cam", "to": "det"},
+        {"from": "det", "to": "zone"},
+        {"from": "zone", "to": "deb"},
+        {"from": "deb", "to": "out"}
+      ]
+    },
     "images": [],
     "github": "https://github.com/01End/fire-detection",
     "live": ""
@@ -132,6 +202,23 @@
       "Reads photos of Arabic and English vaccine booklets"
     ],
     "tech": ["Claude API · structured outputs", "Batch API", "Vision", "Schema validation"],
+    "flow": {
+      "nodes": [
+        {"id": "cat", "c": 0, "r": 0, "label": "whole catalogue", "note": "inconsistent or missing attributes", "kind": "in"},
+        {"id": "book", "c": 0, "r": 1, "label": "vaccine booklets", "note": "photos · Arabic or English", "kind": "in"},
+        {"id": "llm", "c": 1, "r": 0, "label": "Schema-constrained LLM extraction", "note": "structured outputs", "kind": "model"},
+        {"id": "val", "c": 2, "r": 0, "label": "every field is validated", "kind": "guard"},
+        {"id": "o1", "c": 3, "r": 0, "label": "brand, pet type, life stage and size", "kind": "out"},
+        {"id": "o2", "c": 3, "r": 1, "label": "structured health records", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "cat", "to": "llm", "label": "Batch API"},
+        {"from": "book", "to": "llm", "label": "Vision"},
+        {"from": "llm", "to": "val"},
+        {"from": "val", "to": "o1"},
+        {"from": "val", "to": "o2"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""
@@ -158,6 +245,22 @@
       "Works for products the customer can't name"
     ],
     "tech": ["Multimodal image embeddings", "Vector search", "Vision model"],
+    "flow": {
+      "nodes": [
+        {"id": "in", "c": 0, "r": 0, "label": "customer photos", "note": "can't name", "kind": "in"},
+        {"id": "emb", "c": 1, "r": 0, "label": "multimodal embedding space", "note": "product images", "kind": "model"},
+        {"id": "vs", "c": 2, "r": 0, "label": "Vector search", "note": "top matches", "kind": "code"},
+        {"id": "vis", "c": 3, "r": 1, "label": "vision model reads the label", "note": "only to break ties", "kind": "model"},
+        {"id": "out", "c": 4, "r": 0, "label": "the item or its nearest alternatives", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "in", "to": "emb"},
+        {"from": "emb", "to": "vs"},
+        {"from": "vs", "to": "out", "label": "recall"},
+        {"from": "vs", "to": "vis", "label": "differ by size or flavour", "kind": "dash"},
+        {"from": "vis", "to": "out"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""
@@ -184,6 +287,26 @@
       "Dead-letter queue: failed alarms are kept, not lost"
     ],
     "tech": ["Kafka", "LightGBM", "SHAP", "Python"],
+    "flow": {
+      "nodes": [
+        {"id": "in", "c": 0, "r": 0, "label": "stream of alarms", "note": "most of them false", "kind": "in"},
+        {"id": "kafka", "c": 1, "r": 0, "label": "Kafka", "note": "real-time", "kind": "code"},
+        {"id": "gbm", "c": 2, "r": 0, "label": "LightGBM", "note": "real, false or suspicious · priority", "kind": "model"},
+        {"id": "rules", "c": 3, "r": 1, "label": "rules", "note": "below a confidence threshold", "kind": "guard"},
+        {"id": "dlq", "c": 2, "r": 1, "label": "dead-letter queue", "note": "kept, not lost", "kind": "guard"},
+        {"id": "shap", "c": 3, "r": 0, "label": "SHAP explanation", "note": "every alarm", "kind": "code"},
+        {"id": "out", "c": 4, "r": 0, "label": "Operators", "note": "the real ones first", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "in", "to": "kafka"},
+        {"from": "kafka", "to": "gbm"},
+        {"from": "kafka", "to": "dlq", "label": "fail processing", "kind": "dash"},
+        {"from": "gbm", "to": "shap"},
+        {"from": "gbm", "to": "rules", "label": "unsure", "kind": "dash"},
+        {"from": "rules", "to": "out"},
+        {"from": "shap", "to": "out"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""
@@ -214,6 +337,20 @@
       "Forecasts the next quarter from earlier data only"
     ],
     "tech": ["XGBoost", "RFM features", "Pandas", "scikit-learn"],
+    "flow": {
+      "nodes": [
+        {"id": "in", "c": 0, "r": 0, "label": "541,909 online-retail transactions", "kind": "in"},
+        {"id": "leak", "c": 1, "r": 1, "label": "two target leaks", "note": "R² of 0.999", "kind": "cut"},
+        {"id": "rfm", "c": 1, "r": 0, "label": "RFM features", "note": "one period", "kind": "code"},
+        {"id": "xgb", "c": 2, "r": 0, "label": "XGBoost", "note": "earlier data only", "kind": "model"},
+        {"id": "out", "c": 3, "r": 0, "label": "spend in the next quarter", "note": "3,234 customers", "kind": "out"}
+      ],
+      "edges": [
+        {"from": "in", "to": "rfm"},
+        {"from": "rfm", "to": "xgb"},
+        {"from": "xgb", "to": "out"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""
@@ -242,6 +379,25 @@
       "No labels, no classifier: proposed label collection first"
     ],
     "tech": ["Theil-Sen regression", "Server-Sent Events", "Claude Code (agentic development)", "Arabic/English workflows"],
+    "flow": {
+      "nodes": [
+        {"id": "dev", "c": 0, "r": 0, "label": "device in the field", "note": "late, duplicated or out of order", "kind": "in"},
+        {"id": "ing", "c": 1, "r": 0, "label": "ingestion", "note": "replayed and out-of-order reports dropped", "kind": "guard"},
+        {"id": "alert", "c": 2, "r": 0, "label": "alert engine", "note": "without duplicates", "kind": "code"},
+        {"id": "wf", "c": 3, "r": 0, "label": "bilingual Arabic/English case workflows", "kind": "out"},
+        {"id": "sens", "c": 0, "r": 1, "label": "noisy sensor readings", "kind": "in"},
+        {"id": "ts", "c": 1, "r": 1, "label": "Theil-Sen fit", "kind": "model"},
+        {"id": "bat", "c": 2, "r": 1, "label": "lock battery life", "kind": "out"},
+        {"id": "clf", "c": 3, "r": 1, "label": "alarm classifier", "note": "no labelled outcomes", "kind": "cut"}
+      ],
+      "edges": [
+        {"from": "dev", "to": "ing"},
+        {"from": "ing", "to": "alert"},
+        {"from": "alert", "to": "wf", "label": "SSE"},
+        {"from": "sens", "to": "ts"},
+        {"from": "ts", "to": "bat", "label": "Forecast"}
+      ]
+    },
     "images": [],
     "github": "",
     "live": ""

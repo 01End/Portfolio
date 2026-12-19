@@ -49,10 +49,8 @@ export function createScene({ canvas, net, labelsBox }) {
   nodes.frustumCulled = false;
   group.add(nodes);
 
-  // static web: each neuron's strongest weights, faint (rebuilt when the network changes)
-  let web = null;
-  function buildWeb(net) {
-    if (web) { group.remove(web); web.geometry.dispose(); web.material.dispose(); }
+  // static web: each neuron's strongest weights, faint
+  {
     const segs = [], cols = [];
     const add = (a, b, w, mx, s) => {
       const k = Math.min(1, Math.abs(w) / mx) * s;
@@ -71,12 +69,10 @@ export function createScene({ canvas, net, labelsBox }) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    web = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const web = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     web.frustumCulled = false;
     group.add(web);
   }
-  let curNet = net, wordLabels = false;
-  buildWeb(net);
 
   // active paths for the current input
   const aPos = new Float32Array(MAXL * 6), aCol = new Float32Array(MAXL * 6);
@@ -111,7 +107,6 @@ export function createScene({ canvas, net, labelsBox }) {
 
   let winner = -1;
   function update(f, x, mask) {
-    const net = curNet;
     for (let i = 0; i < 784; i++) { const v = x[i]; tCol.set(v > 0.02 ? [0.35 + 0.65 * v, 0.2 + 0.7 * v, 0.18 + 0.65 * v] : [0.09, 0.09, 0.11], i * 3); tSize[i] = 0.055 + 0.15 * v; }
     let m1 = 1e-9; for (let j = 0; j < 128; j++) m1 = Math.max(m1, f.a1[j]);
     for (let j = 0; j < 128; j++) {
@@ -195,32 +190,52 @@ export function createScene({ canvas, net, labelsBox }) {
   const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3();
   let smx = 0, smy = 0;
   // pose 0 = hero (looking straight through the name window), 1 = inside the network
-  function render({ t, dt, pose, netIn, name, mx, my }) {
+  const right = new THREE.Vector3(), upv = new THREE.Vector3();
+  // head: { x, y } in [-1, 1] (right / up positive) from the camera service, or null
+  function render({ t, dt, pose, netIn, name, mx, my, head }) {
     const Wc = canvas.clientWidth, Hc = canvas.clientHeight;
     const narrow = Wc / Hc < 0.9;
     const fitD = name.ready ? (11.2 / (2 * Math.tan((camera.fov * Math.PI) / 360) * (Wc / Hc))) * (Wc / name.w2) : 18;
     const hp = [-0.16 * fitD, 0.07 * fitD, 0.985 * fitD], ht = [0, 0, 0];
     const np = narrow ? [-25, 2.2, 1.8] : [-19.1, 3.74, 17.2], nt = narrow ? [0, -0.8, 0] : [-2.6, 0.4, 0];
-    smx = lerp(smx, mx, 0.05); smy = lerp(smy, my, 0.05);
-    camPos.set(lerp(hp[0], np[0], pose) + smx * 1.6, lerp(hp[1], np[1], pose) - smy * 1.2, lerp(hp[2], np[2], pose));
+    const useHead = !!head;
+    // both inputs in the mouse's convention: x right, y down, ±0.5
+    const tx = useHead ? head.x * 0.5 : mx, ty = useHead ? -head.y * 0.5 : my;
+    smx = lerp(smx, tx, useHead ? 0.3 : 0.05); smy = lerp(smy, ty, useHead ? 0.3 : 0.05);
+    const orbit = useHead ? 2.6 * pose : 1; // inside the network the head orbits harder than the mouse; in the hero it drives the window instead
+    camPos.set(lerp(hp[0], np[0], pose) + smx * 1.6 * orbit, lerp(hp[1], np[1], pose) - smy * 1.2 * orbit, lerp(hp[2], np[2], pose));
     camTgt.set(lerp(ht[0], nt[0], pose), lerp(ht[1], nt[1], pose), lerp(ht[2], nt[2], pose));
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
     const off = 1 - pose;
-    if (name.ready && off > 0.001) camera.setViewOffset(Wc, Hc, -(name.cx - Wc / 2) * off, -(name.cy - Hc / 2) * off, Wc, Hc);
+    let vx = 0, vy = 0;
+    if (useHead && off > 0.001) {
+      // Head-coupled perspective: the name is a real window. Move the eye with
+      // the head (no re-aim), then shift the projection so the window plane
+      // stays put on screen: everything behind it slides like a view through glass.
+      camera.updateMatrixWorld();
+      const zw = Math.max(4, fitD - 3.5); // the window sits just in front of the network
+      const f = Hc / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      const dx = smx * 2 * zw * 0.42 * off, dy = -smy * 2 * zw * 0.3 * off;
+      right.setFromMatrixColumn(camera.matrixWorld, 0); upv.setFromMatrixColumn(camera.matrixWorld, 1);
+      camera.position.addScaledVector(right, dx).addScaledVector(upv, dy);
+      vx = (-dx * f) / zw; vy = (dy * f) / zw;
+    }
+    if (name.ready && off > 0.001) camera.setViewOffset(Wc, Hc, -(name.cx - Wc / 2) * off + vx, -(name.cy - Hc / 2) * off + vy, Wc, Hc);
     else camera.clearViewOffset();
     group.rotation.y = lerp(Math.sin(t * 0.25) * 0.14, 0, pose);
     group.rotation.x = lerp(Math.sin(t * 0.19) * 0.06, 0, pose);
     const k = 1 - Math.pow(0.0015, dt);
     for (let i = 0; i < col.length; i++) col[i] += (tCol[i] - col[i]) * k;
     for (let i = 0; i < size.length; i++) size[i] += (tSize[i] - size[i]) * k;
+    if (hot >= 0) { size[hot] = Math.max(size[hot], 0.8); col.set([1, 1, 1], hot * 3); } // the hovered neuron
     colAttr.needsUpdate = sizeAttr.needsUpdate = true;
     uTime.value = t;
     renderer.render(scene, camera);
     for (let d = 0; d < 10; d++) {
       v3.set(P[(OFF.out + d) * 3] + 0.75, P[(OFF.out + d) * 3 + 1], P[(OFF.out + d) * 3 + 2]).applyMatrix4(group.matrixWorld).project(camera);
       const s = outLabels[d];
-      s.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wc}px, ${(-v3.y * 0.5 + 0.5) * Hc}px) translate(${wordLabels ? '-8px' : '-50%'},-50%)`;
+      s.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wc}px, ${(-v3.y * 0.5 + 0.5) * Hc}px) translate(-50%,-50%)`;
       s.classList.toggle('win', d === winner);
       s.style.opacity = String(netIn * (d === winner ? 1 : 0.8));
     }
@@ -231,14 +246,29 @@ export function createScene({ canvas, net, labelsBox }) {
     });
   }
 
-  // swap in another network with the same shape (e.g. digits ↔ sketches)
-  function setNet(next, labels) {
-    curNet = next;
-    buildWeb(next);
-    wordLabels = labels.some((l) => l.length > 1);
-    labelsBox.classList.toggle('words', wordLabels);
-    outLabels.forEach((s, d) => { s.textContent = labels[d]; });
+  // ---- picking: which neuron is under the pointer (screen-space nearest node) ----
+  const pv = new THREE.Vector3();
+  let hot = -1;
+  function pick(clientX, clientY, radius = 16) {
+    const r = canvas.getBoundingClientRect();
+    const x = clientX - r.left, y = clientY - r.top;
+    let best = -1, bestD = radius * radius;
+    for (let n = 784; n < NT; n++) { // hidden + output neurons (the 784 inputs are just pixels)
+      pv.set(P[n * 3], P[n * 3 + 1], P[n * 3 + 2]).applyMatrix4(group.matrixWorld).project(camera);
+      if (pv.z > 1) continue;
+      const sx = (pv.x * 0.5 + 0.5) * r.width, sy = (-pv.y * 0.5 + 0.5) * r.height;
+      const d = (sx - x) ** 2 + (sy - y) ** 2;
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    if (best < 0) return null;
+    if (best < OFF.l2) return { layer: 1, i: best - OFF.l1 };
+    if (best < OFF.out) return { layer: 2, i: best - OFF.l2 };
+    return { layer: 3, i: best - OFF.out };
+  }
+  // make one neuron glow bigger (or none with n = null)
+  function highlight(sel) {
+    hot = sel ? (sel.layer === 1 ? OFF.l1 : sel.layer === 2 ? OFF.l2 : OFF.out) + sel.i : -1;
   }
 
-  return { update, render, setNet };
+  return { update, render, pick, highlight };
 }
