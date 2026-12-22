@@ -173,7 +173,7 @@ export function createDune({ canvas, reduced, onLand }) {
     const to = [e[0] - 0.62, ey + 0.4, e[1] + 0.5];
     for (let i = 0; i < 3; i++) { eye[i] = mix(eye[i], to[i], go); look[i] = mix(look[i], [e[0], ey + 0.05, e[1]][i], turn); }
     eye[1] = Math.max(eye[1], ground(eye[0], eye[2]) + 0.3);
-    return { eye, look, fov: mix(1.25, 1.35, k), sun: [mix(0.85, 0.75, k) + M.x * 0.35, 0.015 + mix(0.145, 0.155, k) * M.rise, mix(-0.4, -0.55, k) + M.x * 0.35] };
+    return { eye, look, fov: mix(1.25, 1.35, k), sun: [mix(0.85, 0.75, k) + M.x * 0.22, 0.015 + mix(0.145, 0.155, k) * M.rise, mix(-0.4, -0.55, k) + M.x * 0.22] };
   }
   function resize() {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
