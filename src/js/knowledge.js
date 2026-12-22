@@ -1,7 +1,6 @@
 // ------------------------------------------------------------------
 // Knowledge base + retrieval for "Ask me". Pure (no DOM), so the
-// same code builds the index in the browser and writes
-// public/knowledge.json at build time for the optional answer worker.
+// browser and the answer function (api/ask.js) build the same passages.
 //
 // Retrieval is hybrid: BM25 over stemmed words, cosine over
 // character-trigram TF-IDF vectors, fused with reciprocal rank fusion.
@@ -176,8 +175,8 @@ export function excerpt(index, question, { title, text }) {
   return parts.slice(from, from + 2).join(' ').replace(/^Metrics: /, '');
 }
 
-// The exact prompt the answer step sees. The worker rebuilds the same text
-// server-side from public/knowledge.json, so it never trusts client passages.
+// The exact prompt the answer step sees. api/ask.js rebuilds the same text from
+// its own copy of the passages, so it never trusts what a client sends.
 export function buildPrompt(name, question, passages) {
   const block = passages.map((p) => `[${p.id}] ${p.title}: ${p.text}`).join('\n\n');
   return `You answer questions on ${name}'s portfolio website.\nUse ONLY the passages below. After each claim, cite the passage id in square brackets, like [${passages[0]?.id || 'profile'}].\nIf the passages do not answer the question, say plainly that the portfolio does not cover it.\nDo not invent employers, dates, numbers or skills. Refer to ${name.split(' ')[0]} in the third person. Answer in at most 70 words.\n\nPassages:\n${block}\n\nQuestion: ${question}`;

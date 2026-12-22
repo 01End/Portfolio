@@ -32,7 +32,7 @@ npm run build    # production build → dist/
 npm run verify   # engines vs Python, horse physics, vision unit tests, diagram facts
 ```
 
-`dev` and `build` first run `scripts/build-knowledge.mjs`, which writes `public/knowledge.json` (what the assistant searches). Don't edit it by hand.
+`dev` and `build` first copy the camera's WebAssembly files into `public/` (`scripts/copy-mediapipe.mjs`).
 
 ## Editing content
 
@@ -66,31 +66,23 @@ Add, edit, reorder and delete projects from the browser, with screenshot upload;
 
 `npm run verify` runs five checks: the digit engine reproduces the Python logits and the probe accuracy; unit tests for the vision geometry; the architecture-diagram fact check; the name engine writes exactly what the JAX model wrote, attention included; and the horse physics conserves energy in free flight, the champion stays up, uses all four legs and gets round hills it was not trained on, and a blank brain learns.
 
-## The live assistant (optional)
+## The live assistant
 
-Without `askEndpoint` the assistant answers by quoting the best-matching passage. To have a model write the answers, deploy the worker in `worker/` (Cloudflare Workers). It calls **Groq** first and falls back to **OpenRouter** when Groq is rate-limited or down. Both serve `gpt-oss-120b`, so answers read the same whichever one replies. Both have free tiers; you need at least one key, ideally both.
+`api/ask.js` writes the answers. It runs on Vercel, next to the site, and calls **Groq** first and **OpenRouter** when Groq is rate-limited or down. Both serve `gpt-oss-120b`, so answers read the same whichever one replies, and both have free tiers. Without a key, or anywhere the function cannot be reached, the assistant quotes the best-matching passage instead.
 
-1. Get a key from [console.groq.com](https://console.groq.com) and/or [openrouter.ai](https://openrouter.ai) (Settings → Keys).
-2. Deploy:
+1. Get a key from [console.groq.com](https://console.groq.com/keys).
+2. In the Vercel project, open **Environment Variables** and add `GROQ_API_KEY`. `OPENROUTER_API_KEY` is an optional second one.
+3. Redeploy: a new variable only counts for deployments made after it.
 
-```bash
-cd worker
-npm install
-npx wrangler login
-npx wrangler secret put GROQ_API_KEY
-npx wrangler secret put OPENROUTER_API_KEY
-npx wrangler deploy
-```
+The copy on GitHub Pages cannot run the function itself. To give it live answers too, set `askEndpoint` in `src/data/site.js` to the whole address, `https://<project>.vercel.app/api/ask`.
 
-3. Set `askEndpoint` in `src/data/site.js` to the URL `wrangler deploy` prints.
-
-Settings live in `worker/wrangler.toml`: `PROVIDERS` (try order, e.g. `"openrouter,groq"`), `GROQ_MODEL`, `OPENROUTER_MODEL`, `REASONING_EFFORT`. A provider without a key is skipped. Free-tier limits change, so check each console; at the time of writing OpenRouter's free models allow far fewer daily requests until you have bought credits once.
+More variables, all optional: `PROVIDERS` (try order, e.g. `openrouter,groq`), `GROQ_MODEL`, `OPENROUTER_MODEL`, `REASONING_EFFORT`.
 
 How it stays safe and cheap:
 
-- The browser sends only `{ question, ids }`. The worker looks the ids up in the site's published `knowledge.json` and rebuilds the prompt itself, so it can't be used as a general-purpose proxy. Questions are capped at 300 characters.
-- Only `ALLOWED_ORIGIN` may call it, and each visitor IP gets 6 questions a minute (`wrangler.toml`).
-- The keys are Worker secrets: they never reach the browser or the repository.
+- The browser sends only `{ question, ids }`. The function looks the passages up in its own copy of the site's data and rebuilds the prompt itself, so it can't be used as a general-purpose proxy. Questions are capped at 300 characters.
+- Only the site itself and its GitHub Pages copy may call it, and each visitor gets about 6 questions a minute.
+- The keys stay in Vercel: they never reach the browser or the repository.
 - The page shows which model and provider wrote each answer.
 
 ## Motion
@@ -99,4 +91,4 @@ Full motion plays for everyone by default. `?motion=0` gives the static version:
 
 ## Deploy
 
-Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages.
+Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages. A Vercel project linked to the repository builds the same commit and runs `api/ask.js` with it.

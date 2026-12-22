@@ -81,7 +81,9 @@ cam.on((type) => { if (type === 'state') eyeBtn.querySelector('span').textConten
 
 initStatement(site.statement, reduced);
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: site.askEndpoint, reduced, ignore: nameWords(site) });
+// a path alone means the function sits next to the page, which is true on Vercel and not on GitHub Pages or a dev server
+const asks = site.askEndpoint?.startsWith('/') && /(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname) ? null : site.askEndpoint;
+initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
 const lab = { run: initRun({ reduced }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
 initReveals(reduced);
 initRecruiter({ site, projects, openSheet: sheet.open, lenis });
