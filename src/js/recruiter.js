@@ -7,7 +7,7 @@
 // ------------------------------------------------------------------
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function initRecruiter({ site, projects }) {
+export function initRecruiter({ site, projects, openSheet, lenis }) {
   const base = import.meta.env.BASE_URL;
   const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   const work = (site.timeline || []).filter((t) => t.tag === 'work');
@@ -18,20 +18,20 @@ export function initRecruiter({ site, projects }) {
   const linkedin = (site.socials || []).find((s) => s.short === 'in');
   const github = (site.socials || []).find((s) => s.short === 'gh');
 
-  const dlg = el('dialog', 'rv');
+  const dlg = el('dialog', 'rv day');
   dlg.setAttribute('aria-labelledby', 'rv-title');
   dlg.innerHTML = '<div class="rv-in" data-lenis-prevent></div>';
   const box = dlg.firstChild;
 
   const head = el('header', 'rv-head');
-  const close = el('button', 'rv-x', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.dataset.hover = '';
+  const close = el('button', 'btn small rv-x', 'Close'); close.type = 'button';
   const h = el('h2', null, name); h.id = 'rv-title';
-  head.append(el('span', 'label', '// the 30-second version'), h, el('p', 'rv-role', `${site.title} · ${site.location}`), close);
+  head.append(h, el('p', 'rv-role', `${site.title}, ${site.location.split('·')[0].trim()}`), close);
   const facts = el('dl', 'rv-facts');
-  [['status', site.status], ['looking for', site.lookingFor], ['work authorisation', site.workAuth], ['languages', site.languages], ['email', site.email]]
+  [['Status', site.status], ['Looking for', site.lookingFor], ['Work authorisation', site.workAuth], ['Languages', site.languages], ['Email', site.email]]
     .filter(([, v]) => v).forEach(([k, v]) => {
       const dd = el('dd');
-      if (k === 'email') { const a = el('a', null, v); a.href = `mailto:${v}`; dd.append(a); } else dd.textContent = v;
+      if (k === 'Email') { const a = el('a', null, v); a.href = `mailto:${v}`; dd.append(a); } else dd.textContent = v;
       facts.append(el('dt', null, k), dd);
     });
   head.append(facts);
@@ -39,12 +39,12 @@ export function initRecruiter({ site, projects }) {
 
   const sec = (title) => { const s = el('section', 'rv-sec'); s.append(el('h3', null, title)); box.append(s); return s; };
 
-  const now = sec('experience · education');
-  work.forEach((t) => { const d = el('div', 'rv-job'); d.append(el('b', null, t.title), el('span', null, `${t.place} · ${t.period}`)); now.append(d); });
-  edu.forEach((t) => { const d = el('div', 'rv-job'); d.append(el('b', null, t.title), el('span', null, `${t.place} · ${t.period}${t.note ? ` · ${t.note}` : ''}`)); now.append(d); });
+  const now = sec('Experience and education');
+  work.forEach((t) => { const d = el('div', 'rv-job'); d.append(el('b', null, t.title), el('span', null, `${t.place.replace(' · ', ', ')}, ${t.period}`)); now.append(d); });
+  edu.forEach((t) => { const d = el('div', 'rv-job'); d.append(el('b', null, t.title), el('span', null, `${t.place}, ${t.period}${t.note ? `. ${t.note}` : ''}`)); now.append(d); });
 
   if (numbers.length) {
-    const n = sec('numbers from shipped work');
+    const n = sec('Numbers from the work');
     const g = el('div', 'rv-nums');
     numbers.forEach(({ p, m }) => { const d = el('div'); d.append(el('b', null, m.v), el('span', null, m.l), el('em', null, p.short || p.title)); g.append(d); });
     n.append(g);
@@ -54,26 +54,26 @@ export function initRecruiter({ site, projects }) {
   const ul = el('ul', 'rv-projects');
   projects.forEach((p) => {
     const li = el('li');
-    const a = el('a', null, p.short || p.title); a.href = '#work'; a.dataset.hover = '';
+    const a = el('a', null, p.short || p.title); a.href = '#work';
     a.addEventListener('click', (e) => {
-      dlg.close(); // the site's own #-link handler scrolls to the work list
-      const row = document.querySelector(`.row[data-id="${p.id}"]`);
-      if (row && !row.classList.contains('open')) setTimeout(() => row.querySelector('.row-btn')?.click(), 700);
+      e.preventDefault(); e.stopPropagation();
+      dlg.close();
+      openSheet(p.id);
     });
     li.append(a, el('span', null, p.tagline));
     ul.append(li);
   });
   pr.append(ul);
 
-  const st = sec('stack');
-  stack.forEach((g) => { const d = el('div', 'rv-stack'); d.append(el('b', null, g.name), el('span', null, g.skills.join(' · '))); st.append(d); });
+  const st = sec('Stack');
+  stack.forEach((g) => { const d = el('div', 'rv-stack'); d.append(el('b', null, g.name), el('span', null, g.skills.join(', '))); st.append(d); });
 
   const foot = el('footer', 'rv-foot');
-  const btn = (label, cls, href) => { const a = el(href ? 'a' : 'button', `btn small ${cls || ''}`.trim()); a.dataset.hover = ''; if (href) { a.href = href; if (!href.startsWith('mailto:')) { a.target = '_blank'; a.rel = 'noopener'; } } else a.type = 'button'; a.append(el('span', null, label)); foot.append(a); return a; };
+  const btn = (label, cls, href) => { const a = el(href ? 'a' : 'button', `btn small ${cls || ''}`.trim()); if (href) { a.href = href; if (!href.startsWith('mailto:')) { a.target = '_blank'; a.rel = 'noopener'; } } else a.type = 'button'; a.append(el('span', null, label)); foot.append(a); return a; };
   btn('Email me', 'red', `mailto:${site.email}`);
-  if (linkedin) btn('LinkedIn ↗', '', linkedin.url);
-  if (github) btn('GitHub ↗', '', github.url);
-  if (site.cvUrl) btn('CV ↓', '', base + site.cvUrl);
+  if (linkedin) btn('LinkedIn', '', linkedin.url);
+  if (github) btn('GitHub', '', github.url);
+  if (site.cvUrl) btn('CV', '', base + site.cvUrl);
   const copy = btn('Copy as text', '');
   box.append(foot);
   document.body.append(dlg);
@@ -92,12 +92,12 @@ export function initRecruiter({ site, projects }) {
   }
   copy.addEventListener('click', async () => {
     const s = copy.querySelector('span');
-    try { await navigator.clipboard.writeText(asText()); s.textContent = 'Copied ✓'; } catch { s.textContent = 'Copy failed'; }
+    try { await navigator.clipboard.writeText(asText()); s.textContent = 'Copied'; } catch { s.textContent = 'Copy failed'; }
     setTimeout(() => { s.textContent = 'Copy as text'; }, 1800);
   });
 
-  const open = () => { if (!dlg.open) dlg.showModal(); if (location.hash !== '#recruiter') history.replaceState(null, '', '#recruiter'); };
-  dlg.addEventListener('close', () => { if (location.hash === '#recruiter') history.replaceState(null, '', location.pathname + location.search); });
+  const open = () => { if (!dlg.open) { dlg.showModal(); lenis?.stop(); } if (location.hash !== '#recruiter') history.replaceState(null, '', '#recruiter'); };
+  dlg.addEventListener('close', () => { lenis?.start(); if (location.hash === '#recruiter') history.replaceState(null, '', location.pathname + location.search); });
   close.addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // the backdrop
   document.getElementById('rv-open')?.addEventListener('click', open);

@@ -18,7 +18,7 @@ export function initSmoothScroll(reduced) {
   function targetY(hash) {
     if (hash === '#top') return 0;
     // "#network" is a point inside the sticky stage, where the camera has flown into the model
-    if (hash === '#network') return stage.offsetTop + (stage.offsetHeight - innerHeight) * 0.66;
+    if (hash === '#network') return stage.offsetTop + (stage.offsetHeight - innerHeight) * 0.68;
     const el = document.querySelector(hash);
     return el ? window.scrollY + el.getBoundingClientRect().top : null;
   }
