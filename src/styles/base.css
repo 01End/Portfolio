@@ -736,6 +736,16 @@ dialog.rv[open] {
     bottom: calc(132px + env(safe-area-inset-bottom, 0px));
   }
 }
+.cam-pill.small {
+  top: auto;
+  left: auto;
+  right: var(--gut-r);
+  bottom: 168px;
+  padding-left: 12px;
+}
+.cam-pill.small span {
+  display: none;
+}
 .cam-pill i {
   flex: none;
   width: 9px;

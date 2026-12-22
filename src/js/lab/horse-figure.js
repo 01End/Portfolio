@@ -7,23 +7,23 @@ import { BODY, LEG, mulberry } from './horse-sim.js';
 
 // bones: T torso frame, U0..U3 upper legs, L0..L3 lower legs (each leg's local y runs down the bone)
 const T = 0, U = (k) => 1 + k * 2, W = (k) => 2 + k * 2;
-// [bone, x0, y0, r0, x1, y1, r1, dot weight]
+// [bone, x0, y0, r0, x1, y1, r1, dot weight, depth against height, how far to the side]; the last two are for the solid horses of the opening
 export const PARTS = [
-  [T, 0.46, -0.02, 0.33, 0.05, -0.05, 0.315, 1], // chest → belly
-  [T, 0.05, -0.05, 0.315, -0.5, 0.05, 0.31, 1], // belly → croup
-  [T, 0.6, 0.12, 0.235, 1.0, 0.44, 0.15, 1.15], // neck, lower half
-  [T, 1.0, 0.44, 0.15, 1.24, 0.68, 0.105, 1.25], // neck, upper half
-  [T, 1.26, 0.68, 0.112, 1.44, 0.5, 0.085, 1.4], // cheek
-  [T, 1.44, 0.5, 0.085, 1.62, 0.31, 0.06, 1.5], // muzzle
-  [T, 1.2, 0.76, 0.045, 1.19, 0.9, 0.012, 1.8], // ear
+  [T, 0.48, -0.03, 0.325, 0.1, -0.07, 0.31, 1, 0.76, 0], // chest
+  [T, 0.1, -0.07, 0.31, -0.28, -0.01, 0.285, 1, 0.8, 0], // belly, tucked up towards the hip
+  [T, -0.28, -0.01, 0.285, -0.53, 0.05, 0.325, 1, 0.82, 0], // croup
+  [T, 0.56, 0.12, 0.255, 0.88, 0.4, 0.175, 1.1, 0.55, 0], // neck, lower half
+  [T, 0.88, 0.4, 0.175, 1.15, 0.68, 0.125, 1.2, 0.55, 0], // neck, upper half
+  [T, 1.17, 0.7, 0.125, 1.36, 0.54, 0.1, 1.5, 0.62, 0], // cheek
+  [T, 1.36, 0.54, 0.1, 1.59, 0.31, 0.066, 1.6, 0.72, 0], // muzzle
+  [T, 1.13, 0.78, 0.04, 1.15, 0.95, 0.008, 1.8, 0.7, 0.06], // ears
+  [T, 1.13, 0.78, 0.04, 1.15, 0.95, 0.008, 1.8, 0.7, -0.06],
 ];
 for (let k = 0; k < 4; k++) {
-  const front = k < 2;
-  PARTS.push(front
-    ? [U(k), 0.0, 0.0, 0.17, 0.0, -LEG.l1, 0.068, 0.72]
-    : [U(k), 0.04, 0.0, 0.24, 0.0, -LEG.l1, 0.074, 0.62]);
-  PARTS.push([W(k), 0, 0, 0.062, 0, -LEG.l2 + 0.13, 0.042, 1.5]);
-  PARTS.push([W(k), 0, -LEG.l2 + 0.13, 0.045, 0.045, -LEG.l2 + 0.035, 0.058, 1.5]); // pastern and hoof
+  const z = k % 2 ? -0.13 : 0.13, up = -LEG.l1, end = -LEG.l2;
+  if (k < 2) PARTS.push([U(k), 0, 0.08, 0.165, 0.01, up * 0.55, 0.1, 0.8, 0.8, z], [U(k), 0.01, up * 0.55, 0.1, 0, up, 0.066, 1, 0.9, z]);
+  else PARTS.push([U(k), 0.05, 0.04, 0.25, 0.03, up * 0.5, 0.155, 0.65, 0.6, z], [U(k), 0.03, up * 0.5, 0.155, 0, up, 0.07, 0.95, 0.7, z]);
+  PARTS.push([W(k), 0, 0.02, 0.07, 0, -0.12, 0.05, 1.3, 0.9, z], [W(k), 0, -0.12, 0.05, 0, end + 0.16, 0.038, 1.5, 0.95, z], [W(k), 0, end + 0.16, 0.042, 0.05, end + 0.035, 0.062, 1.5, 0.95, z]); // knee, cannon, pastern and hoof
 }
 const inCapsule = (p, x, y) => {
   const [, x0, y0, r0, x1, y1, r1] = p, dx = x1 - x0, dy = y1 - y0;
@@ -119,19 +119,26 @@ export function pathHorse(g, q, side = 'near') {
   }
 }
 
-// mane and tail, as a few flowing strokes
+// mane and tail, as two flowing shapes
 export function strokeHair(g, q, t, speed) {
   const c = Math.cos(q[2]), s = Math.sin(q[2]), wind = Math.min(1, Math.abs(speed) / 6);
   const at = (x, y) => [q[0] + c * x - s * y, q[1] + s * x + c * y];
-  g.lineCap = 'round';
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 5 - 0.5) * 0.16, w = Math.sin(t * 9 - 2 + i * 0.5) * 0.08, L = 1 + 0.12 * Math.sin(i * 2.4);
-    const [x0, y0] = at(-0.72, 0.2 + a * 0.35), [x1, y1] = at(-0.72 - (0.2 + 0.2 * wind) * L, 0.3 - 0.12 * (1 - wind) + a), [x2, y2] = at(-0.74 - (0.14 + 0.62 * wind) * L, 0.18 - (0.78 - 0.62 * wind) * L + a * 1.6 + w);
-    g.lineWidth = 0.075; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); g.stroke();
+  const shape = (pts) => { // a closed curve through the middles of its sides, so nothing has corners
+    g.beginPath(); const n = pts.length, mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2]; g.moveTo(...mid(n - 1));
+    for (let i = 0; i < n; i++) g.quadraticCurveTo(...pts[i], ...mid(i)); g.fill();
+  };
+  for (let k = 0; k < 3; k++) { // the tail: three locks that part at the end
+    const top = [], low = [];
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8, L = 0.98 - k * 0.12, w = Math.sin(t * 8 - u * 4.4 + k * 0.9) * 0.085 * u, x = -0.74 - u * L * (0.2 + 0.74 * wind), y = 0.2 + 0.1 * Math.sin(u * 2.6) - u * L * (0.86 - 0.66 * wind) + w - (k - 1) * 0.13 * u * u, r = 0.052 + 0.06 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u * 0.4) - 0.045 * u;
+      top.push(at(x, y + r)); low.unshift(at(x, y - r));
+    }
+    shape([...top, ...low]);
   }
-  for (let i = 0; i < 17; i++) {
-    const u = i / 16, [x0, y0] = at(0.56 + 0.6 * u, 0.36 + 0.44 * u), w = 0.035 * Math.sin(t * 11 + i) * wind;
-    const [x1, y1] = at(0.56 + 0.6 * u - 0.08 - (0.08 + 0.04 * Math.sin(i * 1.9)) * wind, 0.36 + 0.44 * u + 0.05 + 0.03 * wind + w);
-    g.lineWidth = 0.055; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  const crest = [], ends = []; // the mane: it grows along the neck and streams back off it
+  for (let i = 0; i <= 14; i++) {
+    const u = i / 14, x = 0.48 + 0.68 * u, y = 0.33 + 0.47 * u, w = Math.sin(t * 9 - u * 7) * 0.035 * wind, L = (0.09 + 0.1 * wind) * Math.sin(Math.PI * (0.12 + 0.8 * u)) * (1 + 0.28 * Math.sin(i * 2.1 + t * 2.2));
+    crest.push(at(x + 0.05, y - 0.05)); ends.unshift(at(x - L * 1.05, y + 0.02 + L * (0.75 - 0.3 * wind) + w));
   }
+  shape([...crest, at(1.2, 0.84), ...ends]);
 }

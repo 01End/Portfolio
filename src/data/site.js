@@ -33,9 +33,9 @@ export const site = {
   cvUrl: null,
 
   // ---- live assistant ("Ask me") ---------------------------------
-  // URL of the answer worker in /worker (see README). Leave null and the
+  // URL of the answer worker in /worker (see README). Set it to null and the
   // assistant answers by quoting the best-matching passage instead.
-  askEndpoint: null,
+  askEndpoint: 'https://portfolio-ask.kemostar97.workers.dev/',
 
   // ---- about ----------------------------------------------------
   // The big statement that lights up token by token as you scroll.
