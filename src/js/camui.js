@@ -56,7 +56,7 @@ export function initCamUI({ email, scrollToId }) {
       pill.querySelector('span').textContent = cam.state === 'on' ? 'Camera on. Nothing leaves this browser.' : cam.state === 'loading' ? cam.message || 'Starting' : cam.message;
       pill.querySelector('button').textContent = cam.state === 'error' ? 'Close' : 'Stop';
       if (cam.state !== 'on') ring.hidden = true;
-      if (cam.state === 'on' && !cam.quiet && scrollY < innerHeight) say('<b>Move your head</b> and the light follows. <b>Raise your hand</b> to ask me something.', 5200);
+      if (cam.state === 'on' && !cam.quiet && scrollY < innerHeight) say('<b>Move your head</b> to look around. <b>Raise your hand</b> to ask me something.', 5200);
       if (cam.state === 'error') pill.querySelector('button').onclick = () => { pill.hidden = true; };
       else pill.querySelector('button').onclick = null;
     }

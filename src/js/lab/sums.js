@@ -190,7 +190,7 @@ export function initSums({ reduced }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     mirror();
     const w = clamp(Math.min(W, H) * 0.05, 18, 46);
-    if (mode === 'demo') { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `800 expanded ${W < 760 ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (W >= 760) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + Math.min(W, H) * 0.25); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
+    if (mode === 'demo') { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `580 ${W < 760 ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (W >= 760) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + Math.min(W, H) * 0.25); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
     if (strokes.length) { ink(strokes, '#e10600', w * 1.5, 46); ink(strokes, '#fff4ef', w * 0.55, 0); }
     if (burst) { // the answer flies apart: red when right, grey when wrong
       burst.t += dt * (reduced ? 4 : 1.9);

@@ -1,5 +1,5 @@
 /* ============================================================
-   STAGE: one canvas behind the page, the hero name, the network
+   STAGE: one canvas behind the page, the opening, the network
    ============================================================ */
 #gl {
   position: fixed;
@@ -25,7 +25,7 @@ main {
   height: 100svh;
   overflow: hidden;
 }
-#title {
+#dune {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -57,8 +57,9 @@ main {
   inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 0 var(--gut-r) calc(clamp(30px, 5vh, 56px) + env(safe-area-inset-bottom, 0px)) var(--gut);
+  justify-content: space-between;
+  gap: 24px;
+  padding: calc(clamp(84px, 11vh, 118px) + env(safe-area-inset-top, 0px)) var(--gut-r) calc(clamp(26px, 4.4vh, 44px) + env(safe-area-inset-bottom, 0px)) var(--gut);
   pointer-events: none;
 }
 .hero-ui a,
@@ -69,75 +70,57 @@ main {
 .hero-ui.off button {
   pointer-events: none;
 }
-/* the name is drawn on the canvas; the heading is there for everyone who cannot see it */
+.on-sand {
+  cursor: crosshair;
+}
 .hero-ui h1 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.no-title .stage-sticky {
-  background: radial-gradient(90% 70% at 50% 36%, #e10600, #4a0402 55%, #050507);
-}
-.no-title #eye-btn,
-.no-gl .chap-key {
-  display: none;
-}
-.no-title .hero-ui h1 {
-  inset: 0 var(--gut-r) auto var(--gut);
-  top: 24vh;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
+  margin-left: -0.035em;
   font-family: var(--f-display);
-  font-weight: 900;
-  font-stretch: 100%;
-  font-size: clamp(48px, 10vw, 170px);
-  line-height: 0.9;
-  color: #050507;
-}
-.hero-bottom {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 22px 60px;
-  align-items: end;
-}
-.eyebrow {
-  margin-bottom: 10px;
-  font-size: 17px;
-  color: var(--ink-2);
-}
-.eyebrow b {
-  color: var(--ink);
-  font-weight: 650;
-  margin-right: 14px;
+  font-weight: 560;
+  font-stretch: 104%;
+  font-size: clamp(50px, min(9.6vw, 19vh), 190px);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
 }
 .tagline {
-  max-width: 40em;
-  font-size: clamp(18px, 1.5vw, 23px);
+  margin-top: clamp(16px, 2.6vh, 28px);
+  max-width: 31em;
+  font-size: clamp(17.5px, 1.5vw, 23px);
   line-height: 1.42;
+  text-wrap: pretty;
 }
-.hero-do {
-  display: grid;
-  gap: 16px;
-  justify-items: end;
-}
-.ctas,
-.hero-toys {
+.ctas {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 12px;
+  margin-top: clamp(18px, 3vh, 30px);
 }
-.hero-toys {
-  gap: 4px 22px;
+.btn.white {
+  background: #f3f1ec;
+  border-color: #f3f1ec;
+  color: #0a0a0c;
 }
-/* everything here is lit red, so the main button is the one white thing */
-.hero-do .btn.red {
-  background: #fff6f1;
-  border-color: #fff6f1;
-  color: #0a0506;
+.hero-ui .btn:not(.white, .quiet) {
+  border-color: rgba(243, 241, 236, 0.7);
+}
+.hero-note {
+  align-self: flex-end;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: 25em;
+  font-size: 16px;
+  line-height: 1.42;
+  text-align: right;
+  text-wrap: balance;
+}
+/* without WebGL the desert is a photograph of itself */
+.no-dune .stage-sticky {
+  background: #0b0b0d url('/dune.jpg') center / cover;
+}
+.no-dune #eye-btn,
+.no-gl .chap-key {
+  display: none;
 }
 .scroll-cue {
   position: absolute;
@@ -179,11 +162,11 @@ main {
 }
 .net-head h2 {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 116%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(27px, 3.6vw, 60px);
   line-height: 0.98;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 .net-head p {
   margin-top: 14px;
@@ -290,8 +273,8 @@ main {
 }
 .pred b {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 125%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: 100px;
   line-height: 0.76;
   min-width: 0.72em;
@@ -432,7 +415,7 @@ main {
   top: 0;
   left: 0;
   font-family: var(--f-display);
-  font-weight: 700;
+  font-weight: var(--f-weight);
   font-size: 16px;
   color: var(--ink-3);
   transition: color 0.25s, font-size 0.25s;
@@ -501,12 +484,12 @@ main {
 }
 .glitch span {
   font-family: var(--f-display);
-  font-weight: 900;
-  font-stretch: 125%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(60px, 13vw, 210px);
   color: #fff;
   text-shadow: 6px 0 var(--red), -6px 0 var(--cyan);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   text-align: center;
 }
 .glitch.on {
@@ -552,19 +535,21 @@ main {
   }
 }
 @media (max-width: 860px) {
-  .hero-bottom {
-    grid-template-columns: minmax(0, 1fr);
+  .hero-ui h1 {
+    font-size: clamp(50px, min(17.5vw, 11.5vh), 96px);
   }
-  .hero-do {
+  .hero-note {
+    align-self: stretch;
     justify-items: start;
-  }
-  .hero-toys .btn {
-    min-height: 40px;
+    max-width: none;
+    margin: 0 calc(var(--gut-r) * -1) calc((clamp(26px, 4.4vh, 44px) + env(safe-area-inset-bottom, 0px)) * -1) calc(var(--gut) * -1);
+    padding: 70px var(--gut-r) calc(clamp(26px, 4.4vh, 44px) + env(safe-area-inset-bottom, 0px)) var(--gut);
+    background: linear-gradient(transparent, rgba(5, 5, 7, 0.82) 62%);
+    text-align: left;
   }
   #eye-btn {
     display: none;
   }
-  .eyebrow span,
   .wide-only {
     display: none;
   }

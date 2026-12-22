@@ -34,11 +34,11 @@
 }
 .chap h3 {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(30px, 3.5vw, 58px);
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 .chap-org {
   margin-bottom: 10px;
@@ -58,20 +58,20 @@
 .chap-big {
   margin-top: clamp(20px, 3.4vh, 38px);
   font-family: var(--f-display);
-  font-weight: 850;
-  letter-spacing: -0.03em;
+  font-weight: var(--f-weight);
+  letter-spacing: -0.04em;
   color: var(--red);
 }
 .chap-big .num {
   display: block;
-  font-stretch: 125%;
+  font-stretch: 104%;
   font-size: clamp(66px, 9vw, 158px);
   line-height: 0.84;
   font-variant-numeric: tabular-nums;
 }
 .chap-big .step {
   display: block;
-  font-stretch: 112%;
+  font-stretch: 104%;
   font-size: clamp(30px, 3.5vw, 58px);
   line-height: 1;
 }
@@ -140,11 +140,11 @@
 }
 .more-h {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(30px, 3.5vw, 58px);
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 .rows {
   margin-top: 34px;
@@ -182,11 +182,11 @@
 .row-title {
   grid-row: span 2;
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 112%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(22px, 2.3vw, 38px);
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 }
 .row-line {
   grid-row: span 2;
@@ -272,11 +272,11 @@
 }
 .sheet-head h2 {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(36px, 5.4vw, 74px);
   line-height: 0.96;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
 }
 .sheet-tag {
   margin-top: 16px;
@@ -305,11 +305,11 @@
 }
 .sheet-nums dd {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 112%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(28px, 3vw, 42px);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 }
 .sheet-nums > div:first-child dd {
   color: var(--hot);

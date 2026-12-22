@@ -166,7 +166,7 @@ export function initYourName({ reduced }) {
     const wide = Math.max(...ms.map((m) => m.actualBoundingBoxLeft + m.actualBoundingBoxRight)), step = (up + dn) * 0.94, tall = step * (rows.length - 1) + up + dn;
     const k = Math.min((S * 0.84) / wide, (HH * 0.66) / tall, 2.6);
     rows.forEach((t, i) => { const m = ms[i]; x.save(); x.translate(S / 2 - ((m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) * k, HH * 0.42 + (-tall / 2 + up + step * i) * k); x.scale(k, k); x.fillText(t, 0, 0); x.restore(); });
-    x.direction = 'ltr'; x.fillStyle = '#12040a'; x.font = '800 expanded 64px "Archivo Variable"'; x.fillText(parts.map((p) => p.latin).filter(Boolean).join(' ').replace(/\b\w/g, (q) => q.toUpperCase()), S / 2, HH - 190);
+    x.direction = 'ltr'; x.fillStyle = '#12040a'; x.font = '580 64px "Archivo Variable"'; x.fillText(parts.map((p) => p.latin).filter(Boolean).join(' ').replace(/\b\w/g, (q) => q.toUpperCase()), S / 2, HH - 190);
     x.font = '500 28px "Instrument Sans Variable"'; x.fillText(`Written by a small transformer at ${location.host || 'my portfolio'}`, S / 2, HH - 110);
     c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(lastName || 'name').trim().replace(/\s+/g, '-')}-arabic.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   });

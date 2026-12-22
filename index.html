@@ -70,29 +70,24 @@
     <canvas id="gl" aria-hidden="true"></canvas>
 
     <main id="top">
-      <!-- STAGE: the name stands in front of a light; scrolling flies into the light, which is the live network -->
+      <!-- STAGE: a desert shaped by the network's own loss; scrolling flies down to its lowest point, where the network is -->
       <section id="stage" data-tone="scene" aria-label="Introduction and live neural network">
         <div class="stage-sticky" id="stage-view">
-          <canvas id="title" aria-hidden="true"></canvas>
+          <canvas id="dune" aria-hidden="true"></canvas>
           <div class="vignette" id="vignette"></div>
 
           <div class="hero-ui" id="hero-ui">
-            <h1 id="hero-h1"></h1>
-            <div class="hero-bottom" id="hero-bottom">
-              <div class="hero-say">
-                <p class="eyebrow"><b id="role"></b><span id="eyebrow"></span></p>
-                <p class="tagline" id="tagline"></p>
+            <div class="hero-say">
+              <h1 id="hero-h1"></h1>
+              <p class="tagline" id="tagline"></p>
+              <div class="ctas" id="hero-ctas">
+                <a class="btn white" href="#work"><span>See my work</span></a>
+                <a class="btn" href="#network"><span>Go down into it</span></a>
               </div>
-              <div class="hero-do">
-                <div class="ctas" id="hero-ctas">
-                  <a class="btn red" href="#work"><span>See my work</span></a>
-                  <a class="btn" href="#network"><span>Enter the light</span></a>
-                </div>
-                <div class="hero-toys">
-                  <button class="btn quiet" id="swap-btn" type="button" aria-pressed="false"><span>Swap name and shadow</span></button>
-                  <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Move the light with my head</span></button>
-                </div>
-              </div>
+            </div>
+            <div class="hero-note">
+              <p id="dune-note" aria-live="polite"></p>
+              <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
             </div>
           </div>
 
@@ -129,7 +124,7 @@
                 <button class="btn small red" id="fool" type="button"><span>Fool it</span></button>
               </div>
               <div class="eps"><label for="eps">Attack strength</label><input id="eps" type="range" min="0.02" max="0.3" step="0.01" value="0.1" /><span id="eps-v">0.10</span></div>
-              <div class="stat-line"><span>Accuracy on unseen digits</span><b id="acc">–</b></div>
+              <div class="stat-line"><span>Right on 1,000 unseen digits</span><b id="acc">–</b></div>
               <div class="stat-line"><span id="mode-l">Neurons off</span><b id="mode-v">0 / 128</b></div>
               <button class="btn small wide-btn" id="restore" type="button"><span>Restore</span></button>
             </div>

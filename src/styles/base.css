@@ -18,7 +18,8 @@
   --wash: rgba(225, 6, 0, 0.16);
   --accent: var(--red);
 
-  --f-display: 'Archivo Variable', 'Arial Black', system-ui, sans-serif;
+  --f-display: 'Archivo Variable', system-ui, sans-serif;
+  --f-weight: 580;
   --f-body: 'Instrument Sans Variable', 'Alexandria Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-mono: 'JetBrains Mono Variable', 'Alexandria Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --f-arabic: 'Alexandria Variable', 'Geeza Pro', 'Segoe UI', sans-serif;
@@ -155,15 +156,13 @@ img {
 }
 
 /* ---- type --------------------------------------------------------- */
-/* .wide headlines stretch from condensed to expanded as they arrive (reveals.js) */
 .wide {
-  --w: 125%;
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: var(--w);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(38px, 7.1vw, 128px);
   line-height: 0.94;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 .wide .ln {
   display: block;
@@ -423,11 +422,11 @@ dialog.menu[open] {
 }
 .menu nav a {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 115%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: min(15vw, 11.5dvh);
   line-height: 1.08;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 }
 .menu-foot {
   display: flex;
@@ -570,8 +569,8 @@ dialog.rv[open] {
 .rv h3,
 .sheet h3 {
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 112%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: 21px;
   letter-spacing: -0.01em;
   margin-bottom: 14px;
@@ -582,11 +581,11 @@ dialog.rv[open] {
 }
 .rv-head h2 {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(32px, 5.4vw, 58px);
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
   padding-right: 110px;
 }
 .rv-role {
@@ -644,8 +643,8 @@ dialog.rv[open] {
 }
 .rv-nums b {
   font-family: var(--f-display);
-  font-stretch: 112%;
-  font-weight: 800;
+  font-stretch: 104%;
+  font-weight: var(--f-weight);
   font-size: 30px;
   line-height: 1.05;
 }
@@ -716,9 +715,8 @@ dialog.rv[open] {
 }
 .cam-pill {
   position: fixed;
-  left: 50%;
-  top: calc(76px + env(safe-area-inset-top, 0px));
-  transform: translateX(-50%);
+  right: var(--gut-r);
+  top: 50%;
   z-index: 90;
   display: flex;
   align-items: center;
@@ -729,6 +727,14 @@ dialog.rv[open] {
   border: 1.5px solid rgba(238, 235, 228, 0.28);
   color: #eeebe4;
   font-size: 14.5px;
+}
+@media (max-width: 860px) {
+  .cam-pill {
+    top: auto;
+    right: auto;
+    left: var(--gut);
+    bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  }
 }
 .cam-pill i {
   flex: none;

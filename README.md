@@ -2,8 +2,8 @@
 
 A portfolio where the models are the spectacle. The digit network, the running horses, the name speller and the search all run live in the visitor's browser; project results come from the work itself.
 
-- **The opening.** The name stands as solid letters on a dark floor with one light behind it, and the shadow it casts is the same name in Arabic. The light follows the pointer (or your head, with the camera), and brightens each time the network behind it reads a digit. "Swap name and shadow" turns the two scripts around. It is a single fragment shader in `src/js/title.js`: each name is drawn once by the browser, turned into a signed distance field, extruded, and projected from the light.
-- **Into the light.** Scrolling flies between the two words and into the light, which opens onto the network: 784 → 128 → 64 → 10, on a from-scratch engine, reading real MNIST test digits or one you draw. Hover any neuron to see the pattern it responds to. **Why?** paints a SmoothGrad saliency map. Click an output and the input slides into a real digit of that class, marking where the prediction flips. **Break it** switches off the 10 hardest-firing neurons and re-measures accuracy; **Fool it** runs a PGD attack.
+- **The opening.** A desert at night whose shape is real data: the loss surface of the digit network on the page, on a flat slice through its own weights that also passes two copies of it trained from other random starts. A light rolls down it by gradient descent. Click the sand to drop your own; the caption says which network's valley it ended in. It is one fragment shader in `src/js/dune.js`, reading the grid that `scripts/loss_surface.py` measures. The sand, moon and stars are decoration; the land is not.
+- **Down into it.** Scrolling flies down to the lowest point, where the light opens onto the network: 784 → 128 → 64 → 10, on a from-scratch engine, reading real MNIST test digits or one you draw. Hover any neuron to see the pattern it responds to. **Why?** paints a SmoothGrad saliency map. Click an output and the input slides into a real digit of that class, marking where the prediction flips. **Break it** switches off the 10 hardest-firing neurons and re-measures accuracy; **Fool it** runs a PGD attack.
 - **The work, drawn by the network.** Its 986 neurons let go and draw the four main projects from each project's own numbers (`src/js/shapes.js`, `src/data/chapters.js`). The other projects are a list. Every project opens a full write-up with metrics and an architecture diagram, linkable as `/#work/<id>`.
 - **Two looks.** The half-circle in the nav switches between light (dark for the models, light for the work) and all dark. The choice is remembered.
 - **About** and **Ask**: a statement read token by token, experience on one time axis, and retrieval-augmented answers with the whole pipeline visible, including the assistant's own 30-question test with its misses listed.
@@ -57,6 +57,7 @@ Add, edit, reorder and delete projects from the browser, with screenshot upload;
 
 ## The models
 
+- **The land:** `python scripts/loss_surface.py path/to/mnist.npz` retrains the two copies (JAX, a few seconds) and writes `public/model/land.dat`: the loss on 400 test digits at 256 × 256 points of the slice, on a log scale. `public/dune.jpg` is the same picture for browsers without WebGL2; `public/og.png` is the link preview.
 - **Digits:** `scripts/train_digits.py` trains the MLP (784 → 128 → 64 → 10, 109,386 parameters, 97.29% on the MNIST test set) and exports raw Float32 weights to `public/model/digits.dat`; `scripts/export_probe.py` exports 1,000 MNIST **test** digits (`probe.dat`) used for every accuracy the site shows.
 - **Camera:** `public/mediapipe/face_detector.tflite` and `public/mediapipe/gesture_recognizer.task` (MediaPipe, Apache 2.0) are committed; the WebAssembly runtime is copied from `node_modules` on every build (`scripts/copy-mediapipe.mjs`), so it is not in git. The face model loads first so head tracking starts quickly; the larger hand model follows in the background.
 
@@ -94,7 +95,7 @@ How it stays safe and cheap:
 
 ## Motion
 
-Full motion plays for everyone by default. `?motion=0` gives the static version: no sunrise, no smooth scroll, no reveals, no autoplay.
+Full motion plays for everyone by default. `?motion=0` gives the static version: no moonrise, no smooth scroll, no reveals, no autoplay.
 
 ## Deploy
 

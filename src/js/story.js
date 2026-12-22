@@ -89,6 +89,8 @@ export function initStory({ projects, openSheet }) {
     items.forEach((it, j) => { if (it.node.getBoundingClientRect().top < vh * 0.85) i = j; });
     const uOf = (j) => { const r = items[j].node.getBoundingClientRect(); return clamp((vh * 0.3 - r.top) / Math.max(1, r.height - vh * 0.72), 0, 1); };
     const top = items[i].node.getBoundingClientRect().top;
+    // on a phone the words sit under the drawing: they are gone before they would slide over it
+    if (innerWidth < 900) items.forEach((it) => { it.node.querySelector('.chap-text').style.opacity = String(clamp(1 - (vh - it.node.getBoundingClientRect().bottom) / (vh * 0.12), 0, 1)); });
     const k = i ? clamp((vh * 0.85 - top) / (vh * 0.75), 0, 1) : 1;
     const from = k < 1 ? i - 1 : i;
     state.a = items[from].shape; state.ua = uOf(from);

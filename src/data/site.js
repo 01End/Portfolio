@@ -7,13 +7,9 @@ export const site = {
   // ---- identity -------------------------------------------------
   firstName: 'AHMED',
   lastName: 'KHALED',
-  // the hero also shows the name in Arabic
-  firstNameAr: 'أحمد',
-  lastNameAr: 'خالد',
   title: 'AI Engineer',
   tagline:
-    'I build AI products that hold up in production: LLM assistants with tool use, Arabic and English search, and machine learning models with honest evaluation.',
-  eyebrow: 'LLM applications and production ML',
+    'AI engineer in Doha. I build LLM assistants, Arabic and English search, and models that hold up in production.',
   location: 'Doha, Qatar · UTC+3',
   status: 'open to work', // shown in the nav pill
   lookingFor: 'AI engineer roles: LLM applications and production ML', // the assistant uses this

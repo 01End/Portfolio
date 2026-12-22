@@ -66,5 +66,5 @@ lo, hi = float(h.min()), float(h.max())
 ((h - lo) / (hi - lo) * 65535).round().astype("<u2").tofile(OUT / "land.dat")
 at = lambda a, b: [round((t - SPAN[0]) / (SPAN[1] - SPAN[0]), 4) for t in (a, b)]
 acc = lambda p: float((forward(p, X).argmax(1) == Y).mean())
-(OUT / "land.json").write_text(json.dumps({"n": N, "live": at(0, 1), "copies": [at(0, 0), at(1, 0)], "logLoss": [lo, hi], "digits": DIGITS}))
+(OUT / "land.json").write_text(json.dumps({"n": N, "live": at(0, 1), "copies": [at(0, 0), at(1, 0)], "acc": [round(acc(p), 4) for p in (live, A, B)], "logLoss": [lo, hi], "digits": DIGITS}))
 print("test accuracy: live %.4f, copies %.4f %.4f" % (acc(live), acc(A), acc(B)), "log loss", lo, hi)

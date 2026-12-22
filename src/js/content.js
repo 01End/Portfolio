@@ -29,9 +29,7 @@ export function renderContent(site) {
   const cv = (label) => { const a = el('a', 'btn'); a.href = base + site.cvUrl; a.target = '_blank'; a.rel = 'noopener'; a.append(el('span', null, label)); return a; };
 
   // hero
-  $('role').textContent = site.title;
-  $('eyebrow').textContent = site.eyebrow;
-  $('hero-h1').textContent = `${name}, ${site.title}`;
+  $('hero-h1').textContent = name;
   $('tagline').textContent = site.tagline;
   $('status').textContent = cap(site.status);
   if (site.cvUrl) $('hero-ctas').append(cv('Download CV'));

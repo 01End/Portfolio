@@ -284,8 +284,8 @@ details.drawer pre {
 .evals b {
   display: block;
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: 44px;
   line-height: 1.1;
 }

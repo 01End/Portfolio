@@ -105,8 +105,8 @@
 .run-stats dd {
   min-width: 2.6em;
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 112%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: 30px;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -198,8 +198,8 @@
 }
 .sum-q {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 125%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(64px, 13vw, 230px);
   line-height: 0.9;
   letter-spacing: -0.035em;
@@ -209,8 +209,8 @@
   display: grid;
   justify-items: end;
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(34px, 4.6vw, 80px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -227,8 +227,8 @@
   min-width: 1.2em;
   text-align: right;
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(34px, 4.6vw, 80px);
   line-height: 1;
   color: var(--ink);
@@ -296,11 +296,11 @@
 }
 .yn-top h2 {
   font-family: var(--f-display);
-  font-weight: 850;
-  font-stretch: 118%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   font-size: clamp(30px, 3.5vw, 58px);
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 .yn-form input {
   width: min(420px, 86vw);
@@ -334,8 +334,8 @@
   display: flex;
   gap: 0.6em;
   font-family: var(--f-display);
-  font-weight: 800;
-  font-stretch: 112%;
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
   line-height: 1.1;
   color: #12040a;
   text-transform: uppercase;

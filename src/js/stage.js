@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
 // The stage: a tall section with a sticky viewport. Scroll progress
-// p (0 → 1) fades the hero out, flies past the name into the light,
-// which opens onto the network, and brings up the interactive controls: draw a digit,
+// p (0 → 1) fades the hero out, flies down the sand to the light at the
+// lowest point, which opens onto the network, and brings up the interactive controls: draw a digit,
 // load a held-out test digit, ask it why (input-gradient saliency),
 // slide the input into a real digit of another class and mark where
 // the prediction flips, break the network (switch neurons off), or
@@ -18,11 +18,11 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t
 const pct = (v, d = 1) => (Number.isFinite(v) ? (v * 100).toFixed(d) + '%' : '–');
 const $ = (id) => document.getElementById(id);
 
-const DIVE = 0.38; // the share of the stage spent flying into the light
+const DIVE = 0.38; // the share of the stage spent flying down to the light
 
-export function initStage({ title, reduced, story, projects }) {
+export function initStage({ dune, reduced, story, projects }) {
   const stage = $('stage'), view = $('stage-view'), canvas = $('gl');
-  const heroUI = $('hero-ui'), titleC = $('title'), netUI = $('net-ui'), cue = $('scroll-cue'), hudEl = view.querySelector('.hud');
+  const heroUI = $('hero-ui'), duneC = $('dune'), netUI = $('net-ui'), cue = $('scroll-cue'), hudEl = view.querySelector('.hud');
   // the canvas shows through the stage, the story and the contact section
   let visible = true, stageOn = true;
   const showing = new Set([stage]);
@@ -253,7 +253,7 @@ export function initStage({ title, reduced, story, projects }) {
     $('hud-l').textContent = source === 'test' ? `Reading test digit ${srcIdx}` : source === 'adv' ? 'Reading a sabotaged digit' : source === 'cross' ? 'Sliding between digits' : 'Reading your drawing';
     $('hud-m').textContent = `${top}, ${pct(f.p[top])} sure, in ${ms.toFixed(2)} ms`;
     if (opts.showPad !== false && source !== 'drawn') showOnPad(X);
-    if (title) title.M.pulse = 1; // the light brightens every time the network reads something
+    if (dune) dune.M.pulse = 1; // the light brightens every time the network reads something
     scene?.update(f, X, mask, { instant: source === 'cross' || source === 'drawn' || reduced });
     drawWhy(top);
     drawNeurons(f);
@@ -372,7 +372,7 @@ export function initStage({ title, reduced, story, projects }) {
   });
 
   // ---------------- frame loop ----------------
-  let running = false, last = 0, measured = -1e4, mx = 0, my = 0;
+  let running = false, last = 0, mx = 0, my = 0;
   window.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
   function frame(now) {
     if (!visible) { running = false; return; }
@@ -382,15 +382,17 @@ export function initStage({ title, reduced, story, projects }) {
     last = now;
     const p = progress();
     const { netIn } = applyUI(p);
-    const dive = clamp(p / DIVE, 0, 1), closed = title && title.ready && dive < 0.49;
-    if (title && now - measured > 500) { measured = now; title.floor = (heroUI.clientHeight - $('hero-bottom').offsetHeight - parseFloat(getComputedStyle(heroUI).paddingBottom) - 14) / heroUI.clientHeight; }
+    const dive = clamp(p / DIVE, 0, 1), closed = dune && dune.ready && dive < dune.OPENS;
+    view.classList.toggle('on-sand', !!dune && dune.ready && dive < 0.12);
     $('labels').style.visibility = scene && !closed ? '' : 'hidden';
-    if (title) { titleC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) title.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
+    if (dune) { duneC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) dune.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
     const told = story.read(p); // the numbers and colours of the work follow the scroll even without WebGL
     // until the light opens, nothing behind it can be seen, so nothing is drawn
     if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.2, 0.56, p), netIn, mx, my, head: cam.head, story: told });
     requestAnimationFrame(frame);
   }
+  // a click on the sand drops a light there
+  view.addEventListener('click', (e) => { if (view.classList.contains('on-sand') && !e.target.closest('a, button')) { const r = view.getBoundingClientRect(); dune.drop(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); if (reduced) kick(); } });
   function kick() { if (!running) requestAnimationFrame(frame); }
   kick();
 
