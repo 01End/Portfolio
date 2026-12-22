@@ -60,6 +60,7 @@ export function initCamUI({ email, scrollToId }) {
       if (cam.state === 'error') pill.querySelector('button').onclick = () => { pill.hidden = true; };
       else pill.querySelector('button').onclick = null;
     }
+    pill.classList.toggle('small', cam.quiet && cam.state === 'on'); // out of the way of someone writing
     if (cam.quiet && type !== 'state') { ring.hidden = true; return; } // the lab is using the hands
     if (type === 'raise') {
       ring.hidden = data <= 0;

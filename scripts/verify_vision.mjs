@@ -1,7 +1,8 @@
 // Unit tests for the geometry between the MediaPipe detectors and the page
 // (src/js/visionlogic.js). Pure functions, no DOM, no camera.
 import assert from 'node:assert/strict';
-import { OneEuro, headFromFace, mainFace, palmCenter, isRaised, GestureGate, Hold } from '../src/js/visionlogic.js';
+import { readFileSync } from 'node:fs';
+import { OneEuro, headFromFace, mainFace, palmCenter, isRaised, GestureGate, Hold, AirPen, handPose } from '../src/js/visionlogic.js';
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -128,6 +129,43 @@ test('a fast move is followed closely (higher beta → less lag)', () => {
 });
 test('reset forgets the past', () => {
   const f = new OneEuro(); f.filter(0, 0); f.filter(0, 0.1); f.reset(); assert.equal(f.filter(9, 0.2), 9);
+});
+
+console.log('AirPen (two real hands, as MediaPipe tracked them)');
+const real = JSON.parse(readFileSync(new URL('./hands.json', import.meta.url)));
+const pts = (L) => L.map(([x, y, z]) => ({ x, y, z }));
+// the same hand with its fingertip somewhere else, turned towards the camera by `turn` radians
+const at = (pose, x, y, turn = 0) => {
+  const lm = pts(real[pose].lm), t = lm[8], c = Math.cos(turn), s = Math.sin(turn);
+  return { lm: lm.map((p) => ({ x: p.x - t.x + x, y: p.y - t.y + y, z: p.z })), world: pts(real[pose].world).map((p) => ({ x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c })) };
+};
+// plays [pose, from, to, seconds] moves at `fps`; returns the strokes written
+function write(moves, fps = 30, turn = 0) {
+  const pen = new AirPen(), out = []; let t = 1, open = false;
+  for (const [pose, a, b, sec] of moves) for (let i = 0; i < sec * fps; i++) {
+    const u = i / (sec * fps), e = u * u * (3 - 2 * u), ev = pen.push(pose ? at(pose, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, turn) : null, t += 1 / fps);
+    if (ev === 'down') open = true; if (ev === 'up' && open) { out.push(pen.path.slice()); open = false; }
+  }
+  return out;
+}
+const A = [0.3, 0.3], B = [0.6, 0.7], C = [0.7, 0.3];
+test('it tells a pointing hand from an open one, even tilted 40° towards the camera', () => {
+  for (const turn of [0, 0.35, 0.7, -0.35]) { assert.equal(handPose(at('point', 0, 0, turn).world).pose, 'point'); assert.equal(handPose(at('open', 0, 0, turn).world).pose, 'open'); }
+});
+test('point, move, open: one stroke from start to end', () => {
+  for (const fps of [30, 12]) { const s = write([['open', C, A, 0.5], ['point', A, A, 0.2], ['point', A, B, 0.9], ['open', B, B, 0.4]], fps); assert.equal(s.length, 1, `${fps} fps`); near(s[0][0][0], A[0], 0.03); near(s[0].at(-1)[0], B[0], 0.03); }
+});
+test('an open hand never writes', () => { assert.equal(write([['open', A, B, 1], ['open', B, C, 1]]).length, 0); });
+test('without opening the hand: a pause ends the stroke, and the way to the next one is not drawn', () => {
+  const s = write([['point', C, A, 0.5], ['point', A, A, 0.2], ['point', A, B, 0.8], ['point', B, B, 0.7], ['point', B, C, 0.5], ['point', C, C, 0.3], ['point', C, A, 0.8], ['point', A, A, 0.7]]);
+  assert.equal(s.length, 2); near(s[0][0][0], A[0], 0.04); near(s[0].at(-1)[0], B[0], 0.04); near(s[1][0][0], C[0], 0.04); near(s[1].at(-1)[0], A[0], 0.04);
+});
+test('a hand that suddenly turns up elsewhere ends the stroke, and the way from there to the next start is not drawn', () => {
+  for (const fps of [30, 12]) { const s = write([['point', C, A, 0.5], ['point', A, A, 0.2], ['point', A, B, 0.8], ['point', B, B, 0.7], ['point', [0.9, 0.8], C, 0.5], ['point', C, C, 0.3], ['point', C, A, 0.8], ['point', A, A, 0.7]], fps); assert.equal(s.length, 2, `${fps} fps`); near(s[1][0][0], C[0], 0.04, `${fps} fps`); near(s[1][0][1], C[1], 0.04, `${fps} fps`); }
+});
+test('losing the hand for two frames does not break a stroke; losing it for longer ends it', () => {
+  assert.equal(write([['open', C, A, 0.4], ['point', A, B, 0.6], [null, A, A, 0.07], ['point', B, C, 0.6], ['open', C, C, 0.4]]).length, 1);
+  assert.equal(write([['open', C, A, 0.4], ['point', A, B, 0.6], [null, A, A, 0.6]]).length, 1);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

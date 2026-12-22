@@ -391,8 +391,10 @@ export function initStage({ dune, reduced, story, projects }) {
     if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.2, 0.56, p), netIn, mx, my, head: cam.head, story: told });
     requestAnimationFrame(frame);
   }
-  // a click on the sand drops a light there
-  view.addEventListener('click', (e) => { if (view.classList.contains('on-sand') && !e.target.closest('a, button')) { const r = view.getBoundingClientRect(); dune.drop(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); if (reduced) kick(); } });
+  // a click on the sand calls down a star there; the horses follow the pointer
+  const onSand = (e) => view.classList.contains('on-sand') && !e.target.closest('a, button');
+  view.addEventListener('click', (e) => { if (!onSand(e)) return; const r = view.getBoundingClientRect(); dune.call(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); if (reduced) kick(); });
+  view.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !onSand(e)) return; const r = view.getBoundingClientRect(); dune.beckon(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); });
   function kick() { if (!running) requestAnimationFrame(frame); }
   kick();
 

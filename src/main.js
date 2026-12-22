@@ -59,18 +59,15 @@ const sheet = initSheet({ projects, site, lenis, reduced });
 initWork({ projects, featured: featuredIds, openSheet: sheet.open });
 const story = initStory({ projects, openSheet: sheet.open });
 
-// the opening: the land under the network, and what a light dropped on it finds
-const note = document.getElementById('dune-note'), pc = (v) => `${(v * 100).toFixed(1)}%`;
+// the opening: a star falls, a horse gets up; every click calls down another
+const note = document.getElementById('dune-note'), TAP = matchMedia('(hover: hover)').matches ? 'Click' : 'Tap';
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 const dune = createDune({
   canvas: document.getElementById('dune'), reduced,
-  onLand: (v) => {
-    note.textContent = !v ? 'Your light stopped where no good network is. Training can get stuck like this too.'
-      : v.live ? `Your light found the network on this page. It reads ${pc(v.acc)} of 10,000 unseen digits right.`
-        : `Your light settled in another valley: the same network, trained from a different start. It reads ${pc(v.acc)} right.`;
-  },
+  onHorse: (n, first) => { if (!first) note.textContent = `${NUM[n]} horses.${TAP === 'Click' && !reduced ? ' Move your pointer over the sand and they come to it.' : ''}`; },
 });
 const noDune = () => { document.documentElement.classList.add('no-dune'); note.textContent = ''; };
-note.textContent = `This desert is real data: the loss surface of the network on this page. ${matchMedia('(hover: hover)').matches ? 'Click' : 'Tap'} the sand and a light rolls downhill.`;
+note.textContent = `Nobody animated these horses. Each one runs on a small network that taught itself how. ${TAP} the sand to call down another.`;
 if (!dune) noDune();
 initStage({ dune, reduced, story, projects });
 initNav({ lenis, story });
@@ -91,16 +88,24 @@ initRecruiter({ site, projects, openSheet: sheet.open, lenis });
 initScrollbar(lenis);
 if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune });
 
-// The moon comes up over the sand, then a light starts down the slope.
+// Dark, then a star falls. Where it lands a horse gets up, your eyes find the
+// name, and the moon rises over the dunes.
+const words = '.hero-say > *, .hero-note';
+if (!reduced) gsap.set(words, { y: 18, opacity: 0 });
+let shown = reduced;
+const showWords = () => { if (shown) return; shown = true; gsap.to(words, { y: 0, opacity: 1, duration: 1.2, ease: 'power3.out', stagger: 0.1 }); };
 if (dune) {
-  if (!reduced) dune.M.rise = 0;
+  if (!reduced) Object.assign(dune.M, { rise: 0, open: 0 });
   dune.start().then(() => {
     if (reduced) return;
-    gsap.to(dune.M, { rise: 1, duration: 2.8, ease: 'power2.inOut' });
-    gsap.delayedCall(1.7, dune.begin);
-  }).catch(noDune);
+    gsap.to(dune.M, { open: 1, duration: 0.9, ease: 'power1.out' });
+    gsap.delayedCall(0.45, () => dune.begin(performance.now() / 1000));
+    gsap.to(dune.M, { crater: 1, duration: 0.3, delay: 1.7 });
+    gsap.delayedCall(1.75, showWords);
+    gsap.to(dune.M, { rise: 1, duration: 4, ease: 'power2.inOut', delay: 2.5 });
+  }).catch((e) => { if (import.meta.env.DEV) console.error(e); noDune(); showWords(); });
 }
-if (!reduced) gsap.from('.hero-say > *, .hero-note', { y: 18, opacity: 0, duration: 1.2, ease: 'power3.out', stagger: 0.1, delay: 1 });
+setTimeout(showWords, dune ? 3200 : 100); // whatever happens to the desert, the name does not wait for it
 loadTokenizer();
 sheet.read(); // …/#work/<id> opens that write-up
 window.addEventListener('resize', () => ScrollTrigger.refresh());

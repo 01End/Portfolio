@@ -1,10 +1,11 @@
 // ------------------------------------------------------------------
 // One opt-in camera for the whole site. Two pretrained MediaPipe models
-// run on each new video frame in WebAssembly: a face detector
-// (BlazeFace, 230 KB) and a gesture recognizer (hand landmarks + a
-// classifier trained on real hands, 8 MB, loaded after the face model
-// so head tracking starts first). visionlogic.js turns their output
-// into a smoothed head position, a raised hand and debounced gestures.
+// run in WebAssembly: a face detector (BlazeFace, 230 KB) and a gesture
+// recognizer (hand landmarks + a classifier trained on real hands, 8 MB,
+// loaded after the face model so head tracking starts first). Only what the
+// visitor is using runs on every frame: the head model while they look
+// around, the hand model while they write in the air. visionlogic.js turns
+// their output into a head position, a raised hand, gestures and a pen.
 // Frames never leave the browser; the camera stops when the tab hides
 // or the visitor presses stop.
 // ------------------------------------------------------------------
@@ -16,7 +17,7 @@ const emit = (type, data) => listeners.forEach((fn) => fn(type, data));
 
 let vision = null, face = null, gestures = null, stream = null, video = null;
 let loop = 0, lastT = -1, lastSeen = 0;
-let fpsN = 0, fpsT = 0;
+let fpsN = 0, fpsT = 0, skipped = 0, lastHands = [];
 const fx = new OneEuro({ minCutoff: 0.8, beta: 4 }), fy = new OneEuro({ minCutoff: 0.8, beta: 4 }), fz = new OneEuro({ minCutoff: 0.5, beta: 0.02 });
 const gate = new GestureGate({ frames: 6, minScore: 0.6 });
 const raise = new Hold(700);
@@ -27,7 +28,8 @@ export const cam = {
   head: null, // smoothed { x, y, zCm } for the 3D scene; null without a face
   frame: null, // the last frame's detections (for the section that shows them)
   smoothing: true,
-  quiet: false, // true while the lab uses the hands itself
+  quiet: false, // true while the lab uses the hand itself: the face model rests and the hand gets every frame
+  handsReady: false,
   get video() { return video; },
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   start, stop,
@@ -54,13 +56,13 @@ async function loadModels() {
   // the hand model is bigger: load it in the background, head tracking runs meanwhile
   const gOpts = (delegate) => ({
     baseOptions: { modelAssetPath: `${base}mediapipe/gesture_recognizer.task`, delegate },
-    runningMode: 'VIDEO', numHands: 2,
-    minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.5,
+    runningMode: 'VIDEO', numHands: 1, // looking for a second hand reruns the slow detector on every frame
+    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
     cannedGesturesClassifierOptions: { maxResults: -1 },
   });
   GestureRecognizer.createFromOptions(vision, gOpts('GPU'))
     .catch(() => GestureRecognizer.createFromOptions(vision, gOpts('CPU')))
-    .then((g) => { gestures = g; emit('hands-ready', cam); })
+    .then((g) => { gestures = g; }) // 'hands-ready' follows its first frame, which is slow while the GPU warms up
     .catch(() => emit('hands-failed', cam));
 }
 
@@ -69,7 +71,7 @@ async function start() {
   setState('loading', 'Loading the face model');
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera API');
-    const camPromise = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
+    const camPromise = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false });
     await loadModels();
     stream = await camPromise;
     if (!video) {
@@ -115,7 +117,7 @@ function tick() {
   const frame = { vw, vh, t: now, face: null, faceNorm: null, headRaw: null, hands: [], ms: {} };
 
   let t0 = performance.now();
-  const f = mainFace(face.detectForVideo(video, now).detections);
+  const f = cam.quiet ? null : mainFace(face.detectForVideo(video, now).detections);
   frame.ms.face = performance.now() - t0;
   if (f) {
     const b = f.boundingBox;
@@ -129,15 +131,19 @@ function tick() {
     lastSeen = now;
   } else if (now - lastSeen > 600) cam.head = null; // a face lost for a moment keeps its last position
 
-  if (gestures) {
+  // away from the lab a raised hand is all it looks for, and every third frame is enough for that
+  const lookAtHand = gestures && (cam.quiet || !cam.handsReady || ++skipped % 3 === 0);
+  if (lookAtHand) {
     t0 = performance.now();
     const r = gestures.recognizeForVideo(video, now);
     frame.ms.hands = performance.now() - t0;
     frame.hands = (r.landmarks || []).map((lm, i) => {
       const cats = (r.gestures?.[i] || []).map((c) => ({ name: c.categoryName, score: c.score })).sort((a, b) => b.score - a.score);
-      return { lm, handedness: r.handedness?.[i]?.[0]?.categoryName || '', gestures: cats, top: cats[0] || { name: 'None', score: 0 }, raised: isRaised(lm, frame.faceNorm) };
+      return { lm, world: r.worldLandmarks[i], handedness: r.handedness?.[i]?.[0]?.categoryName || '', gestures: cats, top: cats[0] || { name: 'None', score: 0 }, raised: isRaised(lm, frame.faceNorm) };
     });
-  }
+    lastHands = frame.hands;
+    if (!cam.handsReady) { cam.handsReady = true; emit('hands-ready', cam); }
+  } else if (gestures) frame.hands = lastHands;
 
   // a raised hand, held, asks a question; other gestures fire once when they settle
   const raised = frame.hands.some((h) => h.raised);

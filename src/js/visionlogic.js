@@ -96,3 +96,86 @@ export class Hold {
     return { progress, fire };
   }
 }
+
+// ------------------------------------------------------------------
+// A pen in the air. Point with one finger and it writes; open the hand and it
+// lifts. Pinching works too. Everything is judged on the 3D hand (metres, so
+// tilting it towards the camera changes nothing), and a pose has to last a
+// moment before it counts, so one bad frame never breaks a stroke.
+// ------------------------------------------------------------------
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+// how straight a finger is: 1 straight, 0 folded at a right angle, below 0 curled up
+export function straight(w, mcp) {
+  const a = w[mcp], b = w[mcp + 1], c = w[mcp + 3], u = [b.x - a.x, b.y - a.y, b.z - a.z], v = [c.x - b.x, c.y - b.y, c.z - b.z];
+  return (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
+}
+export function handPose(world, pinched = false) {
+  const [i, m, r, p] = [5, 9, 13, 17].map((k) => straight(world, k));
+  const size = gap(world[0], world[9]) || 0.09, grip = gap(world[4], world[8]) / size;
+  if (grip < (pinched ? 0.5 : 0.3) && !(i > 0.9 && m < 0.3)) return { pose: 'pinch', grip };
+  if (i > 0.6 && m < 0.55 && r < 0.6) return { pose: 'point', grip };
+  return { pose: [i, m, r, p].filter((s) => s > 0.6).length >= 3 ? 'open' : 'other', grip };
+}
+
+export class AirPen {
+  constructor({ on = 0.05, off = 0.13, dwell = 0.42 } = {}) {
+    Object.assign(this, { on, off, dwell });
+    this.fx = new OneEuro({ minCutoff: 1.7, beta: 9 }); this.fy = new OneEuro({ minCutoff: 1.7, beta: 9 });
+    this.reset();
+  }
+  reset() { this.fx.reset(); this.fy.reset(); this.down = false; this.kind = null; this.path = []; this.seen = null; this.since = null; this.gone = null; this.ready = true; this.left = null; this.odd = 0; this.raw = null; this.peak = 0; this.x = this.y = 0; }
+  lift() { this.down = false; this.kind = null; this.since = this.gone = null; this.left = [this.x, this.y]; this.ready = false; this.peak = 0; }
+  // one hand (or null) at time t in seconds → what the pen did: 'down', 'move', 'up' or null.
+  // Positions are fractions of the picture; `aspect` is its width over its height.
+  push(hand, t, aspect = 4 / 3) {
+    if (!hand) { if (this.seen !== null && t - this.seen > 0.3) { const was = this.down; this.reset(); return was ? 'up' : null; } return null; }
+    const { pose, grip } = handPose(hand.world, this.kind === 'pinch'), kind = this.kind || (pose === 'pinch' ? 'pinch' : 'point');
+    const lm = hand.lm, rx = kind === 'pinch' ? (lm[4].x + lm[8].x) / 2 : lm[8].x, ry = kind === 'pinch' ? (lm[4].y + lm[8].y) / 2 : lm[8].y;
+    this.pose = pose; this.grip = grip;
+    // A jump across the picture in one frame is a mistake, unless the next frames agree. If they do, the hand really is
+    // somewhere else: whatever it was writing ends here, and no line is drawn to the new place.
+    const from = (x, y) => Math.hypot(rx - x, (ry - y) / aspect), limit = this.down ? 0.22 : 0.12, last = this.raw; this.raw = [rx, ry, t];
+    let far = false;
+    if (this.seen === null) this.odd = 0;
+    else if (this.odd) { if (from(this.x, this.y) <= limit) this.odd = 0; else if (++this.odd < (this.down ? 3 : 2)) return null; else far = true; }
+    else if (from(last[0], last[1]) > limit * Math.max(1, (t - last[2]) / 0.12)) { this.odd = 1; return null; }
+    if (far) {
+      const wrote = this.down; if (wrote) this.lift();
+      this.fx.reset(); this.fy.reset(); this.x = this.fx.filter(rx, t); this.y = this.fy.filter(ry, t);
+      this.odd = 0; this.seen = t; this.since = null; this.ready = pose !== 'point'; this.left = [this.x, this.y]; this.speed = this.peak = 0; if (wrote) return 'up'; return null;
+    }
+    const dt = this.seen === null ? 0.033 : Math.max(0.005, t - this.seen), px = this.x, py = this.y;
+    this.x = this.fx.filter(rx, t); this.y = this.fy.filter(ry, t);
+    this.speed = this.seen === null ? 0 : Math.hypot(this.x - px, (this.y - py) / aspect) / dt; // picture widths a second
+    if (this.seen === null && pose === 'point') { this.ready = false; this.left = [this.x, this.y]; } // a finger that arrives pointing is on its way to the start
+    this.seen = t;
+    const away = !this.left || Math.hypot(this.x - this.left[0], (this.y - this.left[1]) / aspect) > 0.045;
+    // An open hand arms the pen again. So does a finger that has moved off to a new place and then clearly slows down there.
+    this.peak = Math.max(this.peak * 0.985, this.speed);
+    if (pose !== 'point' && pose !== 'pinch') { this.ready = true; this.peak = 0; }
+    else if (away && this.speed < this.peak * 0.4) this.ready = true;
+    if (!this.down) {
+      // it goes down when a pinch closes, or when a pointing finger slows to start a stroke
+      const want = pose === 'pinch' || (pose === 'point' && this.ready && (this.speed < 0.3 || this.since !== null));
+      if (!want) { this.since = null; return null; }
+      if (this.since === null) { this.since = t; this.path = []; }
+      this.path.push([this.x, this.y, t]);
+      if (t - this.since < this.on) return null;
+      this.down = true; this.kind = pose; this.gone = null; this.still = [this.x, this.y, t]; this.length = 0;
+      return 'down';
+    }
+    const holds = this.kind === 'pinch' ? pose === 'pinch' : pose === 'point' || pose === 'pinch' || pose === 'other';
+    if (!holds) {
+      if (this.gone === null) this.gone = t;
+      if (t - this.gone >= this.off) { this.path = this.path.filter((p) => p[2] < this.gone - 0.05); this.lift(); this.ready = true; return 'up'; } // the opening hand is not part of the stroke
+      return null;
+    }
+    this.gone = null;
+    this.length += Math.hypot(this.x - px, (this.y - py) / aspect);
+    this.path.push([this.x, this.y, t]);
+    // a finger that stops after a stroke has finished it
+    if (Math.hypot(this.x - this.still[0], (this.y - this.still[1]) / aspect) > 0.014) this.still = [this.x, this.y, t];
+    if (this.kind === 'point' && this.length > 0.1 && t - this.still[2] > this.dwell) { this.lift(); return 'up'; }
+    return 'move';
+  }
+}

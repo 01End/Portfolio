@@ -10,7 +10,10 @@
 // instead of a general solver. Contact: spring-damper ground with friction.
 //
 // The brain is a small neural network: 33 inputs (a clock, balance, joints,
-// hooves, the ground ahead) → 8 joint targets. Nothing in here says how to run.
+// hooves, the ground ahead) → joint targets for one side of the body. The other
+// side uses the same network with left and right swapped, a learned fraction of
+// a stride later. So no leg can be left out of the gait, and nothing in here
+// says how to run.
 // ------------------------------------------------------------------
 export const G = 9.81;
 export const H = 1 / 480; // physics step
@@ -28,23 +31,29 @@ const MT = BODY.m + 4 * ML;
 const REST_H = [0.05, 0.05, -0.32, -0.32], REST_K = [-0.05, -0.05, 0.42, 0.42];
 const HIP_LO = [-0.95, -0.95, -1.15, -1.15], HIP_HI = [0.95, 0.95, 0.75, 0.75];
 const KNEE_LO = [-1.75, -1.75, 0.02, 0.02], KNEE_HI = [0.02, 0.02, 1.6, 1.6]; // front legs fold back, hind legs fold forward
-const KP_H = 130, KD_H = 6, TMAX_H = 85, KP_K = 85, KD_K = 3.4, TMAX_K = 60, KLIM = 260;
+const KP_H = 165, KD_H = 7, TMAX_H = 120, KP_K = 110, KD_K = 4, TMAX_K = 85, KLIM = 260;
 const KG = 5200, CG = 95, MU = 1.05, CT = 160;
 const SPOTS = [[0.82, 0.3], [0.7, -0.28], [-0.78, -0.2], [-0.78, 0.2], [1.25, 0.72]]; // torso and head points that must not touch down
 
-export const N_IN = 33, N_HID = 14, N_OUT = 8;
-export const N_W = N_IN * N_HID + N_HID + N_HID * N_OUT + N_OUT + 1; // + the clock's speed
+export const N_IN = 33, N_HID = 16, N_OUT = 4; // N_OUT is per side: front hip, front knee, hind hip, hock
+export const N_W = N_IN * N_HID + N_HID + N_HID * N_OUT + N_OUT + 2; // + the clock's speed and the far side's delay
 
 export const flat = () => 0;
 
-export function createHorse(x = 0, ground = flat) {
+// stands in line with the ground, moving along it at `speed`
+export function createHorse(x = 0, ground = flat, speed = 0) {
   const q = new Float64Array(11), v = new Float64Array(11);
-  q[0] = x;
-  for (let k = 0; k < 4; k++) { q[3 + k * 2] = REST_H[k]; q[4 + k * 2] = REST_H[k] + REST_K[k]; }
-  let low = Infinity;
-  for (let k = 0; k < 4; k++) low = Math.min(low, BODY.hipY[k] - L1 * Math.cos(q[3 + k * 2]) - L2 * Math.cos(q[4 + k * 2]));
-  q[1] = ground(x) - low + 0.02;
-  return { q, v, phase: 0, t: 0, dist: 0, x0: x, energy: 0, contact: new Float64Array(4), fallen: false, target: new Float64Array(8), bump: 0, obs: new Float64Array(N_IN), hid: new Float64Array(N_HID), out: new Float64Array(N_OUT) };
+  const tilt = Math.atan((ground(x + 0.6) - ground(x - 0.6)) / 1.2), c = Math.cos(tilt), s = Math.sin(tilt);
+  q[0] = x; q[2] = tilt; v[0] = speed * c; v[1] = speed * s;
+  for (let k = 0; k < 4; k++) { q[3 + k * 2] = tilt + REST_H[k]; q[4 + k * 2] = tilt + REST_H[k] + REST_K[k]; }
+  let up = -Infinity; // as low as it can stand with no hoof in the ground
+  for (let k = 0; k < 4; k++) {
+    const A = q[3 + k * 2], B = q[4 + k * 2];
+    const fx = c * BODY.hipX[k] - s * BODY.hipY[k] + L1 * Math.sin(A) + L2 * Math.sin(B), fy = s * BODY.hipX[k] + c * BODY.hipY[k] - L1 * Math.cos(A) - L2 * Math.cos(B);
+    up = Math.max(up, ground(x + fx) - fy);
+  }
+  q[1] = up + 0.02;
+  return { q, v, phase: 0, t: 0, dist: 0, x0: x, energy: 0, contact: new Float64Array(4), fallen: false, target: new Float64Array(8), bump: 0, obs: [new Float64Array(N_IN), new Float64Array(N_IN)], hid: [new Float64Array(N_HID), new Float64Array(N_HID)], out: [new Float64Array(N_OUT), new Float64Array(N_OUT)], down: new Uint8Array(4), duty: new Float64Array(4), hits: 0 };
 }
 
 // one physics step under PD motors that chase `h.target`
@@ -142,28 +151,31 @@ function physics(h, ground) {
   h.energy += power * H;
 }
 
-// the brain: observe, one hidden layer, eight joint targets
+// the brain: observe, one hidden layer, four joint targets; once per side
+export const strideRate = (W) => 1.75 + 0.75 * Math.tanh(W[N_W - 2]); // strides per second, learned
+export const sideDelay = (W) => (Math.PI / 2) * (1 + Math.tanh(W[N_W - 1])); // 0 = both sides together, π = they alternate; learned
 export function think(h, W, ground) {
-  const { q, v, obs, hid, out, target, contact } = h;
-  const hz = 1.9 + 0.9 * Math.tanh(W[N_W - 1]); // stride rate, learned
-  h.phase += (2 * Math.PI * hz) / 60;
-  const p = h.phase, gy = ground(q[0]);
-  let i = 0;
-  obs[i++] = Math.sin(p); obs[i++] = Math.cos(p); obs[i++] = Math.sin(2 * p); obs[i++] = Math.cos(2 * p);
-  obs[i++] = q[2] * 2.5; obs[i++] = v[2] * 0.35; obs[i++] = (v[0] - 4) * 0.25; obs[i++] = v[1] * 0.4; obs[i++] = (q[1] - gy - 1.33) * 3;
-  for (let k = 0; k < 4; k++) obs[i++] = contact[k];
-  for (let k = 0; k < 4; k++) { const A = q[3 + k * 2], B = q[4 + k * 2]; obs[i++] = A - q[2] - REST_H[k]; obs[i++] = B - A - REST_K[k]; }
-  for (let k = 0; k < 4; k++) { obs[i++] = (v[3 + k * 2] - v[2]) * 0.08; obs[i++] = (v[4 + k * 2] - v[3 + k * 2]) * 0.05; }
-  obs[i++] = (ground(q[0] + 0.5) - gy) * 1.6; obs[i++] = (ground(q[0] + 1.1) - gy) * 1.2; obs[i++] = (ground(q[0] + 1.9) - gy) * 0.9; obs[i++] = 1;
-  let o = 0;
-  for (let j = 0; j < N_HID; j++) { let s = 0; for (let k = 0; k < N_IN; k++) s += W[o++] * obs[k]; hid[j] = s; }
-  for (let j = 0; j < N_HID; j++) hid[j] = Math.tanh(hid[j] + W[o++]);
-  for (let j = 0; j < N_OUT; j++) { let s = 0; for (let k = 0; k < N_HID; k++) s += W[o++] * hid[k]; out[j] = s; }
-  for (let j = 0; j < N_OUT; j++) out[j] = Math.tanh(out[j] + W[o++]);
-  for (let k = 0; k < 4; k++) {
-    target[k * 2] = REST_H[k] + 0.8 * out[k * 2];
-    const u = out[k * 2 + 1];
-    target[k * 2 + 1] = k < 2 ? REST_K[k] - 1.3 * Math.max(0, u) : REST_K[k] + (u > 0 ? 1.0 * u : 0.4 * u);
+  const { q, v, target, contact } = h;
+  h.phase += (2 * Math.PI * strideRate(W)) / 60;
+  const gy = ground(q[0]), g1 = (ground(q[0] + 0.5) - gy) * 1.6, g2 = (ground(q[0] + 1.1) - gy) * 1.2, g3 = (ground(q[0] + 1.9) - gy) * 0.9, delay = sideDelay(W);
+  for (let side = 0; side < 2; side++) {
+    const obs = h.obs[side], hid = h.hid[side], out = h.out[side], p = h.phase - side * delay;
+    let i = 0;
+    obs[i++] = Math.sin(p); obs[i++] = Math.cos(p); obs[i++] = Math.sin(2 * p); obs[i++] = Math.cos(2 * p);
+    obs[i++] = q[2] * 2.5; obs[i++] = v[2] * 0.35; obs[i++] = (v[0] - 4) * 0.25; obs[i++] = v[1] * 0.4; obs[i++] = (q[1] - gy - 1.33) * 3;
+    // legs in the order: front on this side, front on the other, hind on this side, hind on the other
+    for (let k = 0; k < 4; k++) obs[i++] = contact[k ^ side];
+    for (let k = 0; k < 4; k++) { const j = k ^ side, A = q[3 + j * 2], B = q[4 + j * 2]; obs[i++] = A - q[2] - REST_H[j]; obs[i++] = B - A - REST_K[j]; }
+    for (let k = 0; k < 4; k++) { const j = k ^ side; obs[i++] = (v[3 + j * 2] - v[2]) * 0.08; obs[i++] = (v[4 + j * 2] - v[3 + j * 2]) * 0.05; }
+    obs[i++] = g1; obs[i++] = g2; obs[i++] = g3; obs[i++] = 1;
+    let o = 0;
+    for (let j = 0; j < N_HID; j++) { let s = 0; for (let k = 0; k < N_IN; k++) s += W[o++] * obs[k]; hid[j] = s; }
+    for (let j = 0; j < N_HID; j++) hid[j] = Math.tanh(hid[j] + W[o++]);
+    for (let j = 0; j < N_OUT; j++) { let s = 0; for (let k = 0; k < N_HID; k++) s += W[o++] * hid[k]; out[j] = s; }
+    for (let j = 0; j < N_OUT; j++) out[j] = Math.tanh(out[j] + W[o++]);
+    const f = side, b = 2 + side;
+    target[f * 2] = REST_H[f] + 0.85 * out[0]; target[f * 2 + 1] = REST_K[f] - 1.4 * Math.max(0, out[1]);
+    target[b * 2] = REST_H[b] + 0.85 * out[2]; target[b * 2 + 1] = REST_K[b] + (out[3] > 0 ? 1.0 : 0.4) * out[3];
   }
 }
 
@@ -173,27 +185,34 @@ export function stepHorse(h, W, ground = flat) {
   think(h, W, ground);
   for (let s = 0; s < SUB; s++) physics(h, ground);
   h.bump *= 0.8; if (Math.abs(h.bump) < 1) h.bump = 0;
+  for (let k = 0; k < 4; k++) { const on = h.contact[k] > 0.05 ? 1 : 0; if (on && !h.down[k]) h.hits++; h.down[k] = on; h.duty[k] += on; }
   h.t += 1 / 60;
   h.dist = h.q[0] - h.x0;
-  const up = h.q[1] - ground(h.q[0]);
-  if (h.touched || up < 0.72 || Math.abs(h.q[2]) > 1.0 || !Number.isFinite(h.q[1])) h.fallen = true;
+  const up = h.q[1] - ground(h.q[0]), tilt = Math.atan((ground(h.q[0] + 0.6) - ground(h.q[0] - 0.6)) / 1.2);
+  if (h.touched || up < 0.72 || Math.abs(h.q[2] - tilt) > 1.0 || !Number.isFinite(h.q[1])) h.fallen = true;
   return h;
 }
 
-// how good is a brain? distance covered, minus what it wasted and how much it pitched about
-export function evaluate(W, ground, { seconds = 8, pushAt = -1, push = 0, x = 0 } = {}) {
-  const h = createHorse(x, ground);
-  let rough = 0;
+export const CRUISE = 5.2; // m/s
+// how good is a brain? Distance covered, minus what it wasted: energy, pitching about
+// (compared with the slope it stands on), legs it does not use and extra, shuffling steps
+export function evaluate(W, ground, { seconds = 8, pushAt = -1, push = 0, x = 0, speed = 0 } = {}) {
+  const h = createHorse(x, ground, speed);
+  let rough = 0, i = 0;
   const n = Math.round(seconds * 60);
-  let i = 0;
   for (; i < n; i++) {
     if (i === pushAt) h.bump = push;
     stepHorse(h, W, ground);
-    rough += Math.abs(h.q[2]) * 0.6 + Math.abs(h.v[2]) * 0.08 + Math.abs(h.v[1]) * 0.05;
+    const X = h.q[0], tilt = Math.atan((ground(X + 0.6) - ground(X - 0.6)) / 1.2);
+    rough += Math.abs(h.q[2] - tilt) * 0.9 + Math.abs(h.v[2]) * 0.1 + Math.abs(h.v[1] - h.v[0] * Math.tan(tilt)) * 0.06;
     if (h.fallen) break;
   }
   const alive = (i / n) * seconds;
-  return { fit: Math.min(h.dist, alive * 7.5) + 0.8 * alive - rough / 60 - 0.0022 * h.energy, dist: h.dist, alive, energy: h.energy };
+  let idle = 0;
+  for (let k = 0; k < 4; k++) idle += Math.max(0, 0.17 - h.duty[k] / Math.max(30, i)) / 0.17;
+  const extra = Math.max(0, h.hits - 4 * strideRate(W) * alive * 1.05);
+  // a steady gallop earns full marks; going faster than that only makes hills harder
+  return { fit: Math.min(h.dist, alive * CRUISE) * 1.4 + 1.2 * alive - rough / 60 - 0.0018 * h.energy - idle * alive * 0.5 - extra * 0.16, dist: h.dist, alive, energy: h.energy, duty: Array.from(h.duty, (d) => d / Math.max(1, i)) };
 }
 
 // ---- learning: evolution strategies with mirrored noise -----------
@@ -201,16 +220,16 @@ export function evaluate(W, ground, { seconds = 8, pushAt = -1, push = 0, x = 0 
 // little noise added and the same noise removed; step toward what ran further.
 export function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W = null } = {}) {
+export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W = null, gen: from = 0 } = {}) {
   const rnd = mulberry(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
   const w = W ? Float64Array.from(W) : Float64Array.from({ length: N_W }, () => gauss() * 0.08);
   const m = new Float64Array(N_W), s = new Float64Array(N_W);
-  let gen = 0, sg = sigma, rate = lr;
+  let gen = 0, sg = sigma, rate = lr; // `from`: generations it already has behind it
   const noise = Array.from({ length: pairs }, () => new Float64Array(N_W));
   const tmp = new Float64Array(N_W);
   return {
-    get w() { return w; }, get gen() { return gen; }, get sigma() { return sg; }, gauss, rnd,
+    get w() { return w; }, get gen() { return from + gen; }, get sigma() { return sg; }, gauss, rnd,
     tune(s, r) { sg = s; rate = r; },
     // one generation; fitness(W, i) → number
     step(fitness) {
@@ -236,7 +255,7 @@ export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W
         m[j] = b1 * m[j] + (1 - b1) * g[j]; s[j] = b2 * s[j] + (1 - b2) * g[j] * g[j];
         w[j] += (rate * (m[j] / (1 - b1 ** gen))) / (Math.sqrt(s[j] / (1 - b2 ** gen)) + 1e-8) - 0.0015 * w[j] * rate;
       }
-      return { gen, best: all[0][0], mean: all.reduce((a, x) => a + x[0], 0) / L };
+      return { gen: from + gen, best: all[0][0], mean: all.reduce((a, x) => a + x[0], 0) / L };
     },
   };
 }

@@ -1,18 +1,18 @@
 // ------------------------------------------------------------------
 // Lab 2: write the answer in the air. Sums with one-digit answers, written
-// across the whole screen with a mouse, a finger or, through the camera, a
-// pinch in mid-air. The judge is the digit network from the top of the page:
+// across the whole screen with a mouse, a finger on the glass or, through the
+// camera, a finger in the air. The judge is the digit network from the top of the page:
 // it sees the same 28 × 28 picture it was trained on, so a badly written 7
 // really can cost you a point.
 // ------------------------------------------------------------------
 import { cam } from '../camera.js';
-import { OneEuro } from '../visionlogic.js';
+import { AirPen } from '../visionlogic.js';
 import { digitNet } from '../digitnet.js';
 import { toInput, toImageData } from '../digits.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const GAME = 45, PAD = 320;
+const GAME = 45, GAME_AIR = 75, PAD = 320; // writing in the air is slower, so it gets longer
 
 // how a person might write each digit, for the demo: strokes of [x, y] in a unit box
 const INK = {
@@ -62,7 +62,7 @@ export function initSums({ reduced }) {
     const size = Math.max(x1 - x0, y1 - y0, 24), k = (PAD * 0.8) / size, ox = (PAD - (x1 - x0) * k) / 2, oy = (PAD - (y1 - y0) * k) / 2;
     pg.fillStyle = '#000'; pg.fillRect(0, 0, PAD, PAD);
     pg.strokeStyle = '#fff'; pg.lineWidth = PAD * 0.085; pg.lineCap = pg.lineJoin = 'round';
-    for (const s of strokes) { pg.beginPath(); s.forEach(([x, y], i) => { const X = (x - x0) * k + ox, Y = (y - y0) * k + oy; if (i) pg.lineTo(X, Y); else { pg.moveTo(X, Y); pg.lineTo(X + 0.1, Y); } }); pg.stroke(); }
+    for (const s of strokes) { pg.beginPath(); s.forEach(([x, y], i) => { const X = (x - x0) * k + ox, Y = (y - y0) * k + oy; if (!i) { pg.moveTo(X, Y); pg.lineTo(X + 0.1, Y); } else { const A = (s[i - 1][0] - x0) * k + ox, B = (s[i - 1][1] - y0) * k + oy; pg.quadraticCurveTo(A, B, (A + X) / 2, (B + Y) / 2); if (i === s.length - 1) pg.lineTo(X, Y); } }); pg.stroke(); }
     const x = toInput(pad);
     if (!x) return;
     const p = net.read(x);
@@ -89,10 +89,10 @@ export function initSums({ reduced }) {
   function judge() {
     if (settled || cur || !strokes.length || !read) return;
     const rest = clock - lifted, p = read.p[read.top];
-    if (mode === 'free') { if (rest > 1.6) { say(`The network reads ${read.top}, ${(p * 100).toFixed(0)}% sure.`); wipe(); } return; }
+    if (mode === 'free') { if (rest > 1.3) { say(`The network reads ${read.top}, ${(p * 100).toFixed(0)}% sure.`); wipe(); } return; }
     if (read.top === task[1] && p > 0.6 && rest > 0.42) settle(true);
-    else if (p > 0.75 && rest > 1.05) settle(false);
-    else if (rest > 1.7) { say('It can’t read that one. Write it again.'); wipe(); }
+    else if (p > 0.75 && rest > (hand ? 1.7 : 1.05)) settle(false);
+    else if (rest > (hand ? 2.4 : 1.7)) { say('It can’t read that one. Write it again.'); wipe(); }
   }
   function settle(right) {
     settled = true;
@@ -104,7 +104,7 @@ export function initSums({ reduced }) {
   }
 
   function start() {
-    mode = 'play'; score = 0; streak = 0; misread = 0; left = GAME; history.length = 0; wipe(); say('');
+    mode = 'play'; score = 0; streak = 0; misread = 0; left = cam.state === 'on' ? GAME_AIR : GAME; history.length = 0; wipe(); say('');
     head.hidden = true; play.hidden = false; $('sum-score').textContent = '0';
     sec.classList.add('playing'); ask(sum(0));
     cv.style.touchAction = 'none';
@@ -125,30 +125,36 @@ export function initSums({ reduced }) {
   }
   $('sum-go').addEventListener('click', start);
 
-  // ---- the camera: pinch to put the pen down ----
-  const camBtn = $('sum-cam'), fx = new OneEuro({ minCutoff: 1.6, beta: 0.02 }), fy = new OneEuro({ minCutoff: 1.6, beta: 0.02 });
-  let hand = null, pinched = false, lost = 0;
+  // ---- the camera: a finger in the air is the pen ----
+  const camBtn = $('sum-cam'), pen = new AirPen(), HOW = 'Point with one finger and write. Open your hand to lift the pen.';
+  let hand = null, helped = false;
   camBtn.addEventListener('click', () => { if (cam.state === 'on') cam.stop(); else cam.start(); });
   const camText = () => { camBtn.querySelector('span').textContent = cam.state === 'on' ? 'Stop the camera' : cam.state === 'loading' ? 'Starting…' : 'Use my camera'; };
   const here = () => { const r = sec.getBoundingClientRect(); return r.top < innerHeight * 0.45 && r.bottom > innerHeight * 0.55; };
+  // where the camera picture sits on the canvas: mirrored, never stretched, and the ink goes exactly where your fingertip is in it
+  function picture() {
+    const v = cam.video, vw = v?.videoWidth || 640, vh = v?.videoHeight || 480;
+    const k = Math.min(Math.max(W / vw, H / vh), Math.min(W / vw, H / vh) * 1.25), w = vw * k, h = vh * k, x = W < 760 ? (W - w) / 2 : clamp(W * 0.6 - w / 2, (W - w) / 2, Math.max(0, W - w));
+    return { x, y: (H - h) / 2, w, h, k };
+  }
+  const place = (p, m) => [m.x + (1 - p.x) * m.w, m.y + p.y * m.h];
+  function letGo() { if (cur) up(); pen.reset(); hand = null; }
   cam.on((type, data) => {
-    if (type === 'state') { camText(); if (cam.state === 'on' && here()) say('Loading the hand model…'); if (cam.state === 'error' && here()) say(cam.message); if (cam.state !== 'on') { hand = null; if (pinched) { pinched = false; up(); } } return; }
-    if (type === 'hands-ready') { if (here()) { say('Pinch your thumb and finger together, and write.'); if (mode === 'demo') { mode = 'free'; wipe(); } } return; }
+    if (type === 'state') { camText(); if (cam.state === 'on' && here()) say(cam.handsReady ? HOW : 'Loading the hand model…'); if (cam.state === 'error' && here()) say(cam.message); if (cam.state !== 'on') letGo(); sec.classList.toggle('on-air', cam.state === 'on'); return; }
+    if (type === 'hands-ready') { if (here()) say(HOW); return; }
     if (type !== 'frame') return;
     cam.quiet = visible && here(); // while you write here, waving does nothing else
-    if (!cam.quiet) { if (pinched) { pinched = false; up(); } hand = null; return; }
-    const h = data.hands[0];
-    if (!h) { if (++lost > 6 && hand) { hand = null; if (pinched) { pinched = false; up(); } } return; }
-    if (lost > 6) { fx.reset(); fy.reset(); }
-    lost = 0;
-    const lm = h.lm, d = (a, b) => Math.hypot((lm[a].x - lm[b].x) * data.vw, (lm[a].y - lm[b].y) * data.vh);
-    const grip = d(4, 8) / (d(0, 9) || 1), ts = data.t / 1000; // thumb to finger, in hand sizes
-    const mx = (lm[4].x + lm[8].x) / 2, my = (lm[4].y + lm[8].y) / 2;
-    const x = fx.filter(clamp((1 - mx - 0.14) / 0.72, 0, 1) * W, ts), y = fy.filter(clamp((my - 0.12) / 0.7, 0, 1) * H, ts);
-    hand = { x, y, grip };
-    if (mode === 'over') return;
-    if (mode === 'demo') { mode = 'free'; wipe(); }
-    if (!pinched && grip < 0.34) { pinched = true; down(x, y); } else if (pinched && grip > 0.5) { pinched = false; up(); } else if (pinched) move(x, y);
+    if (!cam.quiet || !cam.handsReady) { if (hand) letGo(); return; }
+    const h = data.hands[0], did = pen.push(h || null, data.t / 1000, data.vw / data.vh), m = picture();
+    if (h) hand = { lm: h.lm, seen: data.t }; else if (hand && data.t - hand.seen > 300) hand = null;
+    if (hand && mode === 'demo') { mode = 'free'; wipe(); }
+    if (mode === 'over' || !did) return;
+    if (did === 'down') { if (!helped) helped = true; const [x, y] = place({ x: pen.path[0][0], y: pen.path[0][1] }, m); down(x, y); }
+    else if (did === 'move') move(...place(pen, m));
+    else if (cur) { // the pen knows better than the live ink where the stroke ended
+      if (pen.path.length > 1) { cur.length = 0; pen.path.forEach(([x, y]) => cur.push(place({ x, y }, m))); look(); }
+      up();
+    }
   });
 
   // ---- the demo: it plays by itself until you join in ----
@@ -169,13 +175,28 @@ export function initSums({ reduced }) {
   const vg = vs.getContext('2d', { willReadFrequently: true });
   function mirror() { // the camera picture as a dim grid of dots, mirrored like a mirror
     const v = cam.video; if (cam.state !== 'on' || !v || v.readyState < 2) return;
-    const cols = W < 760 ? 48 : 96, rows = Math.round((cols * H) / W); if (vs.width !== cols || vs.height !== rows) { vs.width = cols; vs.height = rows; }
-    const va = v.videoWidth / v.videoHeight, ca = cols / rows, sw = va > ca ? v.videoHeight * ca : v.videoWidth, sh = va > ca ? v.videoHeight : v.videoWidth / ca;
-    vg.save(); vg.translate(cols, 0); vg.scale(-1, 1); vg.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, cols, rows); vg.restore();
-    const d = vg.getImageData(0, 0, cols, rows).data, c = W / cols;
-    g.fillStyle = 'rgba(238,235,228,.26)'; g.beginPath();
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const o = (y * cols + x) * 4, l = (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]) / 255, r = l * l * c * 0.46; if (r < 0.5) continue; const X = (x + 0.5) * c, Y = (y + 0.5) * c; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, 7); }
+    const words = !head.hidden, m = picture(), cols = W < 760 ? 48 : 88, rows = Math.round((cols * m.h) / m.w); if (vs.width !== cols || vs.height !== rows) { vs.width = cols; vs.height = rows; }
+    vg.save(); vg.translate(cols, 0); vg.scale(-1, 1); vg.drawImage(v, 0, 0, cols, rows); vg.restore();
+    const d = vg.getImageData(0, 0, cols, rows).data, c = m.w / cols;
+    g.fillStyle = 'rgba(238,235,228,.24)'; g.beginPath();
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const o = (y * cols + x) * 4, l = (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]) / 255, X = m.x + (x + 0.5) * c, Y = m.y + (y + 0.5) * c;
+      const e = Math.min(1, Math.min(x, cols - 1 - x) / 9) * (words ? clamp((X / W - 0.4) / 0.14, 0, 1) : 1), r = l * l * c * 0.46 * (W < 760 ? (words ? 0.55 : 1) : e); // the picture fades out at its sides and under the text
+      if (r < 0.5 || Y < -c || Y > H + c) continue; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, 7);
+    }
     g.fill();
+  }
+  // the hand it is tracking, drawn over your own, with the pen at your fingertip
+  const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
+  function drawHand() {
+    if (!hand) return;
+    const m = picture(), P = hand.lm.map((p) => place(p, m)), size = Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]), writing = pen.down;
+    g.lineCap = g.lineJoin = 'round'; g.lineWidth = clamp(size * 0.028, 1.5, 5); g.strokeStyle = 'rgba(255,255,255,.62)';
+    for (const f of BONES) { g.beginPath(); f.forEach((k, i) => (i ? g.lineTo(...P[k]) : g.moveTo(...P[k]))); g.stroke(); }
+    g.fillStyle = '#fff'; for (const p of P) { g.beginPath(); g.arc(p[0], p[1], clamp(size * 0.026, 1.6, 5), 0, 7); g.fill(); }
+    const [x, y] = place(pen, m), r = writing ? 7 : 15;
+    g.strokeStyle = g.fillStyle = writing ? '#ff3b2f' : '#fff'; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(x, y, r, 0, 7); if (writing) g.fill(); else g.stroke();
   }
   function ink(list, color, width, glow, k = 0, cx = 0, cy = 0) {
     g.strokeStyle = color; g.lineCap = g.lineJoin = 'round'; g.lineWidth = width; g.shadowColor = '#ff2a14'; g.shadowBlur = glow;
@@ -198,13 +219,13 @@ export function initSums({ reduced }) {
       g.globalAlpha = 1 - k; ink(burst.strokes, burst.right ? '#ff3b2f' : '#8b8894', w * (0.55 + k * 1.6), 0, k * (burst.right ? 0.55 : -0.25), cx, cy); g.globalAlpha = 1;
       if (burst.t >= 1) burst = null;
     }
-    if (hand) { const open = clamp((hand.grip - 0.34) / 0.7, 0, 1); g.strokeStyle = pinched ? '#ff3b2f' : 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.beginPath(); g.arc(hand.x, hand.y, 9 + open * 34, 0, 7); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(hand.x, hand.y, 4, 0, 7); g.fill(); }
+    drawHand();
   }
   function frame(now) {
     raf = 0; if (!visible) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; clock += dt;
+    const real = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, real); last = now; clock += real; // the timers keep time even when frames are slow
     if (mode === 'demo') { if (reduced) { demoT = 2; } demo(reduced ? 0 : dt); }
-    if (mode === 'play') { left -= dt; $('sum-time').textContent = Math.max(0, Math.ceil(left)); if (left <= 0 && !cur) over(); }
+    if (mode === 'play') { left -= real; $('sum-time').textContent = Math.max(0, Math.ceil(left)); if (left <= 0 && !cur) over(); }
     if (mode !== 'demo') judge();
     draw(dt);
     raf = requestAnimationFrame(frame);
@@ -214,5 +235,5 @@ export function initSums({ reduced }) {
   new ResizeObserver(resize).observe(cv);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (!visible) cam.quiet = false; kick(); }).observe(sec);
   document.addEventListener('visibilitychange', kick);
-  return { state: () => ({ mode, score, misread, task, read: read?.top, pinched, left }), start };
+  return { state: () => ({ mode, score, misread, task, read: read?.top, writing: pen.down, hand: !!hand, strokes: strokes.length, left }), start };
 }
