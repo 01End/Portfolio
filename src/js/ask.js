@@ -6,14 +6,14 @@
 // best passage, and it abstains when nothing in the portfolio matches.
 // ------------------------------------------------------------------
 import gsap from 'gsap';
-import { buildIndex, runEval, buildPrompt, MIN_COS } from './knowledge.js';
+import { buildIndex, runEval, buildPrompt, excerpt, MIN_COS } from './knowledge.js';
 import { countTokens, loadTokenizer } from './tokenizer.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const pct = (v) => `${Math.round(v * 100)}%`;
 const fmtMs = (ms) => (ms < 0.1 ? '<0.1 ms' : ms < 1000 ? ms.toFixed(ms < 10 ? 1 : 0) + ' ms' : (ms / 1000).toFixed(2) + ' s');
-const STEPS = [['tok', 'TOKENIZE'], ['search', 'SEARCH'], ['rank', 'RANK'], ['prompt', 'PROMPT'], ['gen', 'GENERATE'], ['verify', 'VERIFY']];
+const STEPS = [['tok', 'Tokenize'], ['search', 'Search'], ['rank', 'Rank'], ['prompt', 'Prompt'], ['gen', 'Answer'], ['verify', 'Verify']];
 
 export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [] }) {
   const index = buildIndex(passages, { ignore });
@@ -21,7 +21,6 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
   STEPS.forEach(([k, label]) => { const n = el('div', 'node'); n.dataset.k = k; n.append(el('i'), el('b', null, label), el('span', null, '')); pipe.append(n); });
   const node = (k) => pipe.querySelector(`.node[data-k="${k}"]`);
   const setNode = (k, state, text) => { const n = node(k); n.className = 'node ' + (state || ''); if (text != null) n.querySelector('span').textContent = text; };
-  $('ask-mode').textContent = endpoint ? 'glass-box rag · live model' : 'glass-box rag · extractive';
 
   function renderPassages(r) {
     const box = $('passages');
@@ -32,16 +31,16 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
       const card = el('article', 'psg');
       card.id = 'psg-' + d.id;
       const top = el('div', 'psg-top');
-      top.append(el('b', null, `#${rank + 1} · ${d.id}`), el('span', null, `rrf ${r.rrf[i].toFixed(4)}`));
+      top.append(el('b', null, d.title), el('span', null, `RRF ${r.rrf[i].toFixed(4)}`));
       const bars = el('div', 'bars');
       const bar = (label, v, max, cls) => {
         const tr = el('span', 'tr ' + (cls || '')); const fill = el('i'); tr.append(fill);
-        bars.append(el('span', null, label), tr, el('span', 'v', v.toFixed(label === 'bm25' ? 2 : 3)));
+        bars.append(el('span', null, label), tr, el('span', 'v', v.toFixed(label === 'Words' ? 2 : 3)));
         requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (v / max) * 100 + '%'; }));
       };
-      bar('bm25', r.bs[i], maxB);
-      bar('cosine', r.cs[i], maxC, 'c');
-      card.append(top, el('h4', null, d.title), bars);
+      bar('Words', r.bs[i], maxB);
+      bar('Meaning', r.cs[i], maxC, 'c');
+      card.append(top, bars);
       box.append(card);
       if (!reduced) gsap.from(card, { y: 30, opacity: 0, duration: 0.6, delay: rank * 0.08, ease: 'power3.out' });
     });
@@ -74,8 +73,8 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     const box = $('checks');
     box.replaceChildren(
       el('span', 'check ' + (cites.length ? 'ok' : 'bad'), `${cites.length} citation${cites.length === 1 ? '' : 's'}`),
-      el('span', 'check ' + (bad.length ? 'bad' : 'ok'), bad.length ? `${bad.length} cite unretrieved passages` : 'citations verified'),
-      el('span', 'check ' + (uncited.length ? 'bad' : 'ok'), uncited.length ? `${uncited.length} uncited sentence${uncited.length === 1 ? '' : 's'}` : 'every claim cited'),
+      el('span', 'check ' + (bad.length ? 'bad' : 'ok'), bad.length ? `${bad.length} cite unretrieved passages` : 'Citations checked'),
+      el('span', 'check ' + (uncited.length ? 'bad' : 'ok'), uncited.length ? `${uncited.length} uncited sentence${uncited.length === 1 ? '' : 's'}` : 'Every claim cited'),
     );
     return { cites, bad, uncited };
   }
@@ -85,33 +84,33 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     STEPS.forEach(([k]) => setNode(k, '', ''));
     const t0 = performance.now();
     const qTok = countTokens(q);
-    setNode('tok', 'on', `${qTok} tokens · ${fmtMs(performance.now() - t0)}`);
+    setNode('tok', 'on', `${qTok} tokens`);
     const r = index.retrieve(q);
-    setNode('search', 'on', `${passages.length} passages · ${fmtMs(r.ms.search)}`);
-    setNode('rank', 'on', r.evidence.ok ? `rrf → top ${r.top.length}` : 'weak evidence');
+    setNode('search', 'on', `${passages.length} passages, ${fmtMs(r.ms.search)}`);
+    setNode('rank', 'on', r.evidence.ok ? `Top ${r.top.length}` : 'Weak evidence');
     const top = r.top.map((i) => passages[i]);
     const prompt = buildPrompt(name, q, top);
     lastPrompt = prompt;
-    setNode('prompt', 'on', `≈${countTokens(prompt)} tokens`);
+    setNode('prompt', 'on', `${countTokens(prompt)} tokens`);
     $('prompt-pre').textContent = prompt;
-    $('prompt-sum').textContent = `the exact prompt · ≈${countTokens(prompt)} tokens`;
+    $('prompt-sum').textContent = `The exact prompt, about ${countTokens(prompt)} tokens`;
     renderPassages(r);
     return { q, r, ids: top.map((p) => p.id) };
   }
   function extractive(a, note) {
     if (!a.r.evidence.ok) {
       $('answer').replaceChildren(document.createTextNode(`My portfolio doesn't cover that. No passage shares a word with the question and the closest match scores ${a.r.evidence.cs.toFixed(2)}, under the ${MIN_COS.toFixed(2)} evidence bar, so the assistant says so instead of guessing.`));
-      $('checks').replaceChildren(el('span', 'check ok', 'abstained'), el('span', 'check ok', 'no unsupported claims'));
-      setNode('gen', 'skip', 'abstained');
-      setNode('verify', 'on', 'nothing to cite');
+      $('checks').replaceChildren(el('span', 'check ok', 'Declined to guess'));
+      setNode('gen', 'skip', 'Declined');
+      setNode('verify', 'on', 'Nothing to cite');
     } else {
       const best = passages[a.r.top[0]];
-      renderAnswer(`“${best.text}” [${best.id}]`, a.ids);
-      $('checks').replaceChildren(el('span', 'check ok', 'quoted verbatim'), el('span', 'check ok', 'citation verified'));
-      setNode('gen', 'skip', 'extractive');
-      setNode('verify', 'on', 'top passage quoted');
+      renderAnswer(`“${excerpt(index, a.q, best)}” [${best.id}]`, a.ids);
+      $('checks').replaceChildren(el('span', 'check ok', 'Quoted word for word'), el('span', 'check ok', 'Source checked'));
+      setNode('gen', 'on', 'Quoted');
+      setNode('verify', 'on', 'Source checked');
     }
-    $('ans-label').textContent = 'answer · extractive';
+    $('ans-label').textContent = 'Answer';
     $('gen-note').textContent = note;
   }
 
@@ -122,15 +121,15 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     ctl?.abort();
     const a = prepare(q);
     $('checks').replaceChildren();
-    if (!endpoint) { extractive(a, 'Quoting the best-matching passage. The live model is switched off on this deployment.'); return; }
+    if (!endpoint) { extractive(a, 'These are the best-matching sentences, word for word. No language model wrote them, so nothing here is invented.'); return; }
     if (!a.r.evidence.ok) { extractive(a, 'Nothing in the portfolio matches, so no model call was made.'); return; }
     const my = (ctl = new AbortController());
     pipe.classList.add('run');
     $('ask-go').disabled = true;
     $('answer').replaceChildren(el('span', 'wait', 'Thinking…'));
-    $('ans-label').textContent = 'answer · live model';
+    $('ans-label').textContent = 'Answer';
     $('gen-note').textContent = '';
-    setNode('gen', 'wait', 'waiting for first token');
+    setNode('gen', 'wait', 'Waiting');
     const tg = performance.now();
     let ttft = null, text = '';
     try {
@@ -142,20 +141,20 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
         const { done, value } = await reader.read();
         if (done) break;
         text += dec.decode(value, { stream: true });
-        if (ttft == null) { ttft = performance.now() - tg; setNode('gen', 'wait', `first token ${fmtMs(ttft)}`); }
+        if (ttft == null) { ttft = performance.now() - tg; setNode('gen', 'wait', `First token ${fmtMs(ttft)}`); }
         renderAnswer(text, a.ids);
       }
       if (!text.trim()) throw new Error('empty');
       const total = performance.now() - tg;
       renderAnswer(text, a.ids);
-      setNode('gen', 'on', `${fmtMs(total)} · ≈${countTokens(text)} tokens`);
+      setNode('gen', 'on', `${fmtMs(total)}, ${countTokens(text)} tokens`);
       const c = checks(text, a.ids);
-      setNode('verify', c.bad.length ? 'skip' : 'on', `${c.cites.length} cited · ${c.bad.length} bad`);
+      setNode('verify', c.bad.length ? 'skip' : 'on', `${c.cites.length} cited, ${c.bad.length} bad`);
       const via = res.headers.get('x-answered-by');
       $('gen-note').textContent = `Written${via ? ` by ${via}` : ''} from the passages on the right. Hover a citation to see its source.`;
     } catch (e) {
       if (e.name === 'AbortError') return;
-      if (e.status === 429) { setNode('gen', 'skip', 'rate limited'); $('answer').replaceChildren(el('span', 'wait', 'Too many questions right now. Try again in a minute.')); return; }
+      if (e.status === 429) { setNode('gen', 'skip', 'Rate limited'); $('answer').replaceChildren(el('span', 'wait', 'Too many questions right now. Try again in a minute.')); return; }
       extractive(a, 'The live model did not answer, so the best passage is quoted instead.');
     } finally {
       if (ctl === my) { $('ask-go').disabled = false; pipe.classList.remove('run'); }
@@ -166,20 +165,21 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
 
   // resting state: retrieval already ran for the default question
   prepare($('ask-q').value);
-  setNode('gen', '', 'press ↑');
-  setNode('verify', '', '');
-  $('answer').replaceChildren(el('span', 'wait', 'Search already ran for this question; what it found is on the right. Press ↑ to get the answer, with citations you can check.'));
+  if (endpoint) {
+    setNode('gen', '', 'Press the arrow');
+    $('answer').replaceChildren(el('span', 'wait', 'The search already ran for this question. Press the arrow to get the answer, with citations you can check.'));
+  } else ask($('ask-q').value);
 
   // the assistant's own test set, run on every page load
   const ev = runEval(index, evalSet);
   const box = $('evals');
-  Object.entries(ev.res).forEach(([nm, r]) => { const d = el('div', nm === 'Hybrid' ? 'best' : ''); d.append(el('b', null, pct(r.h3)), el('span', null, `${nm.toLowerCase()} · top-3 hit · mrr ${r.mrr.toFixed(2)}`)); box.append(d); });
-  $('eval-sum').textContent = `tested on ${ev.n} questions · ${pct(ev.res.Hybrid.h3)} top-3 · ${ev.fails.length} ${ev.fails.length === 1 ? 'miss' : 'misses'}, all shown`;
-  ev.fails.forEach((f) => { const li = el('li', null, f.q); li.append(el('small', null, `wanted ${f.gold.join(' / ')} · got ${f.got.join(', ')}`)); $('fails').append(li); });
+  Object.entries(ev.res).forEach(([nm, r]) => { const d = el('div', nm === 'Hybrid' ? 'best' : ''); d.append(el('b', null, pct(r.h3)), el('span', null, `${nm}: right passage in the top 3 (MRR ${r.mrr.toFixed(2)})`)); box.append(d); });
+  $('eval-sum').textContent = `Tested on ${ev.n} questions just now: ${pct(ev.res.Hybrid.h3)} found in the top 3`;
+  ev.fails.forEach((f) => { const li = el('li', null, f.q); li.append(el('small', null, `Wanted ${f.gold.join(' or ')}, got ${f.got.join(', ')}`)); $('fails').append(li); });
 
   loadTokenizer().then(() => {
     if (!lastPrompt) return;
-    $('prompt-sum').textContent = `the exact prompt · ≈${countTokens(lastPrompt)} tokens`;
-    node('prompt').querySelector('span').textContent = `≈${countTokens(lastPrompt)} tokens`;
+    $('prompt-sum').textContent = `The exact prompt, about ${countTokens(lastPrompt)} tokens`;
+    node('prompt').querySelector('span').textContent = `${countTokens(lastPrompt)} tokens`;
   });
 }

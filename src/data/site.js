@@ -9,18 +9,13 @@ export const site = {
   lastName: 'KHALED',
   title: 'AI Engineer',
   tagline:
-    'I build AI products that hold up in production: LLM assistants with tool use, Arabic and English search, and machine learning models with honest evaluation.',
-  eyebrow: '// ai engineer — llm applications · production ml',
+    'AI engineer in Doha. I build LLM assistants, Arabic and English search, and models that hold up in production.',
   location: 'Doha, Qatar · UTC+3',
   status: 'open to work', // shown in the nav pill
   lookingFor: 'AI engineer roles: LLM applications and production ML', // the assistant uses this
   // shown in the 30-second recruiter view (from the About text below)
   languages: 'Arabic (native) · English (fluent)',
   workAuth: 'Qatari Iqama holder',
-
-  // HUD instrument layer (bottom-left live clock)
-  hudLocation: 'gmt+3 doha', // short label shown before the time
-  timeZone: 'Asia/Qatar', // IANA timezone the clock ticks in
 
   // ---- theme ----------------------------------------------------
   // Change the accent once here and the whole site follows.

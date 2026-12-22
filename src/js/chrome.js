@@ -1,40 +1,36 @@
 // ------------------------------------------------------------------
-// Page chrome: custom cursor, scroll progress ("epoch"), solid nav
-// after the stage, and the floating "ask me" button.
+// Navigation: the bar takes its colours from whatever section is under it,
+// marks the current one, and becomes a full-screen menu on phones.
 // ------------------------------------------------------------------
-const lerp = (a, b, t) => a + (b - a) * t;
+import { look } from './look.js';
 
-export function initCursor() {
-  if (!matchMedia('(pointer: fine)').matches) return;
-  const c = document.getElementById('cursor');
-  const d = document.getElementById('cursor-dot');
-  let x = innerWidth / 2, y = innerHeight / 2, cx = x, cy = y;
-  window.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; d.style.transform = `translate(${x}px,${y}px)`; }, { passive: true });
-  const loop = () => { cx = lerp(cx, x, 0.18); cy = lerp(cy, y, 0.18); c.style.transform = `translate(${cx}px,${cy}px)`; requestAnimationFrame(loop); };
-  loop();
-  const hot = (e) => e.target.closest?.('[data-hover], a, button');
-  document.addEventListener('pointerover', (e) => { if (hot(e)) c.classList.add('big'); });
-  document.addEventListener('pointerout', (e) => { if (hot(e)) c.classList.remove('big'); });
-}
+const LINKS = { work: ['work', 'more'], about: ['about'], ask: ['ask'], lab: ['lab', 'sums', 'your-name'], contact: ['contact'] };
 
-export function initScrollChrome() {
-  const bar = document.getElementById('progress');
-  const nav = document.getElementById('nav');
-  const fab = document.getElementById('fab');
-  const hud = document.getElementById('hud-r');
-  const stage = document.getElementById('stage');
-  const ask = document.getElementById('ask');
+export function initNav({ lenis, story }) {
+  const nav = document.getElementById('nav'), menu = document.getElementById('menu'), btn = document.getElementById('menu-btn');
+  const secs = [...document.querySelectorAll('[data-tone]')].filter((n) => n !== nav);
+  const links = [...nav.querySelectorAll('.nav-links a')];
+  let tone = '', here = '', solid = null;
   function update() {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const y = window.scrollY;
-    const p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
-    bar.style.transform = `scaleX(${p})`;
-    hud.textContent = `epoch ${String(Math.round(p * 100)).padStart(3, '0')}/100`;
-    nav.classList.toggle('solid', y > stage.offsetHeight - innerHeight * 0.4);
-    const a = ask.getBoundingClientRect();
-    fab.classList.toggle('hide', y < stage.offsetHeight - innerHeight * 0.5 || (a.top < innerHeight && a.bottom > 0) || y > max - 160);
+    const y = 34; let under = null;
+    for (const s of secs) { const r = s.getBoundingClientRect(); if (r.top <= y && r.bottom > y) under = s; }
+    if (!under) return;
+    const t = under.dataset.tone;
+    const next = t === 'scene' ? (story.state.light > 0.5 ? 'light' : 'dark') : t === 'day' ? (look() === 'light' ? 'light' : 'dark') : t;
+    if (next !== tone) nav.dataset.tone = tone = next;
+    const s = t !== 'scene' && under.id !== 'lab' && under.id !== 'sums';
+    if (s !== solid) nav.classList.toggle('solid', (solid = s));
+    const cur = Object.keys(LINKS).find((k) => LINKS[k].includes(under.id)) || '';
+    if (cur !== here) { here = cur; links.forEach((a) => { if (a.hash === `#${cur}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
   }
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
+  window.addEventListener('lookchange', update);
+  setInterval(update, 400); // the stage fades its background after the scroll has settled
   update();
+
+  btn.addEventListener('click', () => { menu.showModal(); lenis?.stop(); });
+  document.getElementById('menu-x').addEventListener('click', () => menu.close());
+  menu.addEventListener('close', () => lenis?.start());
+  menu.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => { menu.close(); lenis?.start(); }));
 }

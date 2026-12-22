@@ -1,42 +1,57 @@
 // ------------------------------------------------------------------
-// The stage: a 300vh section with a sticky viewport. Scroll progress
-// p (0 → 1) fades the hero out, dives through the name into the
-// network, and brings up the interactive controls: draw a digit,
+// The stage: a tall section with a sticky viewport. Scroll progress
+// p (0 → 1) fades the hero out, flies down the sand to the light at the
+// lowest point, which opens onto the network, and brings up the interactive controls: draw a digit,
 // load a held-out test digit, ask it why (input-gradient saliency),
 // slide the input into a real digit of another class and mark where
 // the prediction flips, break the network (switch neurons off), or
-// fool it (PGD adversarial attack).
+// fool it (PGD adversarial attack). It also runs the frame loop of the
+// canvas behind the page, which hands over to story.js after the stage.
 // ------------------------------------------------------------------
-import { loadNet, forward, pgd, argmax, loadProbe, probeImage, cacheLayer1, evaluateProbe, inputGradient } from './model.js';
+import { forward, pgd, argmax, loadProbe, probeImage, cacheLayer1, evaluateProbe, inputGradient } from './model.js';
 import { cam } from './camera.js';
+import { digitNet } from './digitnet.js';
+import { toInput } from './digits.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const pct = (v, d = 1) => (Number.isFinite(v) ? (v * 100).toFixed(d) + '%' : '–');
 const $ = (id) => document.getElementById(id);
 
-export function initStage({ heroName, zoom, reduced }) {
-  const stage = $('stage');
-  const heroUI = $('hero-ui'), netUI = $('net-ui'), cue = $('scroll-cue');
-  let visible = true;
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); }, { rootMargin: '100px' }).observe(stage);
+const DIVE = 0.38; // the share of the stage spent flying down to the light
+
+export function initStage({ dune, reduced, story, projects }) {
+  const stage = $('stage'), view = $('stage-view'), canvas = $('gl');
+  const heroUI = $('hero-ui'), duneC = $('dune'), netUI = $('net-ui'), cue = $('scroll-cue'), hudEl = view.querySelector('.hud');
+  // the canvas shows through the stage, the story and the contact section
+  let visible = true, stageOn = true;
+  const showing = new Set([stage]);
+  const watch = new IntersectionObserver((es) => {
+    es.forEach((e) => (e.isIntersecting ? showing.add(e.target) : showing.delete(e.target)));
+    stageOn = showing.has(stage); visible = showing.size > 0; canvas.style.visibility = visible ? '' : 'hidden';
+    if (visible) kick();
+  }, { rootMargin: '60px' });
+  [stage, ...story.nodes].forEach((n) => watch.observe(n));
 
   const progress = () => {
     const r = stage.getBoundingClientRect();
-    const span = stage.offsetHeight - innerHeight;
+    const span = stage.offsetHeight - view.offsetHeight;
     return span > 0 ? clamp(-r.top / span, 0, 1) : 0;
   };
   function applyUI(p) {
-    const heroOut = smooth(0.02, 0.26, p), netIn = smooth(0.3, 0.55, p);
+    const heroOut = smooth(0.01, 0.13, p), netIn = smooth(DIVE + 0.02, 0.54, p);
     heroUI.style.opacity = String(1 - heroOut);
-    heroUI.style.transform = `translateY(${-heroOut * 90}px)`;
+    heroUI.style.transform = `translateY(${heroOut * 60}px)`;
     heroUI.classList.toggle('off', heroOut > 0.4);
     heroUI.style.visibility = heroOut > 0.98 ? 'hidden' : '';
     cue.style.opacity = String(1 - heroOut);
-    netUI.style.opacity = String(netIn);
-    netUI.classList.toggle('live', netIn > 0.6);
-    heroName.apply(p, heroOut, zoom.v);
-    return { heroOut, netIn };
+    // the controls bow out before the neurons leave and the background turns
+    const leave = smooth(0.84, 0.91, p), on = netIn * (1 - leave);
+    netUI.style.opacity = String(on);
+    netUI.style.visibility = on < 0.01 && p > 0.5 ? 'hidden' : '';
+    netUI.classList.toggle('live', on > 0.6);
+    $('vignette').style.opacity = hudEl.style.opacity = String(on);
+    return { heroOut, netIn: on };
   }
 
   // ---------------- model state ----------------
@@ -53,7 +68,7 @@ export function initStage({ heroName, zoom, reduced }) {
   clearPad();
   const small = document.createElement('canvas');
   small.width = 28; small.height = 28;
-  const sctx = small.getContext('2d', { willReadFrequently: true });
+  const sctx = small.getContext('2d');
   let drawing = false, lastPt = null, padDirty = false, padRaf = 0;
   const toPad = (e) => { const r = pad.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * PADN, y: ((e.clientY - r.top) / r.height) * PADN }; };
   function stroke(a, b) {
@@ -67,25 +82,7 @@ export function initStage({ heroName, zoom, reduced }) {
   pad.addEventListener('pointermove', (e) => { if (!drawing) return; const p = toPad(e); stroke(lastPt, p); lastPt = p; });
   pad.addEventListener('pointerup', () => { drawing = false; });
   pad.addEventListener('pointercancel', () => { drawing = false; });
-  function readPad() {
-    const img = pctx.getImageData(0, 0, PADN, PADN).data;
-    let minX = PADN, minY = PADN, maxX = 0, maxY = 0, found = false;
-    for (let y = 0; y < PADN; y++) for (let x = 0; x < PADN; x++) if (img[(y * PADN + x) * 4] > 20) { found = true; if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
-    if (!found) return;
-    // crop → longest side to 20px → centre in 28×28 → shift centre of mass to the middle
-    const bw = maxX - minX + 1, bh = maxY - minY + 1, sc = 20 / Math.max(bw, bh);
-    const dw = Math.max(1, Math.round(bw * sc)), dh = Math.max(1, Math.round(bh * sc));
-    sctx.fillStyle = '#000'; sctx.fillRect(0, 0, 28, 28);
-    sctx.drawImage(pad, minX, minY, bw, bh, (28 - dw) / 2, (28 - dh) / 2, dw, dh);
-    let d = sctx.getImageData(0, 0, 28, 28).data;
-    let s = 0, sx = 0, sy = 0;
-    for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) { const v = d[(y * 28 + x) * 4]; s += v; sx += x * v; sy += y * v; }
-    const dx = Math.round(13.5 - sx / s), dy = Math.round(13.5 - sy / s);
-    if (dx || dy) { const sh = sctx.getImageData(0, 0, 28, 28); sctx.fillStyle = '#000'; sctx.fillRect(0, 0, 28, 28); sctx.putImageData(sh, dx, dy); d = sctx.getImageData(0, 0, 28, 28).data; }
-    const x = new Float32Array(784);
-    for (let i = 0; i < 784; i++) x[i] = d[i * 4] / 255;
-    setInput(x, { source: 'drawn' });
-  }
+  function readPad() { const x = toInput(pad); if (x) setInput(x, { source: 'drawn' }); }
   function showOnPad(x) {
     const g = sctx.createImageData(28, 28);
     for (let i = 0; i < 784; i++) { const v = x[i] * 255; g.data[i * 4] = v; g.data[i * 4 + 1] = v; g.data[i * 4 + 2] = v; g.data[i * 4 + 3] = 255; }
@@ -102,7 +99,7 @@ export function initStage({ heroName, zoom, reduced }) {
   const cols = [];
   for (let d = 0; d < 10; d++) {
     const c = document.createElement('button');
-    c.type = 'button'; c.dataset.hover = ''; c.setAttribute('aria-label', `Slide the input into a real ${d}`);
+    c.type = 'button'; c.setAttribute('aria-label', `Slide the input into a real ${d}`);
     const i = document.createElement('i'); const s = document.createElement('span'); s.textContent = d;
     c.append(i, s); hist.append(c); cols.push({ c, i });
     c.addEventListener('click', () => crossTo(d));
@@ -140,7 +137,7 @@ export function initStage({ heroName, zoom, reduced }) {
       d[o + 3] = Math.round(Math.min(1, Math.abs(v) ** 1.3 * 1.4) * 215);
     }
     whyCtx.putImageData(whyImg, 0, 0);
-    $('why-d').textContent = `more sure it's a ${top}`;
+    $('why-d').textContent = `more sure it’s a ${top}`;
   }
   $('why-btn').addEventListener('click', () => {
     whyOn = !whyOn;
@@ -208,22 +205,25 @@ export function initStage({ heroName, zoom, reduced }) {
     if (!sel) { tip.classList.remove('on'); return; }
     tipCtx.putImageData(pattern(sel), 0, 0);
     if (sel.layer === 1) {
-      tipB.textContent = `layer 1 · neuron ${sel.i}`;
-      tipS.textContent = mask[sel.i] ? `Fires ${current.a1[sel.i].toFixed(1)} on this digit. Red pixels excite it, cyan ones hold it back.` : 'Switched off by "Break it".';
+      tipB.textContent = `Layer 1, neuron ${sel.i}`;
+      tipS.textContent = mask[sel.i] ? `Fires ${current.a1[sel.i].toFixed(1)} on this digit. Red pixels excite it, blue ones hold it back.` : 'Switched off by “Break it”.';
     } else if (sel.layer === 2) {
-      tipB.textContent = `layer 2 · neuron ${sel.i}`;
+      tipB.textContent = `Layer 2, neuron ${sel.i}`;
       tipS.textContent = `Fires ${current.a2[sel.i].toFixed(1)}. It combines layer-1 neurons; this is roughly the pattern it responds to.`;
     } else {
-      tipB.textContent = `output · ${sel.i} · ${pct(current.p[sel.i])}`;
+      tipB.textContent = `Output ${sel.i}: ${pct(current.p[sel.i])}`;
       tipS.textContent = `The network's idea of a ${sel.i}, traced back to the pixels.`;
     }
     const x = Math.min(e.clientX + 18, innerWidth - 300), y = Math.min(e.clientY + 18, innerHeight - 120);
     tip.style.left = `${x}px`; tip.style.top = `${y}px`;
     tip.classList.add('on');
   }
-  $('gl').addEventListener('pointermove', probeAt);
-  $('gl').addEventListener('pointerdown', probeAt);
-  $('gl').addEventListener('pointerleave', () => { tip.classList.remove('on'); scene?.highlight(null); });
+  // the canvas sits behind the page, so the stage listens for it
+  const free = (e) => (e.target.closest('.card, a, button') ? null : e);
+  const hover = (e) => { if (free(e)) probeAt(e); else { tip.classList.remove('on'); scene?.highlight(null); } };
+  view.addEventListener('pointermove', hover);
+  view.addEventListener('pointerdown', hover);
+  view.addEventListener('pointerleave', () => { tip.classList.remove('on'); scene?.highlight(null); });
 
   function drawNeurons(f) {
     if (!neuronImgs) return;
@@ -250,10 +250,11 @@ export function initStage({ heroName, zoom, reduced }) {
     $('pred').textContent = String(top);
     $('pred-conf').textContent = pct(f.p[top]);
     cols.forEach(({ c, i }, d) => { i.style.height = Math.max(2, f.p[d] * 100) + '%'; c.classList.toggle('top', d === top); });
-    $('hud-l').textContent = source === 'test' ? `live inference · test digit #${String(srcIdx).padStart(4, '0')}` : source === 'adv' ? 'live inference · adversarial input' : source === 'cross' ? 'live inference · crossing the decision boundary' : 'live inference · your drawing';
-    $('hud-m').textContent = `pred ${top} · ${pct(f.p[top])} · ${ms.toFixed(2)} ms`;
+    $('hud-l').textContent = source === 'test' ? `Reading test digit ${srcIdx}` : source === 'adv' ? 'Reading a sabotaged digit' : source === 'cross' ? 'Sliding between digits' : 'Reading your drawing';
+    $('hud-m').textContent = `${top}, ${pct(f.p[top])} sure, in ${ms.toFixed(2)} ms`;
     if (opts.showPad !== false && source !== 'drawn') showOnPad(X);
-    scene?.update(f, X, mask);
+    if (dune) dune.M.pulse = 1; // the light brightens every time the network reads something
+    scene?.update(f, X, mask, { instant: source === 'cross' || source === 'drawn' || reduced });
     drawWhy(top);
     drawNeurons(f);
   }
@@ -315,7 +316,7 @@ export function initStage({ heroName, zoom, reduced }) {
       crossCtx.fillStyle = '#ff3b2f';
       crossCtx.fillRect(flip * W - dpr, 0, 2 * dpr, H);
     }
-    $('cross-t').textContent = from === k ? `already a ${k}: sliding into a real one` : flip >= 0 ? `${from} → ${k} at ${Math.round(flip * 100)}% of the way` : `p(${k}) climbing…`;
+    $('cross-t').textContent = from === k ? `Already a ${k}. Sliding into a real one.` : flip >= 0 ? `Flips to ${k} at ${Math.round(flip * 100)}% of the way` : `Turning into a ${k}`;
   }
   function maskChanged() {
     const off = 128 - mask.reduce((a, b) => a + b, 0);
@@ -323,7 +324,7 @@ export function initStage({ heroName, zoom, reduced }) {
     const acc = $('acc');
     acc.textContent = off ? `${pct(baseAcc)} → ${pct(r.acc)}` : pct(r.acc);
     acc.classList.toggle('down', off > 0);
-    $('mode-l').textContent = 'neurons off';
+    $('mode-l').textContent = 'Neurons off';
     $('mode-v').textContent = `${off} / 128`;
     if (current) setInput(X, { source, idx: srcIdx, keepFooled: fooled, showPad: false });
   }
@@ -360,13 +361,13 @@ export function initStage({ heroName, zoom, reduced }) {
     const base = X0 || X;
     const r = pgd(net, base, mask, eps);
     const after = argmax(forward(net, r.x, mask).p);
-    if (after === r.y) { glitch(`held at ε ${eps.toFixed(2)}`, true); return; }
+    if (after === r.y) { glitch('Not fooled', true); return; }
     let changed = 0;
     for (let i = 0; i < 784; i++) if (Math.abs(r.x[i] - base[i]) > 1e-3) changed++;
     X0 = base; fooled = true;
     setInput(r.x, { source: 'adv', keepFooled: true, idx: srcIdx });
-    $('mode-l').textContent = `ε ${eps.toFixed(2)} · ${r.flippedAt} steps`;
-    $('mode-v').textContent = `${changed} px nudged`;
+    $('mode-l').textContent = `Fooled in ${r.flippedAt} steps`;
+    $('mode-v').textContent = `${changed} pixels nudged`;
     glitch(`${r.y} → ${after}`);
   });
 
@@ -381,9 +382,17 @@ export function initStage({ heroName, zoom, reduced }) {
     last = now;
     const p = progress();
     const { netIn } = applyUI(p);
-    scene?.render({ t, dt, pose: smooth(0.04, 0.55, p), netIn, name: heroName.N, mx, my, head: cam.head });
+    const dive = clamp(p / DIVE, 0, 1), closed = dune && dune.ready && dive < dune.OPENS;
+    view.classList.toggle('on-sand', !!dune && dune.ready && dive < 0.12);
+    $('labels').style.visibility = scene && !closed ? '' : 'hidden';
+    if (dune) { duneC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) dune.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
+    const told = story.read(p); // the numbers and colours of the work follow the scroll even without WebGL
+    // until the light opens, nothing behind it can be seen, so nothing is drawn
+    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.2, 0.56, p), netIn, mx, my, head: cam.head, story: told });
     requestAnimationFrame(frame);
   }
+  // a click on the sand drops a light there
+  view.addEventListener('click', (e) => { if (view.classList.contains('on-sand') && !e.target.closest('a, button')) { const r = view.getBoundingClientRect(); dune.drop(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); if (reduced) kick(); } });
   function kick() { if (!running) requestAnimationFrame(frame); }
   kick();
 
@@ -391,12 +400,8 @@ export function initStage({ heroName, zoom, reduced }) {
   const base = import.meta.env.BASE_URL;
   (async () => {
     try {
-      const [manifest, wbuf, pbuf] = await Promise.all([
-        fetch(`${base}model/digits.json`).then((r) => r.json()),
-        fetch(`${base}model/digits.dat`).then((r) => r.arrayBuffer()),
-        fetch(`${base}model/probe.dat`).then((r) => r.arrayBuffer()),
-      ]);
-      net = loadNet(manifest, wbuf);
+      const [d, pbuf] = await Promise.all([digitNet, fetch(`${base}model/probe.dat`).then((r) => r.arrayBuffer())]);
+      net = d.net;
       $('param-count').textContent = net.params.toLocaleString('en-US');
       buildNeuronImgs();
       probe = loadProbe(pbuf);
@@ -407,15 +412,16 @@ export function initStage({ heroName, zoom, reduced }) {
       for (let k = 0; k < probe.n; k++) if (r.correct[k]) good.push(k);
       try {
         const { createScene } = await import('./scene.js');
-        scene = createScene({ canvas: $('gl'), net, labelsBox: $('labels') });
+        scene = createScene({ canvas, net, labelsBox: $('labels'), projects });
       } catch {
-        stage.classList.add('no-gl');
+        document.documentElement.classList.add('no-gl');
       }
       maskChanged();
       loadTest(good[3]);
-      if (!reduced) setInterval(() => { if (autoplay && visible && !document.hidden) randomTest(); }, 2600);
+      if (!reduced) setInterval(() => { if (autoplay && stageOn && !document.hidden) randomTest(); }, 2600);
     } catch {
-      $('hud-l').textContent = 'model files unavailable';
+      $('hud-l').textContent = 'The model files could not be loaded';
     }
   })();
+  return { progress };
 }

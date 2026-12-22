@@ -27,6 +27,7 @@ export const cam = {
   head: null, // smoothed { x, y, zCm } for the 3D scene; null without a face
   frame: null, // the last frame's detections (for the section that shows them)
   smoothing: true,
+  quiet: false, // true while the lab uses the hands itself
   get video() { return video; },
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   start, stop,
@@ -65,7 +66,7 @@ async function loadModels() {
 
 async function start() {
   if (cam.state === 'on' || cam.state === 'loading') return;
-  setState('loading', 'loading the face model…');
+  setState('loading', 'Loading the face model');
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera API');
     const camPromise = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
@@ -85,7 +86,7 @@ async function start() {
     schedule();
   } catch (e) {
     stop(true);
-    setState('error', /Permission|NotAllowed|denied/i.test(String(e)) ? 'camera blocked: allow it in the address bar and try again' : 'could not start the camera or the models on this device');
+    setState('error', /Permission|NotAllowed|denied/i.test(String(e)) ? 'The camera is blocked. Allow it in the address bar and try again.' : 'The camera or its models could not start on this device.');
   }
 }
 

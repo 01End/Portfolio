@@ -17,14 +17,14 @@ export function initCamUI({ email, scrollToId }) {
   // ---- the pill ----
   const pill = document.createElement('div');
   pill.className = 'cam-pill'; pill.hidden = true;
-  pill.innerHTML = '<i></i><span></span><button type="button" data-hover>stop</button>';
+  pill.innerHTML = '<i></i><span></span><button type="button">Stop</button>';
   document.body.append(pill);
   pill.querySelector('button').addEventListener('click', () => cam.stop());
 
   // ---- the raised-hand ring ----
   const ring = document.createElement('div');
   ring.className = 'cam-raise'; ring.hidden = true;
-  ring.innerHTML = '<i></i><span>🙋 Yes? Keep it up…</span>';
+  ring.innerHTML = '<i></i><span>Yes? Keep it up</span>';
   document.body.append(ring);
 
   // ---- toasts + emoji bursts ----
@@ -53,13 +53,14 @@ export function initCamUI({ email, scrollToId }) {
     if (type === 'state') {
       pill.hidden = cam.state === 'off';
       pill.classList.toggle('err', cam.state === 'error');
-      pill.querySelector('span').textContent = cam.state === 'on' ? 'camera on · stays in this browser' : cam.state === 'loading' ? cam.message || 'starting…' : cam.message;
-      pill.querySelector('button').textContent = cam.state === 'error' ? 'close' : 'stop';
+      pill.querySelector('span').textContent = cam.state === 'on' ? 'Camera on. Nothing leaves this browser.' : cam.state === 'loading' ? cam.message || 'Starting' : cam.message;
+      pill.querySelector('button').textContent = cam.state === 'error' ? 'Close' : 'Stop';
       if (cam.state !== 'on') ring.hidden = true;
-      if (cam.state === 'on') say('Camera on. <b>Move your head</b> at the top of the page, <b>raise your hand</b> to ask me something, or give it a <b>👍</b>.', 5200);
+      if (cam.state === 'on' && !cam.quiet && scrollY < innerHeight) say('<b>Move your head</b> to look around. <b>Raise your hand</b> to ask me something.', 5200);
       if (cam.state === 'error') pill.querySelector('button').onclick = () => { pill.hidden = true; };
       else pill.querySelector('button').onclick = null;
     }
+    if (cam.quiet && type !== 'state') { ring.hidden = true; return; } // the lab is using the hands
     if (type === 'raise') {
       ring.hidden = data <= 0;
       ring.style.setProperty('--p', data);

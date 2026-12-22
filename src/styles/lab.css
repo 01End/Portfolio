@@ -1,0 +1,448 @@
+/* ============================================================
+   LAB: three full screens
+   ============================================================ */
+
+/* ---- 1. horses that learn to run ----------------------------------- */
+.lab-run {
+  --run-sun: var(--red);
+  --run-near: #eeebe4;
+  --run-leg: #8f8c94;
+  --run-mid: #75727c;
+  --run-far: #45434c;
+  --run-soil: #1c1b22;
+  --run-soil2: #131218;
+  --run-soil3: #0d0c11;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: max(100svh, 780px);
+  overflow: hidden;
+}
+[data-look='light'] .lab-run {
+  --run-near: #0d0e12;
+  --run-leg: #3a3d46;
+  --run-mid: #6d727d;
+  --run-far: #a4a9b3;
+  --run-soil: #0d0e12;
+  --run-soil2: #b9bec6;
+  --run-soil3: #d3d7dc;
+}
+.run-stage {
+  position: absolute;
+  inset: 0;
+}
+#run-c {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.run-head {
+  position: relative;
+  width: 100%;
+  padding-top: clamp(90px, 11vh, 130px);
+  pointer-events: none;
+}
+.run-head p {
+  margin-top: 18px;
+  max-width: 41ch;
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.45;
+}
+.lab-run .wide,
+.lab-sums .wide {
+  font-size: clamp(36px, 5.6vw, 100px);
+}
+/* once the brain is wiped, how it is doing takes the place of the introduction */
+.run-head .run-say {
+  max-width: 24ch;
+  font-size: clamp(22px, 2.1vw, 34px);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.run-head .run-say:empty,
+.run-head p:has(+ .run-say:not(:empty)) {
+  display: none;
+}
+.run-bar {
+  position: relative;
+  pointer-events: none;
+  --ink: #eeebe4;
+  --ink-2: #b1aeb8;
+  --bg: #0d0e12;
+  --line-2: rgba(238, 235, 228, 0.34);
+  color: var(--ink);
+}
+.run-bar-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 40px;
+  align-items: center;
+  padding-block: 20px 16px;
+}
+.run-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.run-btns .btn,
+.run-bar summary {
+  pointer-events: auto;
+}
+.run-stats {
+  display: flex;
+  gap: 34px;
+}
+.run-stats div {
+  display: grid;
+}
+.run-stats dt {
+  order: 2;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.run-stats dd {
+  min-width: 2.6em;
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: 30px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.run-bar details {
+  grid-column: 1 / -1;
+}
+.run-bar details p {
+  color: var(--ink-2);
+}
+@media (max-width: 860px) {
+  .run-bar-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .run-stats {
+    order: -1;
+    gap: 26px;
+  }
+  .run-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .run-btns .btn {
+    padding: 0 8px;
+    font-size: 14.5px;
+    white-space: normal;
+  }
+  .run-say {
+    bottom: 330px;
+  }
+}
+
+/* ---- 2. write the answer in the air -------------------------------- */
+.lab-sums {
+  position: relative;
+  min-height: max(100svh, 720px);
+  background: #050507;
+  overflow: hidden;
+}
+#sum-c {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.sums-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 720px);
+  padding-block: clamp(90px, 11vh, 130px) 26px;
+  pointer-events: none;
+}
+.sums-head p {
+  margin-top: 18px;
+  max-width: 44ch;
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.sums-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.sums-btns .btn {
+  pointer-events: auto;
+}
+.sums-saw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 560px;
+  margin-top: 22px;
+}
+.sums-saw canvas {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+.sums-play {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.sum-q {
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: clamp(64px, 13vw, 230px);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.sum-meta {
+  display: grid;
+  justify-items: end;
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: clamp(34px, 4.6vw, 80px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sum-meta span {
+  font-family: var(--f-body);
+  font-weight: 500;
+  font-size: clamp(16px, 1.3vw, 20px);
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+.sum-meta b {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: right;
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: clamp(34px, 4.6vw, 80px);
+  line-height: 1;
+  color: var(--ink);
+}
+.sum-meta .left b {
+  color: var(--hot);
+}
+.sum-odds {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  height: 92px;
+  margin-top: auto;
+}
+.sum-odds span {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.sum-odds i {
+  background: var(--line-2);
+  transform: scaleY(0.02);
+  transform-origin: bottom;
+  transition: transform 0.16s var(--ease-out);
+}
+.sum-odds b {
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--ink-3);
+}
+.sum-odds .top i {
+  background: var(--red);
+}
+.sum-odds .top b {
+  color: var(--ink);
+}
+.sum-note {
+  min-height: 1.6em;
+  margin-top: 8px;
+  font-size: 17px;
+}
+
+/* ---- 3. your name in Arabic ---------------------------------------- */
+.lab-name {
+  position: relative;
+  --bg: #e10600;
+  --ink: #fff;
+  --ink-2: #fff;
+  --line-2: rgba(255, 255, 255, 0.7);
+  --hot: #fff;
+  background: #e10600;
+  color: #fff;
+}
+.lab-name > .wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 760px);
+  padding-block: clamp(84px, 10vh, 120px) 24px;
+}
+.yn-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 40px;
+}
+.yn-top h2 {
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: clamp(30px, 3.5vw, 58px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.yn-form input {
+  width: min(420px, 86vw);
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 3px solid #fff;
+  border-radius: 0;
+  background: none;
+  outline: none;
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 600;
+}
+.yn-form input::placeholder {
+  color: #fff;
+  opacity: 0.85;
+}
+.yn-form input:focus {
+  border-bottom-color: #12040a;
+}
+.yn-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 420px;
+  margin-top: 30px;
+}
+.yn-latin {
+  display: flex;
+  gap: 0.6em;
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  line-height: 1.1;
+  color: #12040a;
+  text-transform: uppercase;
+}
+.yn-w {
+  display: inline-flex;
+  gap: 0.14em;
+}
+.yn-c {
+  transition: color 0.15s;
+}
+.yn-c.on {
+  color: #fff;
+}
+.yn-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.yn-ar {
+  position: relative;
+  white-space: nowrap;
+  line-height: 1.5;
+  text-wrap: nowrap;
+}
+.yn-rest {
+  color: transparent;
+}
+.yn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px 40px;
+  margin-top: 10px;
+}
+.yn-foot p {
+  min-height: 1.6em;
+  max-width: 60ch;
+}
+.yn-foot bdi,
+.yn-alts {
+  font-family: var(--f-arabic);
+}
+.yn-alts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 44px;
+}
+.yn-alts > span {
+  font-family: var(--f-body);
+}
+.yn-alt {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 22px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-thickness: 1.5px;
+  cursor: pointer;
+}
+.yn-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+}
+.yn-hands {
+  display: flex;
+  border: 1.5px solid var(--line-2);
+}
+.yn-hand {
+  min-height: 47px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yn-hand[aria-pressed='true'] {
+  background: #fff;
+  color: #12040a;
+}
+.lab-name .btn:hover {
+  color: #12040a;
+}
+.lab-name details {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .yn-stage {
+    min-height: 340px;
+  }
+  .yn-hand {
+    padding: 0 11px;
+    font-size: 15px;
+  }
+  .sum-odds {
+    height: 74px;
+    gap: 4px;
+  }
+}

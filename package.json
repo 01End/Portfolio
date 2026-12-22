@@ -7,13 +7,16 @@
     "dev": "node scripts/build-knowledge.mjs && node scripts/copy-mediapipe.mjs && vite",
     "build": "node scripts/build-knowledge.mjs && node scripts/copy-mediapipe.mjs && vite build",
     "preview": "vite preview",
-    "verify": "node scripts/verify_digits.mjs && node scripts/verify_vision.mjs && node scripts/verify_projects.mjs"
+    "verify": "node scripts/verify_digits.mjs && node scripts/verify_vision.mjs && node scripts/verify_projects.mjs && node scripts/verify_names.mjs && node scripts/verify_horse.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/instrument-sans": "^5.2.5",
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
-    "@fontsource/archivo-black": "^5.3.0",
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "@fontsource-variable/reem-kufi": "^5.3.1",
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/aref-ruqaa": "^5.3.1",
     "@mediapipe/tasks-vision": "1.2.3",
     "gpt-tokenizer": "^2.9.0",
     "gsap": "^3.12.7",

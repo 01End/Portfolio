@@ -56,6 +56,8 @@ export function buildKnowledge(site, projects) {
   ].filter(Boolean).join(' '), { project: p.id }));
 
   add('m-digits', 'model', 'The digit model on this page', `The handwritten digit model on this page is a multilayer perceptron, 784 to 128 to 64 to 10, with ${MODEL_FACTS.params.toLocaleString('en-US')} parameters and ReLU activations, trained with Keras on MNIST with plus or minus 2 pixel shift augmentation. It reaches ${MODEL_FACTS.testAccuracy} accuracy on the 10,000 MNIST test images and runs on an inference engine ${first} wrote from scratch in JavaScript, verified to match the Python logits.`);
+  add('m-horse', 'model', 'The running horses in the lab', `In the lab, horses learn to run in the browser. Each horse is a physics simulation with eight motors, steered by a 597-weight neural network that is improved by an evolution strategy: random variations are tried and the ones that travel further are kept. Nobody programmed a gait.`);
+  add('m-names', 'model', 'The Arabic name speller in the lab', `The lab spells any name in Arabic with a character-level transformer of 380,064 parameters, trained in JAX and run by an engine written in JavaScript. On 249 names it had never seen it spells 45% exactly as listed and 76% within one letter.`);
   add('m-assistant', 'model', 'How this assistant works', `This site's search and assistant use hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question.`);
   return P;
 }
@@ -65,7 +67,7 @@ const STOP = new Set('a an the and or of to in on for with by is are was were be
 function stem(w) {
   if (w.length <= 3) return w;
   if (w.endsWith('sses')) return w.slice(0, -2);
-  if (w.endsWith('ies') && w.length > 4) return w.slice(0, -3) + 'y';
+  if (/(ies|ied)$/.test(w) && w.length > 4) return w.slice(0, -3) + 'y';
   if (/(s|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
   if (w.endsWith('ing') && w.length > 5) return w.slice(0, -3);
   if (w.endsWith('ed') && w.length > 4) return w.slice(0, -2);
@@ -158,6 +160,20 @@ export function runEval(index, evalSet) {
     res[name] = { h1: h1 / evalSet.length, h3: h3 / evalSet.length, mrr: mrr / evalSet.length };
   }
   return { res, fails, n: evalSet.length };
+}
+
+// The part of a passage that answers the question: the sentence sharing the
+// most question words (rare words count more), with the one after it.
+export function excerpt(index, question, { title, text }) {
+  const parts = text.split(/(?<=[.!?])\s+(?=[A-Z0-9“"])/);
+  if (parts.length < 3) return text;
+  const seen = (w) => index.passages.reduce((n, p) => n + (terms(p.text).includes(w) ? 1 : 0), 0);
+  const known = new Set(terms(title)); // words from the title say nothing about which sentence to pick
+  const want = [...new Set(terms(question))].filter((w) => !/^(buil[dt]|use|work|make|made)$/.test(w)).map((w) => [w, ((known.has(w) ? 0.1 : 1) * (/\d/.test(w) ? 4 : 1)) / (1 + seen(w))]);
+  const score = parts.map((s) => { const t = new Set(terms(s)); return want.reduce((n, [w, v]) => n + (t.has(w) ? v : 0), 0) * (s.startsWith(title) ? 0.4 : 1); });
+  let best = 0; score.forEach((s, i) => { if (s > score[best]) best = i; });
+  const from = Math.min(best, parts.length - 2);
+  return parts.slice(from, from + 2).join(' ').replace(/^Metrics: /, '');
 }
 
 // The exact prompt the answer step sees. The worker rebuilds the same text

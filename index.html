@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Ahmed Khaled — AI Engineer</title>
-    <meta name="description" content="Ahmed Khaled, AI engineer in Doha, Qatar: LLM assistants with tool use, Arabic and English hybrid search, and production ML with honest evaluation. Plus a live neural network you can draw on, break and fool." />
+    <meta name="description" content="Ahmed Khaled, AI engineer in Doha, Qatar: LLM assistants with tool use, Arabic and English hybrid search, and production ML with honest evaluation. Plus horses that learn to run, live in your browser." />
     <meta property="og:title" content="Ahmed Khaled — AI Engineer" />
-    <meta property="og:description" content="AI engineer in Doha: LLM assistants, Arabic and English search, production ML with metrics. Plus a real neural network, live in your browser." />
+    <meta property="og:description" content="AI engineer in Doha: LLM assistants, Arabic and English search, production ML with metrics. Plus models that run and learn live in your browser." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://01end.github.io/Portfolio/" />
     <meta property="og:site_name" content="Ahmed Khaled — AI Engineer" />
@@ -34,276 +34,258 @@
       "knowsAbout": ["Large Language Models", "LLM Tool Use", "Retrieval-Augmented Generation", "Hybrid Search", "LLM Evaluation", "Machine Learning", "Computer Vision", "MLOps"]
     }
     </script>
+    <script>
+      try { if (localStorage.getItem('look') === 'dark') document.documentElement.dataset.look = 'dark'; } catch (e) {}
+    </script>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <symbol id="ak-logo" viewBox="0 0 210.56 100"><path fill="currentColor" fill-rule="evenodd" d="M0.00 100.00 L64.00 0.00 L70.00 0.00 L91.76 34.00 L91.76 0.00 L116.76 0.00 L116.76 25.50 L142.26 0.00 L175.26 0.00 L157.72 19.94 L210.56 100.00 L177.56 100.00 L138.87 41.37 L116.76 66.50 L116.76 73.06 L134.00 100.00 L103.00 100.00 L91.48 82.00 L42.52 82.00 L31.00 100.00 Z M56.60 60.00 L77.40 60.00 L67.00 43.75 Z" /><circle cx="138.88" cy="41.4" r="8" style="fill: var(--red)" /></symbol>
     </svg>
-    <div class="intro" id="intro" aria-hidden="true" hidden>
-      <div class="prompt"><div class="prompt-in"><div class="line" id="intro-l1"></div><div class="line ids" id="intro-l2"></div></div></div>
-      <button class="intro-skip" id="intro-skip" type="button">skip intro</button>
-    </div>
-    <div class="grain" aria-hidden="true"></div>
-    <div class="cursor" id="cursor" aria-hidden="true"></div>
-    <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
-    <div class="progress" aria-hidden="true"><i id="progress"></i></div>
-
-    <header class="nav" id="nav">
+    <a class="skip-link" href="#work">Skip to my work</a>
+    <header class="nav" id="nav" data-tone="dark">
       <div class="nav-in">
-        <a class="logo" href="#top" data-hover aria-label="Ahmed Khaled — back to top"><svg aria-hidden="true"><use href="#ak-logo" /></svg></a>
-        <nav class="nav-links" aria-label="Primary">
-          <a href="#network" data-hover>network</a>
-          <a href="#work" data-hover>work</a>
-          <a href="#about" data-hover>about</a>
-          <a href="#ask" data-hover>ask</a>
-          <a href="#lab" data-hover>lab</a>
-          <a href="#contact" data-hover>contact</a>
+        <a class="logo" href="#top" aria-label="Ahmed Khaled, back to top"><svg aria-hidden="true"><use href="#ak-logo" /></svg></a>
+        <nav class="nav-links" id="nav-links" aria-label="Primary">
+          <a href="#work">Work</a>
+          <a href="#about">About</a>
+          <a href="#ask">Ask</a>
+          <a href="#lab">Lab</a>
+          <a href="#contact">Contact</a>
         </nav>
-        <button class="pill pill-btn" id="rv-open" type="button" data-hover aria-haspopup="dialog" title="The 30-second version: role, numbers, projects, contact"><i></i><span id="status"></span><em>30-sec view</em></button>
+        <button class="look-btn" type="button" data-look-switch><i aria-hidden="true"></i></button>
+        <button class="pill-btn" id="rv-open" type="button" aria-haspopup="dialog" title="The 30-second version: role, numbers, projects, contact"><i aria-hidden="true"></i><span id="status"></span><em>30-second view</em></button>
+        <button class="menu-btn" id="menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu">Menu</button>
       </div>
     </header>
+    <dialog class="menu" id="menu" aria-label="Menu">
+      <button class="menu-x" id="menu-x" type="button" aria-label="Close menu">Close</button>
+      <nav aria-label="Menu">
+        <a href="#work">Work</a><a href="#about">About</a><a href="#ask">Ask</a><a href="#lab">Lab</a><a href="#contact">Contact</a>
+      </nav>
+      <div class="menu-foot"><button class="look-btn" type="button" data-look-switch><i aria-hidden="true"></i></button><span>Light work or all dark</span></div>
+    </dialog>
+
+    <canvas id="gl" aria-hidden="true"></canvas>
 
     <main id="top">
-      <!-- STAGE: the hero name is a window onto the live network; scrolling dives into it -->
-      <section id="stage" aria-label="Introduction and live neural network">
-        <div class="stage-sticky">
-          <canvas id="gl" aria-hidden="true"></canvas>
-          <svg class="veil" id="veil" aria-hidden="true">
-            <defs>
-              <radialGradient id="lamp-g"><stop offset="0" stop-color="#000" stop-opacity=".97" /><stop offset=".55" stop-color="#000" stop-opacity=".6" /><stop offset="1" stop-color="#000" stop-opacity="0" /></radialGradient>
-              <mask id="veil-m" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-                <rect x="0" y="0" width="100%" height="100%" fill="#fff" />
-                <g id="dive-a"><text id="kh-m" class="nm" fill="#000"></text></g>
-                <circle id="lamp" cx="-999" cy="-999" r="0" fill="url(#lamp-g)" />
-              </mask>
-            </defs>
-            <rect id="veil-r" x="0" y="0" width="100%" height="100%" fill="#050507" fill-opacity=".94" mask="url(#veil-m)" />
-            <g id="name-g">
-              <g id="dive-b"><text id="kh-o" class="nm" fill="none" stroke="#EEEBE4" stroke-width="1.3" vector-effect="non-scaling-stroke"></text></g>
-              <text id="ah-t" class="nm" fill="#EEEBE4"></text>
-              <g id="brk"></g>
-            </g>
-          </svg>
-          <div class="vignette"></div>
-          <p class="no-gl-msg">The 3D network needs WebGL. The controls still run the model.</p>
+      <!-- STAGE: a desert shaped by the network's own loss; scrolling flies down to its lowest point, where the network is -->
+      <section id="stage" data-tone="scene" aria-label="Introduction and live neural network">
+        <div class="stage-sticky" id="stage-view">
+          <canvas id="dune" aria-hidden="true"></canvas>
+          <div class="vignette" id="vignette"></div>
 
           <div class="hero-ui" id="hero-ui">
-            <div>
-              <p class="eyebrow" id="eyebrow"></p>
-              <h1 class="sr-only" id="hero-h1"></h1>
-              <div class="name-slot" id="name-slot" aria-hidden="true"></div>
-            </div>
-            <div class="hero-bottom" id="hero-bottom">
-              <div class="hb-left">
-                <p class="role" id="role"></p>
-                <div class="ctas" id="hero-ctas">
-                  <a class="btn red" href="#work" data-hover><span>See my work ↓</span></a>
-                  <a class="btn" href="#network" data-hover><span>Enter the network</span></a>
-                  <button class="btn eye-btn" id="eye-btn" type="button" data-hover title="Uses your camera. Frames stay in your browser."><span>👁 Look through my name</span></button>
-                </div>
-              </div>
+            <div class="hero-say">
+              <h1 id="hero-h1"></h1>
               <p class="tagline" id="tagline"></p>
+              <div class="ctas" id="hero-ctas">
+                <a class="btn white" href="#work"><span>See my work</span></a>
+                <a class="btn" href="#network"><span>Go down into it</span></a>
+              </div>
+            </div>
+            <div class="hero-note">
+              <p id="dune-note" aria-live="polite"></p>
+              <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
             </div>
           </div>
 
           <div class="net-ui" id="net-ui">
+            <p class="no-gl-msg">The 3D network needs WebGL. The controls still run the model.</p>
             <div class="net-head" id="network">
-              <p class="eyebrow">// 01 — inside the model</p>
               <h2>Watch <span class="red" id="param-count">109,386</span><br />parameters think.</h2>
-              <p>It's reading real handwritten digits right now, on an engine I wrote from scratch. <b>Hover any neuron</b> to see what it looks for. One click to ask it <b>why</b>, break it, or fool it.</p>
+              <p>This network is reading real handwritten digits right now, in your browser. Point at any neuron to see what it looks for.</p>
             </div>
             <div class="card pad-card">
-              <span class="label">what it sees · or draw your own</span>
+              <h3>Draw a digit</h3>
               <div class="pad-wrap">
                 <canvas id="pad" width="280" height="280" aria-label="What the network sees. Draw a digit here to change it."></canvas>
                 <canvas id="pad-why" width="28" height="28" aria-hidden="true"></canvas>
-                <button class="why-btn" id="why-btn" type="button" data-hover aria-pressed="false">why?</button>
               </div>
-              <p class="why-key" id="why-key">red: ink here makes it <b id="why-d">more sure</b> · cyan: less sure</p>
+              <p class="why-key" id="why-key">Red: ink here makes it <b id="why-d">more sure</b>. Blue: less sure.</p>
               <div class="pad-tools">
-                <button class="btn small" id="pad-clear" type="button" data-hover><span>Clear</span></button>
-                <button class="btn small" id="pad-sample" type="button" data-hover><span>Next digit</span></button>
+                <button class="btn small" id="pad-clear" type="button"><span>Clear</span></button>
+                <button class="btn small" id="pad-sample" type="button"><span>Next<span class="wide-only"> digit</span></span></button>
+                <button class="btn small" id="why-btn" type="button" aria-pressed="false"><span>Why?</span></button>
               </div>
               <div class="neurons" id="neurons-box">
-                <span class="label">layer-1 neurons firing hardest</span>
+                <h3>Neurons firing hardest</h3>
                 <div class="nrow" id="nrow"></div>
               </div>
             </div>
             <div class="card out-card">
-              <span class="label">model output</span>
-              <div class="pred"><b id="pred">–</b><span><em id="pred-conf">–</em>confidence</span></div>
-              <p class="hist-h" id="hist-h">click a digit: your input slides into a real one</p>
+              <div class="pred"><b id="pred">–</b><span><em id="pred-conf">–</em>sure</span></div>
               <div class="hist" id="hist"></div>
+              <p class="hist-h" id="hist-h">Pick a digit to slide your input into a real one.</p>
               <div class="cross" id="cross" hidden><canvas id="cross-c" aria-hidden="true"></canvas><span id="cross-t"></span></div>
               <div class="acts">
-                <button class="btn small" id="ko" type="button" data-hover><span>Break it</span></button>
-                <button class="btn small red" id="fool" type="button" data-hover><span>Fool it</span></button>
+                <button class="btn small" id="ko" type="button"><span>Break it</span></button>
+                <button class="btn small red" id="fool" type="button"><span>Fool it</span></button>
               </div>
-              <div class="eps"><span>ε</span><input id="eps" type="range" min="0.02" max="0.3" step="0.01" value="0.1" aria-label="Attack budget epsilon" /><span id="eps-v">0.10</span></div>
-              <div class="stat-line"><span>held-out acc</span><b id="acc">–</b></div>
-              <div class="stat-line"><span id="mode-l">neurons off</span><b id="mode-v">0 / 128</b></div>
-              <div class="pad-tools"><button class="btn small" id="restore" type="button" data-hover><span>Restore</span></button></div>
+              <div class="eps"><label for="eps">Attack strength</label><input id="eps" type="range" min="0.02" max="0.3" step="0.01" value="0.1" /><span id="eps-v">0.10</span></div>
+              <div class="stat-line"><span>Right on 1,000 unseen digits</span><b id="acc">–</b></div>
+              <div class="stat-line"><span id="mode-l">Neurons off</span><b id="mode-v">0 / 128</b></div>
+              <button class="btn small wide-btn" id="restore" type="button"><span>Restore</span></button>
             </div>
           </div>
 
           <div class="labels" id="labels" aria-hidden="true"></div>
           <div class="flash" id="flash"></div>
           <div class="glitch" id="glitch" aria-live="polite"><span id="glitch-t"></span></div>
-          <div class="hud" aria-hidden="true"><span class="live" id="hud-l">live inference</span><span class="mid" id="hud-m"></span><span id="hud-r">epoch 000/100</span></div>
-          <div class="scroll-cue" id="scroll-cue" aria-hidden="true">SCROLL <i></i></div>
+          <p class="hud" aria-hidden="true"><i></i><span id="hud-l">Loading the network</span><span id="hud-m"></span></p>
+          <div class="scroll-cue" id="scroll-cue" aria-hidden="true"><i></i></div>
         </div>
       </section>
 
+      <!-- WORK: the network lets go and its neurons draw four projects (story.js) -->
+      <section id="work" class="story day" data-tone="scene" aria-label="Selected work">
+        <div id="story">
+          <div class="chap chap-0" id="story-intro">
+            <div class="chap-in"><div class="chap-text">
+              <h2 class="wide"><span class="ln">Selected</span><span class="ln">work</span></h2>
+              <p class="chap-lede">Those were 986 neurons. They have a second job: drawing what I’ve built, from each project’s own numbers.</p>
+            </div></div>
+          </div>
+        </div>
+      </section>
 
-      <!-- WORK -->
-      <section class="sec" id="work">
+      <section class="sec day more" id="more" data-tone="day">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 02 — work</span><span class="label" id="work-n"></span></div>
-          <h2 class="big split work-title">Selected <span class="outline">work</span><span class="red">.</span></h2>
+          <h2 class="more-h" id="more-h">More work</h2>
           <ul class="rows" id="rows"></ul>
         </div>
       </section>
-      <div class="peek" id="peek" aria-hidden="true"><canvas id="peek-c" width="640" height="400"></canvas><img id="peek-img" alt="" hidden /><p id="peek-p"></p></div>
+      <div class="peek" id="peek" aria-hidden="true"><canvas id="peek-c" width="640" height="400"></canvas><img id="peek-img" alt="" hidden /></div>
 
       <!-- ABOUT -->
-      <section class="sec" id="about">
+      <section class="sec day" id="about" data-tone="day">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 03 — about</span><span class="label" id="about-loc"></span></div>
           <p class="statement" id="statement"></p>
-          <div class="ctx"><span id="ctx-n">read 0 / 0 tokens</span><span class="ctx-bar"><i id="ctx-bar"></i></span></div>
+          <p class="ctx" id="ctx-n"></p>
           <div class="caps" id="caps"></div>
-          <div class="spec" id="spec"></div>
-        </div>
-      </section>
-
-      <!-- JOURNEY (only rendered once site.js holds real entries) -->
-      <section class="sec" id="journey" hidden>
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// journey</span><span class="label">education · work · certificates</span></div>
-          <h2 class="big split">The road <span class="outline">so far</span><span class="red">.</span></h2>
-          <ol class="journey" id="journey-list"></ol>
+          <div class="journey" id="journey" hidden>
+            <h2 class="more-h">The road so far</h2>
+            <ol class="axis" id="journey-list"></ol>
+          </div>
         </div>
       </section>
 
       <!-- ASK -->
-      <section class="sec" id="ask">
+      <section class="sec" id="ask" data-tone="dark">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 04 — ask me</span><span class="label" id="ask-mode">glass-box rag</span></div>
-          <h2 class="big split ask-title">Ask anything.<br /><span class="outline">Watch it think</span><span class="red">.</span></h2>
-          <div class="ask-box">
-            <div class="prompt big-p">
+          <h2 class="wide"><span class="ln">Ask anything.</span><span class="ln">Watch it think.</span></h2>
+          <div class="ask-grid">
+            <div class="ask-left">
               <form class="ask-form" id="ask-form">
-                <input id="ask-q" aria-label="Ask a question about my work" placeholder="Ask about my work…" value="How does he stop the model from inventing prices?" autocomplete="off" maxlength="300" />
-                <button class="send" id="ask-go" type="submit" aria-label="Ask" data-hover>↑</button>
+                <input id="ask-q" aria-label="Ask a question about my work" placeholder="Ask about my work" value="How does he stop the model from inventing prices?" autocomplete="off" maxlength="300" />
+                <button class="send" id="ask-go" type="submit" aria-label="Ask">↑</button>
               </form>
+              <div class="sugg">
+                <button class="chip-btn" data-aq="How does he avoid data leakage?" type="button">How does he avoid data leakage?</button>
+                <button class="chip-btn" data-aq="What F1 did the fire detector reach?" type="button">What F1 did the fire detector reach?</button>
+                <button class="chip-btn" data-aq="Has he built search in Arabic?" type="button">Has he built search in Arabic?</button>
+                <button class="chip-btn" data-aq="Can he fly a helicopter?" type="button">Can he fly a helicopter?</button>
+              </div>
+              <div class="answer-card">
+                <h3 id="ans-label">Answer</h3>
+                <div class="answer" id="answer" aria-live="polite"></div>
+                <div class="checks" id="checks"></div>
+                <p class="gen-note" id="gen-note"></p>
+              </div>
             </div>
-            <div class="sugg">
-              <button class="chip-btn" data-aq="How does he avoid data leakage?" type="button" data-hover>How does he avoid data leakage?</button>
-              <button class="chip-btn" data-aq="What F1 did the fire detector reach?" type="button" data-hover>What F1 did the fire detector reach?</button>
-              <button class="chip-btn" data-aq="Has he built search in Arabic?" type="button" data-hover>Has he built search in Arabic?</button>
-              <button class="chip-btn" data-aq="Has he used Kafka in production?" type="button" data-hover>Has he used Kafka in production?</button>
+            <div class="ask-right">
+              <div class="pipe" id="pipe"></div>
+              <h3 class="sub" id="ask-mode">What it found</h3>
+              <div class="passages" id="passages"></div>
             </div>
-          </div>
-          <div class="pipe" id="pipe"><span class="beam"></span></div>
-          <div class="results">
-            <div class="answer-card">
-              <span class="label" id="ans-label">answer</span>
-              <div class="answer" id="answer" aria-live="polite"></div>
-              <div class="checks" id="checks"></div>
-              <p class="gen-note" id="gen-note"></p>
-            </div>
-            <div class="passages" id="passages"></div>
           </div>
           <div class="drawers">
-            <details class="drawer"><summary id="eval-sum">tested on questions</summary><div class="in"><div class="evals" id="evals"></div><ul class="fails" id="fails"></ul></div></details>
-            <details class="drawer"><summary id="prompt-sum">the exact prompt</summary><div class="in"><pre id="prompt-pre"></pre></div></details>
+            <details class="drawer"><summary id="eval-sum">Tested on questions</summary><div class="in"><div class="evals" id="evals"></div><ul class="fails" id="fails"></ul></div></details>
+            <details class="drawer"><summary id="prompt-sum">The exact prompt</summary><div class="in"><pre id="prompt-pre"></pre></div></details>
           </div>
         </div>
       </section>
 
-      <!-- LAB: everything after this is optional play, with a way out -->
-      <section class="sec lab-intro" id="lab">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// the lab</span><span class="label">3 experiments · each one runs live in this tab</span></div>
-          <h2 class="big split">The <span class="outline">lab</span><span class="red">.</span></h2>
-          <p class="lab-lede">That's the work. What follows is for anyone who wants to play with it: real models running in your browser, each tied to something I build. Short on time? <a class="skip" href="#contact" data-hover>Skip to contact →</a></p>
-          <ol class="lab-index">
-            <li><a href="#network" data-hover><b>01</b><span>Inside the model</span><em>hover any neuron to see what it looks for, then fool it</em></a></li>
-            <li><a href="#see" data-hover><b>05</b><span>Look around</span><em>your camera turns the screen into a window; raise your hand to ask me</em></a></li>
-            <li><a href="#tokens" data-hover><b>06</b><span>Token tax</span><em>why Arabic costs an LLM more</em></a></li>
-          </ol>
+      <!-- LAB 1: horses that learn to run -->
+      <section class="lab-run day" id="lab" data-tone="day" aria-label="Lab: horses that learn to run">
+        <div class="run-head wrap">
+          <h2 class="wide"><span class="ln">Nobody taught</span><span class="ln">it to run.</span></h2>
+          <p>Each horse is a body, eight muscles and a small neural network. All it knows is that further is better. Wipe its brain and watch it work out running again, from nothing, in your browser.</p>
+          <p class="run-say" id="run-say" aria-live="polite"></p>
         </div>
+        <div class="run-stage" id="run-stage">
+          <canvas id="run-c" aria-label="A herd of horses running over ground you can reshape"></canvas>
+        </div>
+        <div class="run-bar" id="run-bar"><div class="run-bar-in wrap">
+          <div class="run-btns">
+            <button class="btn red" id="run-wipe" type="button"><span>Wipe its brain</span></button>
+            <button class="btn" id="run-champ" type="button" disabled><span>Bring back the champion</span></button>
+            <button class="btn" id="run-shove" type="button"><span>Shove the herd</span></button>
+            <button class="btn" id="run-flat" type="button"><span>Flatten the ground</span></button>
+          </div>
+          <dl class="run-stats">
+            <div><dt>Generation</dt><dd id="run-gen">–</dd></div>
+            <div><dt>Attempts so far</dt><dd id="run-tries">–</dd></div>
+            <div><dt>Best 8-second run</dt><dd id="run-best">–</dd></div>
+          </dl>
+          <details class="how"><summary>How it learns</summary><p id="run-how"></p></details>
+        </div></div>
       </section>
 
-      <!-- SEE: the camera, two pretrained detectors, and the geometry on top -->
-      <section class="sec lab" id="see">
-        <div class="wrap">
-          <div class="sec-head"><span class="label">// 05 — computer vision</span><span class="label" id="see-perf">camera off</span></div>
-          <h2 class="big split">Look around<span class="red">.</span><br /><span class="outline">Raise your hand.</span></h2>
-          <p class="lab-lede">Turn on your camera and the page starts to see you. Move your head and this room shifts like a real window into the screen; my name at the top of the page does the same. Raise your hand and you're taken to ask me a question. Google's MediaPipe models find your face and hands; the geometry that turns them into a window and a raised hand is mine. Nothing leaves your browser.</p>
-          <div class="see-grid">
-            <div class="see-stage">
-              <canvas id="see-room" aria-label="A room behind the screen that shifts with your head, with my projects floating inside"></canvas>
-              <div class="see-pip"><canvas id="see-pip" aria-label="What the models see"></canvas><span>what the models see</span></div>
-              <span class="see-hint" id="see-hint"></span>
-            </div>
-            <div class="see-panel">
-              <div class="lab-btns">
-                <button class="btn small red" id="see-cam" type="button" data-hover><span>Turn on my camera</span></button>
-                <button class="btn small toggle on" id="see-smooth" type="button" aria-pressed="true" data-hover><span>One Euro filter: on</span></button>
-              </div>
-              <p class="lab-src" id="see-src"></p>
-              <div class="tr-stats see-stats">
-                <div><span class="label">your head</span><b id="see-head">–</b></div>
-                <div><span class="label">distance</span><b id="see-dist">–</b></div>
-                <div><span class="label">hands</span><b id="see-hands">–</b></div>
-              </div>
-              <div class="ctl"><span class="label">gesture classifier · live scores</span><div class="see-bars" id="see-bars"></div></div>
-              <ol class="see-how">
-                <li><b>Face → where your eyes are.</b> BlazeFace gives a box. A pinhole-camera model turns its width into distance (a 15 cm face, a 60° lens) and its centre into your head position.</li>
-                <li><b>Head → a window.</b> An off-axis projection: the eye moves, the screen stays fixed, so everything behind it shifts with real parallax.</li>
-                <li><b>Hand above your face = raised.</b> No finger angles to get wrong. Hold it for 0.7 s.</li>
-                <li><b>Gestures</b> come from MediaPipe's classifier, trained on real hands, and only count once they hold for 6 frames.</li>
-              </ol>
+      <!-- LAB 2: write the answer in the air -->
+      <section class="lab-sums" id="sums" data-tone="dark" aria-label="Lab: write the answer in the air">
+        <canvas id="sum-c" aria-label="Write your answer here"></canvas>
+        <div class="sums-in wrap">
+          <div class="sums-head">
+            <h2 class="wide"><span class="ln">Write the answer</span><span class="ln">in the air.</span></h2>
+            <p id="sum-lede">Forty-five seconds of sums. Write each answer as big as you like, with your mouse or finger, or turn on your camera, pinch, and write it in the air. The network from the top of this page is the judge.</p>
+            <div class="sums-btns">
+              <button class="btn red" id="sum-go" type="button"><span>Start</span></button>
+              <button class="btn" id="sum-cam" type="button"><span>Use my camera</span></button>
             </div>
           </div>
+          <div class="sums-play" id="sum-play" hidden>
+            <p class="sum-q" id="sum-q" aria-live="polite"></p>
+            <div class="sum-meta"><span><b id="sum-score">0</b> right</span><span class="left"><b id="sum-time">45</b> left</span></div>
+          </div>
+          <div class="sum-odds" id="sum-odds" aria-hidden="true"></div>
+          <p class="sum-note" id="sum-note"></p>
         </div>
       </section>
 
-
-      <!-- TOKENS -->
-      <section class="sec" id="tokens">
+      <!-- LAB 3: your name in Arabic -->
+      <section class="lab-name" id="your-name" data-tone="red" aria-label="Lab: your name in Arabic">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 06 — tokens</span><span class="label">o200k_base · counted live</span></div>
-          <h2 class="big split">Arabic pays a</h2>
-          <div class="tax-num" id="tax-x">1.5×</div>
-          <h2 class="big split">token <span class="outline">tax</span><span class="red">.</span></h2>
-          <div class="tax-grid">
-            <div class="tok-rows">
-              <div class="tok-row"><div class="hd"><span>English</span><b id="en-n">–</b></div><div class="toks" id="en-t"></div></div>
-              <div class="tok-row"><div class="hd"><span>العربية · same meaning</span><b id="ar-n">–</b></div><div class="toks" id="ar-t" dir="rtl"></div></div>
-            </div>
-            <div>
-              <p class="tax-copy">Models read tokens, not words. The same sentence in Arabic splits into more pieces, so it costs more, answers slower and fits less into the context window. If you build LLM products for Arabic speakers, like the assistants I build in Doha, this is your budget and your latency.</p>
-              <div class="try"><div class="hd"><span>try your own text</span><span id="try-n">–</span></div><textarea id="try-in" aria-label="Text to tokenize" spellcheck="false">ship it 🚀 then measure</textarea><div class="toks" id="try-t"></div></div>
+          <div class="yn-top">
+            <h2>Your name, in Arabic.</h2>
+            <form class="yn-form" id="yn-form"><label class="sr-only" for="yn-in">Your name in English letters</label><input id="yn-in" value="" placeholder="Type your name" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" /></form>
+          </div>
+          <div class="yn-stage" id="yn-stage">
+            <div class="yn-latin" id="yn-latin" aria-hidden="true"></div>
+            <canvas class="yn-arcs" id="yn-arcs" aria-hidden="true"></canvas>
+            <p class="yn-ar" id="yn-ar" dir="rtl" lang="ar" aria-live="polite"></p>
+          </div>
+          <div class="yn-foot">
+            <div><div class="yn-alts" id="yn-alts"></div><p id="yn-tax"></p></div>
+            <div class="yn-btns">
+              <div class="yn-hands" id="yn-hands" role="group" aria-label="Lettering style"></div>
+              <button class="btn" id="yn-save" type="button"><span>Save as an image</span></button>
             </div>
           </div>
+          <details class="how"><summary>How it spells</summary><p id="yn-how"></p></details>
         </div>
       </section>
 
-      <!-- CONTACT -->
-      <section class="sec contact" id="contact">
+      <!-- CONTACT: the neurons come back to say hello -->
+      <section class="contact" id="contact" data-tone="scene">
         <div class="wrap">
-          <div class="sec-head"><span class="label">// 07 — contact</span><span class="label" id="contact-loc"></span></div>
-          <p class="say"><span class="red">&gt;</span> say_hello()<span class="caret"></span></p>
-          <h2 class="big split">Let's build<br /><span class="outline">something</span><span class="red">.</span></h2>
+          <h2 class="wide"><span class="ln">Say hello.</span></h2>
           <div class="email-line" id="email-line"></div>
           <div class="contact-row" id="contact-row"></div>
+          <footer class="foot"><span id="foot-l"></span><span>Every model on this page runs live in your browser. Project results come from the work itself.</span></footer>
         </div>
       </section>
-      <footer class="foot wrap"><span id="foot-l"></span><span>every number on this page is computed live in your browser</span></footer>
     </main>
-    <a class="fab hide" id="fab" href="#ask" data-hover aria-label="Ask me"><span class="fab-label">ASK ME</span><span class="fab-mark"><svg aria-hidden="true"><use href="#ak-logo" /></svg></span></a>
   </body>
 </html>
