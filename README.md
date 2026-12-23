@@ -22,7 +22,7 @@ A portfolio where the models are the spectacle. The digit network, the robots th
 
 **Stack:** Vanilla JS + [Vite](https://vitejs.dev) · WebGL2 · [three.js](https://threejs.org) (lazy) · [GSAP ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) · [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (o200k_base, lazy) · self-hosted Archivo (variable width) / Instrument Sans / JetBrains Mono / Alexandria, plus Reem Kufi, Aref Ruqaa and Amiri for the lettering styles in the lab.
 
-**Logo:** the AK monogram lives in `public/logo.svg` and `public/favicon.svg`, and inline as the `#ak-logo` SVG symbol at the top of `index.html`. The red dot is the K's junction, drawn as a network node.
+**Logo:** one solid piece, every line upright, level or at 45 degrees. The A leans on the K's post like the side of a dune, and the robot's red eye sits in the corner, the same gap from each side. It lives in `public/logo.svg` (also stencilled on the robots), `public/favicon.svg`, `public/apple-touch-icon.png`, and inline as the `#ak-logo` symbol at the top of `index.html`.
 
 ## Run it
 

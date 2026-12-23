@@ -146,7 +146,7 @@ async function stencil(logo) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 2048; c.height = 1024; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 1024);
   const svg = await fetch(logo).then((r) => r.text()).catch(() => ''), d = svg.match(/ d="([^"]+)"/)?.[1], o = svg.match(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/), face = (px, w = 700) => `${w} ${px}px "Archivo Variable", Arial, sans-serif`;
   await document.fonts?.load(face(80), 'AK').catch(() => {});
-  if (d) { x.save(); x.translate(640 - 210.56 * 2.45, 70); x.scale(4.9, 4.9); x.fillStyle = '#f00'; x.fill(new Path2D(d), 'evenodd'); if (o) { x.fillStyle = '#0f0'; x.beginPath(); x.arc(+o[1], +o[2], +o[3] * 1.15, 0, 7); x.fill(); } x.restore(); }
+  if (d) { x.save(); x.translate(640 - 82 * 5.4, 44); x.scale(5.4, 5.4); x.fillStyle = '#f00'; x.fill(new Path2D(d)); if (o) { x.fillStyle = '#0f0'; x.beginPath(); x.arc(+o[1], +o[2], +o[3], 0, 7); x.fill(); } x.restore(); }
   const fit = (text, cx, cy, px, wide, w) => { x.font = face(px, w); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#f00'; if ('letterSpacing' in x) { x.letterSpacing = '0px'; const n0 = x.measureText(text).width; x.letterSpacing = `${Math.max(0, (wide - n0) / text.length)}px`; } x.fillText(text, cx, cy); };
   fit('AK INDUSTRIALS', 644, 716, 122, 1070, 700);
   for (let i = 0; i < 8; i++) fit(`0${i + 1}`, 1280 + 384 * (i % 2) + 192, 200 * (i >> 1) + 166, 178, 240, 700);
