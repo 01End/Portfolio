@@ -56,7 +56,7 @@ export const site = {
   about: [
     { title: 'About', text: 'I’m Ahmed Khaled Kamal, an AI engineer in Doha, Qatar (Qatari Iqama holder). I build LLM applications and production machine learning: assistants with tool use, hybrid retrieval in Arabic and English, and models served behind real APIs. I speak Arabic natively and English fluently.' },
     { title: 'At Tailix', text: 'At Tailix, a pet marketplace app in Qatar on iOS and Android, I’m the part-time AI engineer: I built the Ask Tailix shopping assistant, hybrid product search, photo search, schema-constrained LLM extraction, and the AI service behind every feature (Java, Spring Boot, Cloud Run).' },
-    { title: 'At Mekdam', text: 'At Mekdam Software (Mekdam Holding Group) I’m an AI/ML trainee who joined as a machine learning engineer intern. I work on production systems for clients: horse recovery time prediction, UCAMS alarm intelligence, UCAMS fire and smoke detection, and a smart vehicle impound platform for a Qatari government client, delivered with coding agents.' },
+    { title: 'At Mekdam', text: 'At Mekdam Software (Mekdam Holding Group) I’m an AI/ML trainee who joined as a machine learning engineer intern. I work on production systems: horse recovery time prediction, security alarm intelligence, fire and smoke detection, and a smart vehicle impound platform, delivered with coding agents.' },
     { title: 'How he ships models', text: 'When a model ships I care about the boring-but-critical parts: leakage checks, temporal holdouts, evaluation suites, rules fallbacks, rate limits and spend caps. I will shelve a model the data cannot support yet and propose collecting labels first.' },
   ],
 

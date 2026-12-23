@@ -1,23 +1,25 @@
 // ------------------------------------------------------------------
 // The opening. A robot falls out of the night sky into a desert, the sand rings
-// like water, and it gets up and learns to walk. A click drops another.
+// like water, and it gets up and learns to walk. A click drops another. Scroll, and
+// one of them stops and turns to you: the camera goes in through its eye, and the
+// network is inside.
 // The land is data: how wrong the digit network on this page is, on a flat slice
 // through its weights (scripts/loss_surface.py). This file lights the sand and
-// flies the camera, down into the crater when you scroll; robots.js runs the robots.
+// flies the camera; robots.js runs the robots.
 // ------------------------------------------------------------------
-import { FAR } from './dust.js';
+import { FAR, program as link } from './dust.js';
 import { createRobots } from './robots.js';
 import { SHADE } from './robot-figure.js';
 import { createTrails } from './trails.js';
 
-const LN = 8, RN = 3; // glows on the sand (the crater and the robots' faces), rings running through it
+const LN = 8, RN = 3; // glows on the sand (the robots' eyes), rings running through it
 const L = 40, K = 9; // how wide and how tall the land is drawn
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const FS = `#version 300 es
 precision highp float;
-uniform sampler2D H; uniform vec2 R; uniform vec3 eye, at; uniform float fov, t, K, L, expo; uniform vec3 sun; uniform float moon, iris;
+uniform sampler2D H; uniform vec2 R; uniform vec3 eye, at; uniform float fov, t, K, L, expo; uniform vec3 sun; uniform float moon;
 uniform vec4 ball[${LN}]; // where each glow is, and how bright
 uniform vec4 ring[${RN}]; uniform int rings; // centre, radius, height of a wave in the sand
 uniform vec4 lamp, tail;
@@ -57,23 +59,26 @@ void main(){
     col+=step(.9965,hash(floor(w*230.)))*sh*dif*exp(-s*.45)*.9; // grains that catch the light
     // the fire coming down, then the flash it leaves: a second light with shadows of its own
     if(lamp.w>.004){ vec3 lv=lamp.xyz-p; float ld=length(lv); lv/=ld; float ls=shade(p+vec3(0,.012,0),lv,ld); col+=alb*mix(vec3(1.,.50,.24),vec3(1.,.86,.72),exp(-ld*.16))*max(dot(n,lv),0.)*ls*lamp.w*26./(ld*ld+6.); }
-    // the crater, and every robot, light the sand around them
-    for(int k=0;k<${LN};k++){ if(ball[k].w<=0.) continue; vec3 bv=ball[k].xyz-p; float bd=dot(bv,bv); if(bd>30.) continue; col+=ball[k].w*(k==0?vec3(1.,.20,.09):vec3(1.,.80,.60))*max(dot(n,normalize(bv+vec3(0,.25,0))),0.)*(k==0?.10/(bd+.05):.16/(bd+.5))*smoothstep(30.,8.,bd); }
+    // the eyes of every robot light the sand in front of it
+    for(int k=0;k<${LN};k++){ if(ball[k].w<=0.) continue; vec3 bv=ball[k].xyz-p; float bd=dot(bv,bv); if(bd>30.) continue; col+=ball[k].w*vec3(1.,.13,.055)*max(dot(n,normalize(bv+vec3(0,.25,0))),0.)*.15/(bd+.6)*smoothstep(30.,8.,bd); }
     float fg=1.-exp(-pow(s*.036,2.2)); col=mix(col,sky(normalize(vec3(d.x,.012,d.z))),fg);
   }
   // sand lifted off the crest by the wind
   float end=hit?s:30.; for(int i=0;i<14;i++){ float m=mix(1.2,min(end,17.),(float(i)+hash(gl_FragCoord.xy+t))/14.); vec3 q=eye+d*m; vec4 l=land(q.xz); float c=q.y-l.r*K; float k=exp(-abs(c)*5.5)*smoothstep(.25,1.,l.a); if(k>.01){ float st=noise(vec2(dot(q.xz,vec2(-.5,.86))*7.,dot(q.xz,vec2(.86,.5))*1.1-t*1.3)+q.y*2.); haze+=k*st*st; } }
   col+=vec3(.95,.93,.9)*haze*.016;
-  // the crater's glow, and the fire with its trail
-  float open=9.; { vec3 bv=ball[0].xyz-eye; float bz=dot(bv,f); if(bz>0.){ float bs=length(uv-vec2(dot(bv,r),dot(bv,u))/bz*fov); open=bs; if(!(hit&&s<length(bv)-.12)){ float near=clamp(3./bz,1.,9.); col+=ball[0].w*(vec3(1.,.9,.86)*smoothstep(.0075*near,.004*near,bs)*1.6+vec3(1.,.24,.10)*(.00035*near/(bs*bs+.0004)+.010/(1.+bs*bs*90.))); } } }
+  // the fire and its trail
   if(tail.w>0.){ vec3 A=lamp.xyz-eye,T=tail.xyz-eye; float az=dot(A,f),tz=dot(T,f); if(az>.3&&tz>.3){ vec2 a2=vec2(dot(A,r),dot(A,u))/az*fov,b2=vec2(dot(T,r),dot(T,u))/tz*fov; vec2 ba=b2-a2,pa=uv-a2; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-5),0.,1.),q=length(pa-ba*h);
     if(!(hit&&s<mix(length(A),length(T),h)-.3)){ float k=pow(1.-h,1.7); col+=tail.w*(mix(vec3(1.,.22,.07),vec3(1.,.9,.8),k*k)*(exp(-q*q*mix(9000.,90000.,h))*2.4+.0016/(q*q+.0014)*.55)*k); } } }
   col*=expo; col=min(col*(1.+col*.16)/(1.+col),1.); col=mix(col,col*col*(3.-2.*col)*1.25,.55); col=pow(col,vec3(1./2.2)); vec2 v=gl_FragCoord.xy/R-.5; col*=1.-dot(v,v)*.45; col+=(hash(gl_FragCoord.xy+fract(t)*61.)-.5)/190.;
-  // at the bottom of the valley the light opens, and the network is behind it
-  float a=1.; if(iris>0.){ float e=open/(iris*iris*3.4); a=smoothstep(.86,1.,e); col=col*mix(1.,.55,iris)+(vec3(1.,.86,.78)*exp(-abs(e-.97)*30.)*.55+vec3(.85,.13,.06)*exp(-max(e-.95,0.)*6.)*.42)*(1.-iris*iris); }
-  o=vec4(min(col,1.)*a,a);
+  o=vec4(min(col,1.),1.);
   gl_FragDepth=hit?clamp(s*dot(d,f)/${FAR}.,0.,1.):1.;
 }`;
+// the pupil: eight blades that open onto what is behind them
+const PUPIL = `#version 300 es
+precision highp float; uniform vec2 R,mid; uniform float px,open,k; out vec4 o; // px: how big the eye is on the screen; open: the hole, in eyes; k: how far in
+void main(){ vec2 q=(gl_FragCoord.xy-mid)/px; float r=length(q), a=atan(q.y,q.x)+k*1.9, s=6.2832/8., e=mod(a,s)-.5*s, round0=mix(.94,1.,smoothstep(.2,.9,k)); float d=r*mix(cos(e)/cos(.5*s),1.,round0*.55)-open, w=1.5/px;
+  float keep=smoothstep(-w,w,d), rim=exp(-max(d,0.)/(.05+.10*k))*keep; float fold=abs(fract((a+r*1.4)/s)-.5)*2.;
+  o=vec4((vec3(1.,.10,.035)*rim*(.55+.45*fold)+vec3(1.,.6,.45)*exp(-abs(d)/(.012+.02*k))*keep*.7)*smoothstep(0.,.08,k)*(1.-smoothstep(.75,1.,k)),keep); }`;
 const VS = `#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0,1); }`;
 
@@ -84,7 +89,7 @@ const D = (f) => [-((1 - f) ** 2) / 2, (3 * f * f - 4 * f) / 2, (-3 * f * f + 2 
 export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) return null;
-  let raw = null, n = 0, info = null, P = null, bots = null, trails = null;
+  let raw = null, n = 0, info = null, P = null, pupil = null, bots = null, trails = null;
   const U = {}; let sandV = null, sandT = null;
 
   // height and slope at a point of the land, from the measured grid
@@ -124,8 +129,8 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(P, 'p');
     sandV = gl.createVertexArray(); gl.bindVertexArray(sandV); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
-    for (const k of ['R', 'eye', 'at', 'fov', 't', 'K', 'L', 'expo', 'sun', 'moon', 'iris', 'ball', 'ring', 'rings', 'lamp', 'tail', 'veils', 'who', 'sa', 'sb', 'crowd']) U[k] = gl.getUniformLocation(P, k);
-    gl.uniform1f(U.K, K); gl.uniform1f(U.L, L);
+    for (const k of ['R', 'eye', 'at', 'fov', 't', 'K', 'L', 'expo', 'sun', 'moon', 'ball', 'ring', 'rings', 'lamp', 'tail', 'veils', 'who', 'sa', 'sb', 'crowd']) U[k] = gl.getUniformLocation(P, k);
+    gl.uniform1f(U.K, K); gl.uniform1f(U.L, L); pupil = link(gl, VS, PUPIL);
   }
 
   // ---------------- falls, craters and waves ----------------
@@ -133,7 +138,7 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   const falls = [], waves = [], ballU = new Float32Array(LN * 4), ringU = new Float32Array(RN * 4);
   const TALL = innerHeight > innerWidth, SEAT = [-0.7, 4.9]; // what the camera is set up around
   const CRASH = TALL ? [-6.7, 4.4] : [1.8, 3.9], EASY = TALL ? 1.8 : 2; // where the first one lands, and the most level way from there: a good place to learn to walk
-  let home = [0, 0], flash = null; // home: where the first one lands
+  let home = [0, 0], flash = null, hero = null, near = 0; // home: where the first one lands; hero: the one you go into, and how far it has turned to you
   function fall(x, z, t, first = false) {
     const c = view(t, 0), y = ground(x, z), k = first ? [-1.5, 13, 9] : [5 + Math.random() * 4, 11, 6]; // it comes from the sky ahead, across the view
     const f = [c.look[0] - c.eye[0], c.look[2] - c.eye[2]], m = Math.hypot(...f), F = [f[0] / m, f[1] / m];
@@ -190,8 +195,7 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   let clockT = 0;
   // brightness and place of everything that gives light, for this moment
   function lights(t) {
-    ballU.fill(0); const e = home; ballU.set([e[0], ground(...e) + 0.05, e[1], M.crater * (1 + M.pulse * 0.35)], 0);
-    bots.list.forEach((h, i) => { if (h && !h.sky && i < LN - 1) { const [a, b, c] = bots.lampAt(h); ballU.set([a, b, c, h.power * 0.55], (i + 1) * 4); } }); // the light in each face, thrown on the sand ahead
+    ballU.fill(0); bots.list.forEach((h, i) => { if (h && !h.sky && i < LN) { const [a, b, c] = bots.lampAt(h); ballU.set([a, b, c, h.power * h.awake * (0.6 + M.pulse * 0.2)], i * 4); } }); // their eyes, thrown on the sand ahead
     let r = 0; for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], a = t - w.t0; if (a > 2.6) { waves.splice(i, 1); continue; } ringU.set([w.x, w.z, 0.2 + 7.5 * a * (1 - 0.13 * a), 0.42 * w.k * Math.exp(-a * 1.5) * smooth(0, 0.12, a)], r++ * 4); }
     let lamp = [0, 0, 0, 0], tail = [0, 0, 0, 0]; const s = falls[0];
     if (s) { s.bot ||= bots.drop(); /* only the one that is falling exists; the others wait their turn */ const u = clamp((t - s.t0) / s.dur, 0, 1), k = u ** 1.25, p = s.from.map((v, i) => mix(v, s.to[i], k)), b = s.from.map((v, i) => mix(v, s.to[i], Math.max(0, k - 0.34))); s.at = p; s.u = u; lamp = [p[0], p[1] + 0.1, p[2], smooth(0, 0.25, u) * (0.55 + 0.45 * u)]; tail = [...b, smooth(0, 0.12, u)]; }
@@ -202,20 +206,23 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   let live = { rings: 0, lamp: [0, 0, 0, 0], tail: [0, 0, 0, 0] };
 
   // ---------------- the camera ----------------
-  const M = { rise: 1, open: 1, crater: 0, pulse: 0, x: 0, y: 0, jolt: 0 }; // moon up, eyes open, crater lit
+  const M = { rise: 1, open: 1, pulse: 0, x: 0, y: 0, jolt: 0 }; // moon up, eyes open
   let W = 0, H = 0, scale = 1, ready = false, key = '', said = [0, 0]; // said: where the words end
+  const DEEP = 0.8; // from here on the pupil opens
   function view(t, dive) { // on a phone it stands higher and further back: a narrow picture needs more ground to walk on
     const k = smooth(0.5, 1.5, W / H), e = SEAT, ey = ground(...e);
-    const go = smooth(0, 0.86, dive), turn = smooth(0, 0.6, dive), sway = 1 - go;
+    const go = smooth(0, 0.9, dive), sway = 1 - smooth(0, 0.4, dive);
     const ex = e[0] + mix(-14, -9.4, k), ez = e[1] + mix(3.75, 4.6, k), j = M.jolt * Math.sin(t * 43) * 0.05;
     const eye = [ex + (Math.sin(t * 0.11) * 0.12 + M.x * 0.7) * sway, 0, ez + (Math.cos(t * 0.09) * 0.12 + M.x * 0.7) * sway];
     eye[1] = mix(ey + 6.8, ground(ex, ez) + 2.5, k) - M.y * 0.5 * sway + j;
     const look = [e[0] + mix(-0.65, -2.4, k), ey + mix(2.88, 1.5, k) + j * 1.6, e[1] + mix(-2.4, -1.6, k)];
     look[1] += (1 - k) * 17 * clamp(said[1] - 0.475, 0, 0.11); // the words reach further down on a short phone: so does the ground
-    const [hx, hz] = home, hy = ground(hx, hz), d = Math.hypot(ex - hx, ez - hz), to = [hx + (0.8 * (ex - hx)) / d, hy + 0.4, hz + (0.8 * (ez - hz)) / d];
-    for (let i = 0; i < 3; i++) { eye[i] = mix(eye[i], to[i], go); look[i] = mix(look[i], [hx, hy + 0.05, hz][i], turn); }
+    if (hero && go > 0) { // past the name on its chest and up to the eye: the distance shrinks by the same share all the way
+      const { at, face, chest } = bots.figure.eye(hero), d0 = Math.hypot(...sub(eye, at)), d = d0 * (0.043 / d0) ** go, a = nm(sub(eye, at)), b = nm([face[0], face[1] * 0.9, face[2]]), n1 = smooth(0.04, 0.5, go), dir = nm(a.map((v, i) => mix(v, b[i], n1)));
+      const c1 = smooth(0, 0.24, go), c2 = smooth(0.24, 0.52, go); for (let i = 0; i < 3; i++) { look[i] = mix(mix(look[i], mix(chest[i], at[i], 0.42), c1), at[i], c2); eye[i] = at[i] + dir[i] * d; }
+    }
     eye[1] = Math.max(eye[1], ground(eye[0], eye[2]) + 0.3);
-    return { eye, look, fov: mix(1.2, 1.5, k), sun: [mix(0.85, 0.75, k) + M.x * 0.22, 0.015 + mix(0.145, 0.155, k) * M.rise, mix(-0.4, -0.55, k) + M.x * 0.22] };
+    return { eye, look, fov: mix(mix(1.2, 1.5, k), 4.1, smooth(0.6, 0.94, dive)), sun: [mix(0.85, 0.75, k) + M.x * 0.22, 0.015 + mix(0.145, 0.155, k) * M.rise, mix(-0.4, -0.55, k) + M.x * 0.22] };
   }
   function resize() {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; const was = said.join(); said = words?.() || said; if (was !== said.join()) stageKey = loopKey = '';
@@ -227,29 +234,47 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   const axes = (c) => { const f = nm(sub(c.look, c.eye)), r = nm(cross(f, [0, 1, 0])); return { f, r, u: cross(r, f) }; };
   function draw(t, dive = 0) {
     if (!ready || !W) return;
-    const c = view(t, dive), m = Math.hypot(...c.sun), iris = smooth(0.6, 1, dive), T = t % 1000;
+    const c = view(t, dive), m = Math.hypot(...c.sun), T = t % 1000, full = dive > 0.74 && hero; // full: its face fills the picture
     live = lights(t); const sunN = c.sun.map((v) => v / m), size = [canvas.width, canvas.height];
     for (const s of falls) if (s.at) bots.flying(s.bot, s.at, s.u, s.from, s.to, t); bots.shadows(sunN); gl.viewport(0, 0, ...size);
+    if (full) { gl.depthMask(true); gl.clearColor(0.03, 0.03, 0.034, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
     gl.useProgram(P); gl.bindVertexArray(sandV); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sandT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
     gl.uniform2f(U.R, canvas.width, canvas.height); gl.uniform3f(U.eye, ...c.eye); gl.uniform3f(U.at, ...c.look); gl.uniform1f(U.fov, c.fov);
-    gl.uniform3f(U.sun, ...c.sun.map((v) => v / m)); gl.uniform1f(U.moon, M.rise); gl.uniform1f(U.t, T); gl.uniform1f(U.expo, M.open + smooth(0.4, 0.62, dive) * 0.25 - smooth(0.62, 0.95, dive) * 0.8); gl.uniform1f(U.iris, iris);
+    gl.uniform3f(U.sun, ...c.sun.map((v) => v / m)); gl.uniform1f(U.moon, M.rise); gl.uniform1f(U.t, T); gl.uniform1f(U.expo, M.open);
     gl.uniform4fv(U.ball, ballU); gl.uniform4fv(U.ring, ringU); gl.uniform1i(U.rings, live.rings); gl.uniform4f(U.lamp, ...live.lamp); gl.uniform4f(U.tail, ...live.tail); bots.figure.lend(U, 1);
-    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthFunc(gl.LEQUAL);
-    // what shines on them: the crater, and for one still falling the fire in front of it
-    const glow = new Float32Array(16), lamp = live.lamp.slice(); glow.set([ballU[0], ballU[1] + 0.2, ballU[2], ballU[3] * 0.5]);
+    if (!full) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthFunc(gl.LEQUAL);
+    // what shines on them: for one still falling, the fire in front of it; and for the one you are going to, you
+    const glow = new Float32Array(16), lamp = live.lamp.slice(); if (hero && dive > 0) { const e = bots.figure.eye(hero), s = [-e.face[2], 0, e.face[0]]; glow.set([...e.chest.map((v, i) => v + e.face[i] * 1.5 + s[i] * 1.3 + (i === 1 ? 0.9 : 0)), -1.1 * smooth(0.05, 0.35, dive) * M.open]); }
     if (falls[0]?.at) { const s = falls[0], d = nm(sub(s.to, s.from)), e = nm(sub(c.eye, s.at)); for (let i = 0; i < 3; i++) lamp[i] = s.at[i] + d[i] * 0.9 + e[i] * 1.1; }
-    const expo = M.open + smooth(0.4, 0.62, dive) * 0.25 - smooth(0.62, 0.95, dive) * 0.8;
-    if (dive < 0.7) bots.draw({ eye: c.eye, ...axes(c), fov: c.fov, aspect: canvas.width / canvas.height, px: canvas.height / 2, bright: M.open * (1 - smooth(0.5, 0.68, dive)) }, t, { sun: sunN, moon: M.rise, expo, glow, lamp, size });
+    bots.draw({ eye: c.eye, ...axes(c), fov: c.fov, aspect: canvas.width / canvas.height, px: canvas.height / 2, bright: M.open * (1 - smooth(0.5, 0.68, dive)) }, t, { sun: sunN, moon: M.rise, expo: M.open, glow, lamp, size, near: dive > 0 ? 0.004 : 0.15, pulse: M.pulse });
+    if (dive > DEEP && hero) { // its pupil opens, and the network is behind it
+      const { at, size: big } = bots.figure.eye(hero), { f, r, u } = axes(c), d = sub(at, c.eye), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], h = (canvas.height / 2) * c.fov / z, k = smooth(DEEP, 1, dive), px = big * h, all = (Math.hypot(...size) / 2 / px) * 1.25;
+      gl.useProgram(pupil.p); gl.bindVertexArray(sandV); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA);
+      gl.uniform2f(pupil.U.mid, size[0] / 2 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) * h, size[1] / 2 + (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) * h); gl.uniform1f(pupil.U.px, px); gl.uniform1f(pupil.U.k, k); gl.uniform1f(pupil.U.open, 0.02 + all * k ** 2.2);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.disable(gl.BLEND);
+    }
+  }
+  // who you go into when you scroll: one that is up, near, whole in the picture and facing you, if there is one
+  function meet(dive, t, dt) {
+    if (dive < 0.004) { if (hero) bots.free(hero); hero = null; near = 0; return; }
+    const e = view(t, 0).eye;
+    if (!hero) {
+      let on = bots.list.filter((r) => r && !r.sky && !r.out); if (!on.length && falls.length) { land1(falls.shift(), t); on = bots.list.filter((r) => r && !r.sky && !r.out); }
+      const cost = (r) => ({ walk: 0, rise: 1.5, down: 2.5 })[r.mode] + Math.min(8, room(r.x, r.z)) * 0.6 + 0.06 * Math.hypot(r.x - e[0], r.z - e[2]) + 0.5 * (1 - Math.cos(Math.atan2(e[2] - r.z, e[0] - r.x) - r.dir));
+      hero = bots.hold(on.length ? on.reduce((a, b) => (cost(a) <= cost(b) ? a : b)) : bots.rise(...home, 0, { mode: 'walk' }), e); near = 0;
+    }
+    near = Math.max(near + dt / 1.6, dive / 0.5); bots.pose(hero, smooth(0, 1, near), t);
   }
   // one animation frame; the picture gets a little coarser on machines that cannot keep up
   let slow = 16, frames = 0, spent = 0, seen = 0;
   function frame(t, dt, dive, ptr) {
     if (!ready) return;
-    if (reduced) { const k = [W, H, dive, scale, bots.count].join(); if (k === key) return; key = k; draw(still, dive); return; }
+    if (reduced) { const k = [W, H, dive, scale, bots.count].join(); if (k === key) return; key = k; meet(dive, still, 0); draw(still, dive); return; }
     const real = clamp(t - seen, 0, 0.12); seen = clockT = t;
     if (falls.length && t - falls[0].t0 >= falls[0].dur) { land1(falls.shift(), t); if (falls[0]) falls[0].t0 = Math.max(falls[0].t0, t); }
     if (dive < 0.7) { const c = view(t, 0); const at = lure.at && t < lure.until ? [lure.at[0], ground(...lure.at) + 0.6, lure.at[1]] : null; for (const r of bots.list) if (r) r.see = at || (Math.hypot(r.x - c.eye[0], r.z - c.eye[2]) < 7.5 ? c.eye : null); bots.step(real, t, way); } // they look at your pointer, or at you as they pass
+    meet(dive, t, real);
     const ease = 1 - Math.exp(-dt * 3.2); M.x += (ptr.x - M.x) * ease; M.y += (ptr.y - M.y) * ease; M.pulse *= Math.exp(-dt * 2.4); M.jolt *= Math.exp(-dt * 5);
     spent += dt; if (++frames > 6) slow += (dt * 1000 - slow) * 0.08; // dt is never more than 50 ms, so one hiccup does not count for much
     if (spent > 1.3 && frames > 16 && slow > 24) { if (scale > 0.45) { scale *= 0.78; resize(); } else bots.fewer(); frames = spent = 0; slow = 16; }
@@ -285,16 +310,16 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   canvas.addEventListener('webglcontextlost', quit);
 
   const api = {
-    M, frame: safely, draw, call, beckon, resize, way, path, touch, ground, room, EASY, get stage() { return stage; }, OPENS: 0.6,
+    M, frame: safely, draw, call, beckon, resize, way, path, touch, ground, room, EASY, get stage() { return stage; }, OPENS: DEEP, get hero() { return hero; },
     get home() { return home; }, get ready() { return ready; }, get scale() { return scale; }, get bots() { return bots; },
     // the first robot, on its way down
     begin(t) { fall(...home, t, true); },
     async start() {
       const base = import.meta.env.BASE_URL, ok = (r) => { if (!r.ok) throw new Error(r.status); return r; };
       const [a, b] = await Promise.all([fetch(`${base}model/land.dat`).then(ok).then((r) => r.arrayBuffer()), fetch(`${base}model/land.json`).then(ok).then((r) => r.json())]);
-      raw = new Uint16Array(a); info = b; n = b.n; home = CRASH; program(); texture(); trails = createTrails(ground, L); bots = await createRobots({ gl, land: ground, room, max: innerWidth < 760 ? 4 : 7, url: `${base}model/robot.dat`, live: !reduced, onFall: () => onRobot?.('fall', bots.stats, bots.count), onLesson: (s) => onRobot?.('lesson', s, bots?.count || 0) }); ready = true; resize();
-      if (reduced) { // some of them on their way out of the crater, caught in mid-stride: where each is, and which way it goes
-        M.crater = 1; const out = TALL ? [[-6.6, -0.6, 1.9], [-0.4, 0.4, 2.7]] : [[0.98, -1.26, 2.23], [-1.78, 2.29, 2.23], [-6.39, -0.9, -0.62]];
+      raw = new Uint16Array(a); info = b; n = b.n; home = CRASH; program(); texture(); trails = createTrails(ground, L); bots = await createRobots({ gl, land: ground, room, max: innerWidth < 760 ? 4 : 7, url: `${base}model/robot.dat`, logo: `${base}logo.svg`, live: !reduced, onFall: () => onRobot?.('fall', bots.stats, bots.count), onLesson: (s) => onRobot?.('lesson', s, bots?.count || 0) }); ready = true; resize();
+      if (reduced) { // some of them, caught in mid-stride: where each is, and which way it goes
+        const out = TALL ? [[-6.6, -0.6, 1.9], [-0.4, 0.4, 2.7]] : [[0.98, -1.26, 2.23], [-1.78, 2.29, 2.23], [-6.39, -0.9, -0.62]];
         const some = out.map(([x, z, dir]) => bots.rise(SEAT[0] + x, SEAT[1] + z, dir, { mode: 'walk' }));
         for (let i = 0; i < 74; i++) { some.forEach((r, k) => { r.dir = out[k][2]; r.power = 1; }); bots.step(1 / 60 + 1e-6, still - (74 - i) / 60, () => () => 0); }
       }

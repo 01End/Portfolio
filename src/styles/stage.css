@@ -16,7 +16,7 @@ main {
 }
 #stage {
   position: relative;
-  height: 340vh;
+  height: 400vh;
 }
 .stage-sticky {
   position: sticky;

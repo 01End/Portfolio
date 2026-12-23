@@ -132,7 +132,7 @@ img {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* the sand and the horses that carry you between sections (crossing.js); over the page and the bar, under dialogs */
+/* the space of words you fly through between sections (crossing.js); over the page and the bar, under dialogs */
 .crossing {
   position: fixed;
   inset: 0;
