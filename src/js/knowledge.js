@@ -179,5 +179,5 @@ export function excerpt(index, question, { title, text }) {
 // its own copy of the passages, so it never trusts what a client sends.
 export function buildPrompt(name, question, passages) {
   const block = passages.map((p) => `[${p.id}] ${p.title}: ${p.text}`).join('\n\n');
-  return `You answer questions on ${name}'s portfolio website.\nUse ONLY the passages below. After each claim, cite the passage id in square brackets, like [${passages[0]?.id || 'profile'}].\nIf the passages do not answer the question, say plainly that the portfolio does not cover it.\nDo not invent employers, dates, numbers or skills. Refer to ${name.split(' ')[0]} in the third person. Answer in at most 70 words.\n\nPassages:\n${block}\n\nQuestion: ${question}`;
+  return `You answer questions on ${name}'s portfolio website.\nUse ONLY the passages below. End EVERY sentence with the id of the passage it comes from, in square brackets before the full stop, like this: He is based in Doha [${passages[0]?.id || 'profile'}]. Never save the ids for the last sentence, and leave out any sentence you cannot cite.\nIf the passages do not answer the question, say plainly that the portfolio does not cover it.\nDo not invent employers, dates, numbers or skills. Refer to ${name.split(' ')[0]} in the third person. Answer in at most 70 words.\n\nPassages:\n${block}\n\nQuestion: ${question}`;
 }

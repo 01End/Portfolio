@@ -1,8 +1,10 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { createCrossing } from './crossing.js';
 
 gsap.registerPlugin(ScrollTrigger);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Lenis drives scrolling through GSAP's ticker so ScrollTrigger, the WebGL
 // stage and the scroll position never fight each other.
@@ -22,11 +24,25 @@ export function initSmoothScroll(reduced) {
     const el = document.querySelector(hash);
     return el ? window.scrollY + el.getBoundingClientRect().top : null;
   }
+  // A link that leads somewhere else on the page takes the crossing (crossing.js). Next door, the way down to the
+  // network, which is a flight of its own, and anything pressed before the horses are up are a smooth scroll.
+  const order = ['top', 'work', 'about', 'ask', 'lab', 'contact'], crossing = reduced ? null : createCrossing();
+  const glide = (y, duration = 1.6) => { if (lenis) lenis.scrollTo(y, { duration, force: true }); else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }); };
   function scrollToHash(hash) {
     const y = targetY(hash);
     if (y == null) return;
-    if (lenis) lenis.scrollTo(y, { duration: 1.6 });
-    else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+    const dir = y > window.scrollY ? 1 : -1, id = hash.slice(1);
+    // the page moves while the sand hides it, then settles into place as the sand leaves
+    const arrive = () => { const to = targetY(hash), from = clamp(to - dir * innerHeight * 0.22, 0, document.documentElement.scrollHeight - innerHeight); lenis.scrollTo(from, { immediate: true, force: true }); ScrollTrigger.update(); lenis.scrollTo(to, { duration: 1.25, easing: (k) => 1 - (1 - k) ** 4, force: true }); };
+    if (crossing?.busy) { crossing.divert(arrive, () => scrollToHash(hash)); return; }
+    if (hash === '#network' || Math.abs(y - window.scrollY) < innerHeight * 0.9) { glide(y, 1.2); return; }
+    // one horse for each section on the way
+    const tops = order.map((o) => targetY(`#${o}`)), here = tops.reduce((a, t, i) => (t <= window.scrollY + innerHeight * 0.4 ? i : a), 0), n = Math.abs(order.indexOf(id) - here) || 1;
+    if (!crossing?.go({ dir, n, arrive })) glide(y);
+  }
+  if (crossing) {
+    setTimeout(crossing.prepare, 5000); // after the opening has had the machine to itself
+    document.getElementById('nav').addEventListener('pointerenter', crossing.prepare, { once: true });
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -34,5 +50,5 @@ export function initSmoothScroll(reduced) {
     e.preventDefault();
     scrollToHash(a.getAttribute('href'));
   });
-  return { lenis, scrollToHash };
+  return { lenis, scrollToHash, crossing };
 }
