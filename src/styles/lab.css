@@ -2,140 +2,291 @@
    LAB: three full screens
    ============================================================ */
 
-/* ---- 1. horses that learn to run ----------------------------------- */
-.lab-run {
-  --run-sun: var(--red);
-  --run-near: #eeebe4;
-  --run-leg: #8f8c94;
-  --run-mid: #75727c;
-  --run-far: #45434c;
-  --run-soil: #1c1b22;
-  --run-soil2: #131218;
-  --run-soil3: #0d0c11;
+/* ---- 1. teach a model to read Qatar from space --------------------- */
+.lab-earth {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: max(100svh, 780px);
+  min-height: max(100svh, 860px);
+  padding-block: clamp(84px, 10vh, 120px) 26px;
   overflow: hidden;
 }
-[data-look='light'] .lab-run {
-  --run-near: #0d0e12;
-  --run-leg: #3a3d46;
-  --run-mid: #6d727d;
-  --run-far: #a4a9b3;
-  --run-soil: #0d0e12;
-  --run-soil2: #b9bec6;
-  --run-soil3: #d3d7dc;
-}
-.run-stage {
+.earth-stage { /* never taller than the screen, so all of the model can be seen at once */
   position: absolute;
-  inset: 0;
-}
-#run-c {
-  display: block;
-  width: 100%;
-  height: 100%;
+  inset: 0 0 auto;
+  height: min(100%, 100svh);
   touch-action: pan-y;
 }
-.run-head {
-  position: relative;
+.earth-stage canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  padding-top: clamp(90px, 11vh, 130px);
+  height: 100%;
+}
+#earth-o {
   pointer-events: none;
 }
-.run-head p {
-  margin-top: 18px;
-  max-width: 41ch;
-  font-size: clamp(17px, 1.35vw, 21px);
-  line-height: 1.45;
+.earth-head,
+.earth-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  pointer-events: none;
 }
-.lab-run .wide,
+.earth-head > *,
+.earth-step > *,
+.earth-panel details {
+  max-width: 420px;
+}
+.earth-head button,
+.earth-step button,
+.earth-step input,
+.earth-panel summary {
+  pointer-events: auto;
+}
+.lab-earth .wide,
 .lab-sums .wide {
   font-size: clamp(36px, 5.6vw, 100px);
 }
-/* once the brain is wiped, how it is doing takes the place of the introduction */
-.run-head .run-say {
-  max-width: 24ch;
-  font-size: clamp(22px, 2.1vw, 34px);
-  font-weight: 650;
-  line-height: 1.2;
+.lab-earth .wide {
+  max-width: none;
 }
-.run-head .run-say:empty,
-.run-head p:has(+ .run-say:not(:empty)) {
-  display: none;
+.earth-steps {
+  display: flex;
+  gap: 26px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
-.run-bar {
-  position: relative;
-  pointer-events: none;
-  --ink: #eeebe4;
-  --ink-2: #b1aeb8;
-  --bg: #0d0e12;
-  --line-2: rgba(238, 235, 228, 0.34);
+.earth-steps button {
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-3);
+  font: 600 19px/1.2 var(--f-body);
+  cursor: pointer;
+}
+.earth-steps button[aria-current] {
   color: var(--ink);
+  border-color: var(--red);
 }
-.run-bar-in {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 40px;
-  align-items: center;
-  padding-block: 20px 16px;
+.earth-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 18px;
 }
-.run-btns {
+.earth-panel details {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.earth-panel details[open] {
+  max-width: 62ch;
+}
+.earth-step > p,
+.earth-score p {
+  font-size: 17px;
+  line-height: 1.45;
+}
+#earth-teach-say {
+  min-height: 4.35em;
+}
+.earth-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 20px;
+}
+.earth-note {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+/* five days at one spot, from dark to bright */
+.earth-days {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.earth-days b {
+  display: block;
+  height: 62px;
+  border: 1px solid var(--line);
+}
+.earth-days span {
+  display: block;
+  margin-top: 7px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.earth-days .keep b {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+.earth-days .keep span {
+  color: var(--ink);
+  font-weight: 650;
+}
+/* the question: a close-up, and four words for it */
+.earth-q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+.earth-close {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--bg-2);
+  overflow: hidden;
+}
+.earth-close img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.earth-close i { /* the square it asks about: half a kilometre of the two that are shown */
+  position: absolute;
+  inset: 37.5%;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 200px rgba(5, 5, 7, 0.16);
+}
+.earth-kinds {
+  display: grid;
   gap: 8px;
 }
-.run-btns .btn,
-.run-bar summary {
-  pointer-events: auto;
+.earth-kinds .btn {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
 }
-.run-stats {
-  display: flex;
-  gap: 34px;
+.earth-kinds i {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-2);
 }
-.run-stats div {
+.earth-kinds .btn.pick {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+.earth-score {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  min-height: 92px;
+  margin-top: 14px;
 }
-.run-stats dt {
-  order: 2;
-  font-size: 14px;
-  color: var(--ink-2);
-}
-.run-stats dd {
-  min-width: 2.6em;
+.earth-score b,
+.earth-answer b {
   font-family: var(--f-display);
   font-weight: var(--f-weight);
   font-stretch: 104%;
-  font-size: 30px;
-  line-height: 1.1;
+  font-size: 62px;
+  line-height: 1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.run-bar details {
-  grid-column: 1 / -1;
+.earth-score b {
+  min-width: 2.05em;
 }
-.run-bar details p {
+.earth-score p {
+  font-size: 15.5px;
   color: var(--ink-2);
 }
-@media (max-width: 860px) {
-  .run-bar-in {
-    grid-template-columns: minmax(0, 1fr);
+.earth-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 18px;
+}
+.earth-form input {
+  min-width: 0;
+  padding: 0 14px;
+  border: 1.5px solid var(--line-2);
+  border-right: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 17px/1 var(--f-body);
+}
+.earth-chips {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin-top: 12px;
+}
+.earth-chips button {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 16px/1.35 var(--f-body);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+.earth-answer {
+  min-height: 190px;
+  margin-top: 18px;
+}
+.earth-answer b {
+  display: block;
+}
+.earth-answer p {
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.earth-answer .earth-read {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+@media (max-width: 999px) {
+  .lab-earth {
+    min-height: 0;
   }
-  .run-stats {
-    order: -1;
-    gap: 26px;
+  .earth-stage {
+    position: relative;
+    inset: auto;
+    height: clamp(300px, min(54svh, 104vw), 620px);
+    margin-top: 10px;
   }
-  .run-btns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .earth-step[data-step='3']:not([hidden]) { /* the answer right under the question, so both can be seen with the map */
+    display: flex;
+    flex-direction: column;
   }
-  .run-btns .btn {
-    padding: 0 8px;
-    font-size: 14.5px;
-    white-space: normal;
+  .earth-step .earth-chips {
+    order: 1;
   }
-  .run-say {
-    bottom: 330px;
+  .earth-step:has(.earth-answer > *) > p:first-child {
+    display: none;
+  }
+  #earth-c {
+    mask-image: linear-gradient(#000 90%, transparent);
+  }
+  .earth-head > *,
+  .earth-step > *,
+  .earth-panel details {
+    max-width: 640px;
+  }
+  .earth-panel details {
+    margin-top: 0;
+  }
+  .earth-days b {
+    height: 46px;
   }
 }
 

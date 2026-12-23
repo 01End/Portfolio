@@ -18,7 +18,7 @@ export function initNav({ lenis, story }) {
     const t = under.dataset.tone;
     const next = t === 'scene' ? (story.state.light > 0.5 ? 'light' : 'dark') : t === 'day' ? (look() === 'light' ? 'light' : 'dark') : t;
     if (next !== tone) nav.dataset.tone = tone = next;
-    const s = t !== 'scene' && under.id !== 'lab' && under.id !== 'sums';
+    const s = t !== 'scene' && under.id !== 'sums' && !(under.id === 'lab' && under.getBoundingClientRect().top > -16); // clear over the lab's opening view, solid once its words slide under
     if (s !== solid) nav.classList.toggle('solid', (solid = s));
     // the page ends before the last section reaches the bar
     const end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4;

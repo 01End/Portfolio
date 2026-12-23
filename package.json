@@ -7,7 +7,7 @@
     "dev": "node scripts/copy-mediapipe.mjs && vite",
     "build": "node scripts/copy-mediapipe.mjs && vite build",
     "preview": "vite preview",
-    "verify": "node scripts/verify_digits.mjs && node scripts/verify_vision.mjs && node scripts/verify_projects.mjs && node scripts/verify_names.mjs && node scripts/verify_horse.mjs && node scripts/verify_robot.mjs"
+    "verify": "node scripts/verify_digits.mjs && node scripts/verify_vision.mjs && node scripts/verify_projects.mjs && node scripts/verify_names.mjs && node scripts/verify_horse.mjs && node scripts/verify_robot.mjs && node scripts/verify_earth.mjs"
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",
