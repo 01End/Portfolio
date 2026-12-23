@@ -8,19 +8,13 @@
 import { createHorse, stepHorse, mulberry, BODY, LEG } from './lab/horse-sim.js';
 import { PARTS } from './lab/horse-figure.js';
 import { toll } from './trails.js';
+import { aim as look, CAM, createDust, DOT, mesh, program } from './dust.js';
 import champion from '../data/horse.json';
 
-export const FAR = 60; // depth range shared with the sand
 const HIST = 48, TEX = 11; // past poses kept per horse; 9 bones, where it is, how it leans
 const SLOW = 0.62, S = 1; // a gallop slowed down enough to see; units per metre
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const TAU = Math.PI * 2;
-
-const CAM = `uniform vec3 eye,cr,cu,cf; uniform vec4 lens; // lens: fov, aspect, pixels per half height, brightness
-vec4 see(vec3 p, out float z){ vec3 v=p-eye; z=dot(v,cf); return vec4(dot(v,cr)*lens.x/lens.y,dot(v,cu)*lens.x,(z/${FAR}.*2.-1.)*z,z); }
-float air(float z){ return exp(-pow(z*.034,2.2)); }`;
-const DOT = `#version 300 es
-precision mediump float; in vec4 c; out vec4 o; void main(){ vec2 p=gl_PointCoord*2.-1.; float a=max(0.,1.-dot(p,p)); o=vec4(c.rgb*a*a,0.); }`;
 
 const BODY_VS = `#version 300 es
 precision highp float; precision highp sampler2D;
@@ -56,24 +50,6 @@ void main(){
   col=mix(vec3(1.,.52,.25)*1.3,col,f);
   c=vec4(col*lit*en*lens.w*air(z)*smoothstep(0.,.06,form)*(1.-die),1.); if(z<.2) gl_Position=vec4(9.,9.,9.,1.);
 }`;
-const SPARK_VS = `#version 300 es
-precision highp float; in vec4 p0; in vec4 v0; in float kind; uniform float t;
-${CAM}
-out vec4 c;
-void main(){ float a=t-p0.w; float life=v0.w; if(a<0.||a>life){ gl_Position=vec4(9.,9.,9.,1.); gl_PointSize=1.; c=vec4(0.); return; }
-  float k=a/life; vec3 p=p0.xyz+v0.xyz*a*(1.-.25*k)-vec3(0.,1.9*a*a,0.); float z; gl_Position=see(p,z); if(z<.2) gl_Position=vec4(9.,9.,9.,1.);
-  float px=lens.z*lens.x/max(z,.1)*(kind<.5?.017:.026); gl_PointSize=clamp(px,1.2,7.);
-  vec3 col=kind<.5?vec3(.62,.60,.57)*(1.-k)*.55:mix(vec3(1.,.88,.72),vec3(.95,.14,.05),smoothstep(0.,.7,k))*(1.-k)*1.3;
-  c=vec4(col*min(1.,px*px/1.44)*lens.w*air(z),1.); }`;
-const PRINT_VS = `#version 300 es
-precision highp float; in vec2 q; in vec4 at; in vec4 dir; uniform float t;
-${CAM}
-out vec3 u;
-void main(){ float a=t-at.w; vec3 n=normalize(vec3(-dir.z,1.,-dir.w)); vec3 f=normalize(vec3(dir.x,dir.x*dir.z+dir.y*dir.w,dir.y)); vec3 r=cross(f,n); float z; gl_Position=see(at.xyz+n*.02+(f*q.y+r*q.x)*.12,z); gl_Position.z-=.0006*z; u=vec3(q,a); if(a<0.||a>11.||z<.2) gl_Position=vec4(9.,9.,9.,1.); }`;
-const PRINT_FS = `#version 300 es
-precision highp float; in vec3 u; uniform vec4 lens; out vec4 o;
-void main(){ float r=length(u.xy*vec2(1.12,1.)); float hoof=smoothstep(.66,.42,r)*(.35+.65*smoothstep(.12,.40,r))*smoothstep(-.62,-.30,u.y+abs(u.x)*.4); float k=u.z/11.; vec3 c=mix(mix(vec3(1.,.80,.60),vec3(.80,.20,.08),smoothstep(0.,.05,k)),vec3(.20,.018,.01),smoothstep(.05,.45,k)); o=vec4((c*hoof*.8+c*.20*max(0.,1.-r))*(1.-k)*lens.w,0.); }`;
-
 // how deep a point is inside a part: below 0 it is within the skin
 const inside = ([, x0, y0, r0, x1, y1, r1, , deep, z0], x, y, z) => { const dx = x1 - x0, dy = y1 - y0, s = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - x0 - dx * s, y - y0 - dy * s, (z - z0) / deep) - mix(r0, r1, s); };
 function solid(n, seed = 9) {
@@ -100,37 +76,13 @@ function solid(n, seed = 9) {
 }
 
 export function createHerd({ gl, land, max, points }) {
-  const NP = points || (max > 5 ? 6500 : 3800), SP = 3072, PR = 420;
-  const W = Float64Array.from(champion.w), make = (vs, fs) => {
-    const p = gl.createProgram();
-    for (const [k, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); }
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const U = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); U[name] = gl.getUniformLocation(p, name); }
-    return { p, U };
-  };
-  const bodyP = make(BODY_VS, DOT), sparkP = make(SPARK_VS, DOT), printP = make(PRINT_VS, PRINT_FS);
-  // a vertex array over one buffer: [name, size, offset], all floats
-  function mesh(prog, data, stride, attrs, step = 0) {
-    const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
-    for (const [name, size, off] of attrs) { const l = gl.getAttribLocation(prog.p, name); if (l < 0) continue; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride * 4, off * 4); gl.vertexAttribDivisor(l, step); }
-    return { vao, buf };
-  }
-  const bodyM = mesh(bodyP, solid(NP), 11, [['a', 4, 0], ['b', 4, 4], ['nrm', 3, 8]]);
-  const sparks = new Float32Array(SP * 9).fill(-99), sparkM = mesh(sparkP, sparks, 9, [['p0', 4, 0], ['v0', 4, 4], ['kind', 1, 8]]); let sN = 0;
-  const prints = new Float32Array(PR * 8).fill(-99), printM = mesh(printP, prints, 8, [['at', 4, 0], ['dir', 4, 4]], 1); let pN = 0;
-  { const l = gl.getAttribLocation(printP.p, 'q'); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); }
+  const NP = points || (max > 5 ? 6500 : 3800), W = Float64Array.from(champion.w), dust = createDust({ gl, land }), { spark, print } = dust;
+  const bodyP = program(gl, BODY_VS, DOT), bodyM = mesh(gl, bodyP, solid(NP), 11, [['a', 4, 0], ['b', 4, 4], ['nrm', 3, 8]]);
   gl.bindVertexArray(null);
   const tex = gl.createTexture(), poses = new Float32Array(TEX * HIST * max * 4);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, TEX, HIST * max, 0, gl.RGBA, gl.FLOAT, poses);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
   gl.activeTexture(gl.TEXTURE0);
-
-  function upload(m, arr, stride, from, n, cap) { // a ring buffer: write what is new, in one or two pieces
-    gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
-    const a = Math.min(n, cap - from); gl.bufferSubData(gl.ARRAY_BUFFER, from * stride * 4, arr, from * stride, a * stride);
-    if (n > a) gl.bufferSubData(gl.ARRAY_BUFFER, 0, arr, 0, (n - a) * stride);
-  }
-  function spark(x, y, z, vx, vy, vz, life, kind, t) { sparks.set([x, y, z, t, vx, vy, vz, life, kind], (sN++ % SP) * 9); }
 
   // ---------------- running ----------------
   const horses = Array.from({ length: max }, () => null);
@@ -171,8 +123,7 @@ export function createHerd({ gl, land, max, points }) {
     h.x += c * sim.q[0] * S; h.z += s * sim.q[0] * S;
     for (let k = 0; k < 4; k++) if (sim.contact[k] > 0.35 && was[k] <= 0.35 && h.form > 0.6) {
       const A = sim.q[3 + k * 2], B = sim.q[4 + k * 2], f = (Math.cos(sim.q[2]) * BODY.hipX[k] + LEG.l1 * Math.sin(A) + LEG.l2 * Math.sin(B) + 0.04) * S, l = (k % 2 ? -1 : 1) * 0.125 * S;
-      const X = h.x + c * f - s * l, Z = h.z + s * f + c * l, y = land(X, Z), e = 0.05;
-      prints.set([X, y, Z, t, c, s, (land(X + e, Z) - y) / e, (land(X, Z + e) - y) / e], (pN++ % PR) * 8);
+      const X = h.x + c * f - s * l, Z = h.z + s * f + c * l, y = land(X, Z); print(X, Z, c, s, t);
       for (let i = 0; i < 6; i++) { const w = Math.random() * TAU, v = 0.2 + Math.random() * 0.5; spark(X, y + 0.03, Z, Math.cos(w) * v - c * 0.5, 0.5 + Math.random() * 1.1, Math.sin(w) * v - s * 0.5, 0.5 + Math.random() * 0.6, i < 2 ? 1 : 0, t); }
     }
     steer(h, far); h.dir += h.turn / 60; h.lean += (clamp(h.turn * sim.v[0] * 0.055, -0.3, 0.3) - h.lean) * 0.08;
@@ -192,10 +143,7 @@ export function createHerd({ gl, land, max, points }) {
       const h = horses[i] = { i, n: 0, form, die: 0, out: false, born: clock + i * 1e-4, birth: [x, land(x, z), z], wait: 0, lag: 0 };
       stand(h, x, z, dir, 2.6); return h;
     },
-    burst(x, z, t, power = 1) { // sand and embers thrown up by an impact
-      const y = land(x, z);
-      for (let i = 0; i < 620 * power; i++) { const a = Math.random() * TAU, k = Math.random(), v = (0.4 + 2.7 * k) * (0.6 + 0.4 * power); spark(x, y + 0.05, z, Math.cos(a) * v, (1 + Math.random() * 3.6) * (1.25 - k * 0.7), Math.sin(a) * v, 0.8 + Math.random() * 1.5, Math.random() < 0.4 ? 1 : 0, t); }
-    },
+    burst: dust.burst,
     // dt in real seconds; way(h) → a function telling how far any point is from where that horse is going
     step(dt, t, way) {
       clock += dt;
@@ -209,14 +157,11 @@ export function createHerd({ gl, land, max, points }) {
     draw(cam, t, lift) {
       if (cam.bright <= 0) return;
       gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-      const use = ({ p, U }) => { gl.useProgram(p); gl.uniform3f(U.eye, ...cam.eye); gl.uniform3f(U.cr, ...cam.r); gl.uniform3f(U.cu, ...cam.u); gl.uniform3f(U.cf, ...cam.f); gl.uniform4f(U.lens, cam.fov, cam.aspect, cam.px, cam.bright); gl.uniform1f(U.t, t); return U; };
-      if (pN !== api.p0) { const n = Math.min(PR, pN - (api.p0 || 0)); upload(printM, prints, 8, (pN - n) % PR, n, PR); api.p0 = pN; }
-      if (sN !== api.s0) { const n = Math.min(SP, sN - (api.s0 || 0)); upload(sparkM, sparks, 9, (sN - n) % SP, n, SP); api.s0 = sN; }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TEX, HIST * max, gl.RGBA, gl.FLOAT, poses);
-      if (pN) { use(printP); gl.bindVertexArray(printM.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(PR, pN)); }
-      const U = use(bodyP); gl.uniform1i(U.pose, 1); gl.bindVertexArray(bodyM.vao);
+      dust.drawPrints(cam, t);
+      const U = look(gl, bodyP, cam, t); gl.uniform1i(U.pose, 1); gl.bindVertexArray(bodyM.vao);
       for (const h of horses) if (h) { gl.uniform1f(U.row, h.i); gl.uniform1f(U.now, h.n - 1 + Math.min(1, h.lag)); gl.uniform1f(U.form, h.form); gl.uniform1f(U.die, h.die); gl.uniform3f(U.birth, ...h.birth); if (lift) gl.uniform3f(U.eye, cam.eye[0], cam.eye[1] - lift(h.x, h.z), cam.eye[2]); gl.drawArrays(gl.POINTS, 0, NP); }
-      if (sN) { use(sparkP); gl.bindVertexArray(sparkM.vao); gl.drawArrays(gl.POINTS, 0, Math.min(SP, sN)); }
+      dust.drawSparks(cam, t);
       gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.activeTexture(gl.TEXTURE0);
     },
   };

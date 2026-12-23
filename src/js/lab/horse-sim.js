@@ -220,14 +220,14 @@ export function evaluate(W, ground, { seconds = 8, pushAt = -1, push = 0, x = 0,
 // little noise added and the same noise removed; step toward what ran further.
 export function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W = null, gen: from = 0 } = {}) {
+export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W = null, gen: from = 0, size = N_W } = {}) {
   const rnd = mulberry(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
-  const w = W ? Float64Array.from(W) : Float64Array.from({ length: N_W }, () => gauss() * 0.08);
-  const m = new Float64Array(N_W), s = new Float64Array(N_W);
+  const w = W ? Float64Array.from(W) : Float64Array.from({ length: size }, () => gauss() * 0.08);
+  const m = new Float64Array(size), s = new Float64Array(size);
   let gen = 0, sg = sigma, rate = lr; // `from`: generations it already has behind it
-  const noise = Array.from({ length: pairs }, () => new Float64Array(N_W));
-  const tmp = new Float64Array(N_W);
+  const noise = Array.from({ length: pairs }, () => new Float64Array(size));
+  const tmp = new Float64Array(size);
   return {
     get w() { return w; }, get gen() { return from + gen; }, get sigma() { return sg; }, gauss, rnd,
     tune(s, r) { sg = s; rate = r; },
@@ -236,10 +236,10 @@ export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W
       const res = [];
       for (let p = 0; p < pairs; p++) {
         const e = noise[p];
-        for (let i = 0; i < N_W; i++) e[i] = gauss();
-        for (let i = 0; i < N_W; i++) tmp[i] = w[i] + sg * e[i];
+        for (let i = 0; i < size; i++) e[i] = gauss();
+        for (let i = 0; i < size; i++) tmp[i] = w[i] + sg * e[i];
         const a = fitness(tmp, p);
-        for (let i = 0; i < N_W; i++) tmp[i] = w[i] - sg * e[i];
+        for (let i = 0; i < size; i++) tmp[i] = w[i] - sg * e[i];
         const b = fitness(tmp, p);
         res.push({ p, a, b, best: Math.max(a, b) });
       }
@@ -247,11 +247,11 @@ export function createLearner({ seed = 1, pairs = 24, sigma = 0.07, lr = 0.06, W
       const all = res.flatMap((r) => [[r.a, r.p, 1], [r.b, r.p, -1]]).sort((x, y) => y[0] - x[0]);
       const L = all.length; let tot = 0;
       const util = all.map((_, i) => { const u = Math.max(0, Math.log(L / 2 + 1) - Math.log(i + 1)); tot += u; return u; });
-      const g = new Float64Array(N_W);
-      all.forEach(([, p, sg], i) => { const u = util[i] / tot - 1 / L; if (!u) return; const e = noise[p]; for (let j = 0; j < N_W; j++) g[j] += u * sg * e[j]; });
+      const g = new Float64Array(size);
+      all.forEach(([, p, sg], i) => { const u = util[i] / tot - 1 / L; if (!u) return; const e = noise[p]; for (let j = 0; j < size; j++) g[j] += u * sg * e[j]; });
       gen++;
       const b1 = 0.9, b2 = 0.99;
-      for (let j = 0; j < N_W; j++) {
+      for (let j = 0; j < size; j++) {
         m[j] = b1 * m[j] + (1 - b1) * g[j]; s[j] = b2 * s[j] + (1 - b2) * g[j] * g[j];
         w[j] += (rate * (m[j] / (1 - b1 ** gen))) / (Math.sqrt(s[j] / (1 - b2 ** gen)) + 1e-8) - 0.0015 * w[j] * rate;
       }

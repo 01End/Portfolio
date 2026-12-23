@@ -115,6 +115,7 @@ main {
   line-height: 1.42;
   text-align: right;
   text-wrap: balance;
+  text-shadow: 0 0 10px rgba(5, 5, 7, 0.9), 0 1px 3px rgba(5, 5, 7, 0.8); /* a robot may pass behind it */
 }
 /* moonlight can fall behind the caption: a shade keeps it readable */
 .hero-note::before {

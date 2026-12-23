@@ -6,7 +6,8 @@
 // and to the left on the way back up. They are the lab's horses: same physics,
 // same self-taught brain, drawn by herd.js.
 // ------------------------------------------------------------------
-import { createHerd, FAR } from './herd.js';
+import { FAR } from './dust.js';
+import { createHerd } from './herd.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const ease = (k) => { const t = clamp(k, 0, 1); return t * t * (3 - 2 * t); };
