@@ -19,8 +19,8 @@ const WALK = Float64Array.from(skills.walk);
 
 const LESSONS = 130; // generations, then it is good enough and your computer can rest
 
-export async function createRobots({ gl, land, room, max, url, live, onFall, onLesson }) {
-  const figure = await createFigure({ gl, url }), dust = createDust({ gl, land, soles: true });
+export async function createRobots({ gl, land, room, max, url, logo, live, onFall, onLesson }) {
+  const figure = await createFigure({ gl, url, logo }), dust = createDust({ gl, land, soles: true });
   let brain = live ? null : WALK, sure = live ? 0 : 1, clock = 0, learned = 0; // the newest brain, how much it can do (0 to 1), and how many tries that took
   const list = Array.from({ length: max + 1 }, () => null); // one place to spare, for the one that is fading away
   // ---- the lessons: one generation at a time, and only while somebody is looking ----
@@ -85,21 +85,24 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
     }
   }
   // the picture of a robot at this moment
-  function dress(r, t, eye) {
+  function dress(r, t, fixed) {
     const { sim } = r, c = Math.cos(r.dir), s = Math.sin(r.dir), base = land(r.x, r.z), q = sim.q, walkK = r.mode === 'walk' ? 1 : 0; r.base = base; r.easy = mix(r.easy || 0, walkK, 0.08);
     const load = (sim.touch[0] + sim.touch[1] - sim.touch[2] - sim.touch[3]) / 330; r.sway = mix(r.sway || 0, clamp(load, -1, 1) * 0.05 * r.easy, 0.18);
     r.tilt = -(land(r.x - s * 0.3, r.z + c * 0.3) - land(r.x + s * 0.3, r.z - c * 0.3)) / 0.6 * -1; r.lean = mix(r.lean || 0, clamp(r.turn * 0.10, -0.12, 0.12), 0.1);
     // the head turns to whatever it is interested in, as far as a neck allows
     let look = [0, 0]; if (r.see) { const X = r.see[0] - r.x, Y = r.see[1] - (base + 1.9), Z = r.see[2] - r.z, f = X * c + Z * s, l = X * s - Z * c; look = [clamp(Math.atan2(l, f), -1.1, 1.1), clamp(-Math.atan2(Y, Math.hypot(X, Z)), -0.6, 0.6)]; if (Math.atan2(Math.abs(l), f) > 2.2) look = [0, 0]; }
-    r.look = r.look || [0, 0]; for (let i = 0; i < 2; i++) r.look[i] += (look[i] * r.easy - r.look[i]) * 0.07;
-    bones(r.bones, { q, x: r.x, z: r.z, dir: r.dir, base: 0, lean: r.lean, sway: r.sway, turn: (q[3] - q[6]) * 0.12 * r.easy, look: [r.look[0], r.look[1] + 0.12 + (1 - r.easy) * 0.2], spread: 0.10 + 0.25 * (1 - r.easy) });
-    r.mid = r.bones[7] + 0.10 * S; void eye;
+    r.look = r.look || [0, 0]; for (let i = 0; i < 2; i++) r.look[i] = fixed ? fixed[i] : r.look[i] + (look[i] * r.easy - r.look[i]) * 0.07;
+    bones(r.bones, { q, x: r.x, z: r.z, dir: r.dir, base: 0, lean: r.lean, sway: r.sway, turn: (q[3] - q[6]) * 0.12 * r.easy, look: [r.look[0], r.look[1] + (fixed ? 0 : 0.12 + (1 - r.easy) * 0.2)], spread: 0.10 + 0.25 * (1 - r.easy) });
+    r.mid = r.bones[7] + 0.10 * S;
   }
   // how much moonlight gets to its feet and its head, past the dunes
   function dusk(r, sun) { r.dusk = r.dusk || [1, 1]; [0.25, 1.75].forEach((h, i) => { let k = 1; for (let d = 0.6; d < 16; d *= 1.22) { const gap = r.base + h + sun[1] * d - land(r.x + sun[0] * d, r.z + sun[2] * d); k = Math.min(k, (12 * gap) / d); } const v = clamp(k, 0, 1); r.dusk[i] += (v * v * (3 - 2 * v) - r.dusk[i]) * 0.25; }); }
 
   // the one that has been here longest fades away, one nobody can see first
-  function retire(here) { const worth = (r) => r.born - (room(r.x, r.z) > 3 ? 1e3 : 0); (here.length > 1 ? here.filter((r) => !r.first) : here).reduce((a, b) => (worth(a) < worth(b) ? a : b)).out = true; } // the very first one stays
+  function retire(here) {
+    const worth = (r) => r.born - (room(r.x, r.z) > 3 ? 1e3 : 0), may = here.filter((r) => !r.held), pool = may.length > 1 ? may.filter((r) => !r.first) : may; // the very first one stays
+    if (pool.length) pool.reduce((a, b) => (worth(a) < worth(b) ? a : b)).out = true; return pool.length > 0;
+  }
   const present = () => list.filter((r) => r && !r.out && !r.sky);
 
   const api = {
@@ -107,7 +110,7 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
     get count() { return list.filter((r) => r && !r.out).length; }, stats, WALK, get brain() { return brain; },
     // one more robot, on the sand where it landed. how: 'down' lies there, 'walk' is up already
     rise(x, z, dir, { mode = 'down', wait = 1, awake = 1, brain: own = null } = {}) {
-      for (let here; (here = present()).length >= max;) retire(here); // too many
+      while (present().length >= max && retire(present())); // too many
       let i = list.findIndex((r) => !r); if (i < 0) i = Math.max(0, list.findIndex((r) => r.out));
       const r = list[i] = { i, first: !list.some(Boolean), x, z, dir, turn: 0, mode, wait, awake, heat: 0, dust: 0.5, power: 0, look: [0, 0], dusk: [1, 1], falls: 0, tries: 0, idea: 0, gone: 0, want: 0.2, calm: 0, since: 0, born: clock + i * 1e-4, bones: new Float32Array(16 * 12), brain: own, sim: null, sure };
       r.sim = createRobot(0, under(r), mode === 'walk' ? {} : { pitch: -1.1, lift: 0.05, pose: REST.map((v, k) => v + (k ? Math.sin(k * 5.1 + i) * 0.5 : 0)) }); if (mode !== 'walk') { r.sim.soft = 0.15; for (let k = 0; k < 40; k++) { stepRobot(r.sim, null, under(r)); r.sim.q[0] = 0; } }
@@ -118,13 +121,24 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
     flying(r, [x, y, z], u, from, to, t) { r.x = x; r.z = z; r.dir = Math.atan2(to[2] - from[2], to[0] - from[0]); const q = r.sim.q, k = u * r.spin; q[0] = 0; q[1] = y / S; q[2] = -k; const f = (i, a) => { q[i] = a; }; const flap = Math.sin(t * 9) * 0.25; f(3, -k + 1.0 + flap); f(4, -k - 0.4 + flap); f(5, -k - 0.6); f(6, -k + 0.2 - flap); f(7, -k - 1.1 - flap); f(8, -k - 1.2); f(9, -k + 1.9 + flap); f(10, -k + 1.4); f(11, -k + 2.6 - flap); f(12, -k + 2.0); r.heat = 1; r.dusk = [1, 1]; dress(r, t); },
     land(r, x, z, dir) { r.sky = false; r.x = x; r.z = z; r.dir = dir; r.sim = createRobot(0, under(r), { pitch: -1.1, lift: 0.05, pose: REST.map((v, k) => v + (k ? Math.sin(k * 5.1 + r.i) * 0.5 : 0)) }); r.sim.soft = 0.15; r.mode = 'down'; r.wait = 1.2; },
     lampAt(r) { const c = Math.cos(r.dir + r.look[0] * -1), s = Math.sin(r.dir + r.look[0] * -1), o = 2 * 12, X = r.bones[o + 3] + c * 0.75, Z = r.bones[o + 11] + s * 0.75; return [X, Math.max(r.base + 0.5, r.bones[o + 7] - 0.35), Z]; },
-    fewer() { max = Math.max(2, max - 2); for (let here; (here = present()).length > max;) retire(here); }, // for machines that cannot keep up
-    step(dt, t, way) { clock += dt; ideas = 1; lesson(); for (const r of list) { if (!r) continue; if (r.out && (r.awake -= dt * 1.6) <= 0) { list[r.i] = null; continue; } r.sure += ((r.brain ? 1 : sure) - r.sure) * Math.min(1, dt * 1.5); r.power += ((r.sky || r.mode === 'down' ? 0.25 : 1) - r.power) * Math.min(1, dt * 3); r.heat = r.sky ? 1 : Math.max(0, r.heat - dt * 0.24); if (r.sky) continue; r.lag = Math.min(5, (r.lag || 0) + dt * 60 * PACE); const far = way(r); while (r.lag >= 1) { r.lag--; run(r, far, t); } dress(r, t); } },
+    // the one you go into: it stops, or gets up, and turns to whoever is coming
+    hold(r, [ex, ey, ez]) {
+      const to = Math.atan2(ez - r.z, ex - r.x) + 0.38, g = { x: r.x, z: r.z, dir: to }, q = Float64Array.from(r.sim.q), full = TAU * Math.round(q[2] / TAU); for (let i = 2; i < q.length; i++) q[i] -= full;
+      r.held = { q, dir: r.dir, look: [...r.look], easy: r.easy || 0, to: createRobot(0, under(g), {}).q, turn: Math.atan2(Math.sin(to - r.dir), Math.cos(to - r.dir)), see: [ex, ey, ez] }; r.turn = 0; return r;
+    },
+    pose(r, k, t) {
+      const h = r.held, q = r.sim.q; for (let i = 0; i < q.length; i++) q[i] = mix(h.q[i], h.to[i], k); q[0] = 0; q[1] += 0.0025 * Math.sin(t * 1.4) * k; r.sim.touch.fill(0);
+      r.dir = h.dir + h.turn * k; r.easy = mix(h.easy, 1, k); const c = Math.cos(r.dir), s = Math.sin(r.dir), X = h.see[0] - r.x, Z = h.see[2] - r.z, Y = h.see[1] - (land(r.x, r.z) + 1.18 * S), f = X * c + Z * s, l = X * s - Z * c;
+      const mode = r.mode; r.mode = 'walk'; dress(r, t, [mix(h.look[0], clamp(Math.atan2(l, f), -1.1, 1.1), k), mix(h.look[1] + 0.12, clamp(-Math.atan2(Y, Math.hypot(X, Z)) * 0.8, -0.45, 0.45), k)]); r.mode = mode;
+    },
+    free(r) { r.held = null; r.sim = createRobot(0, under(r), {}); r.sim.soft = 1; ready(r.sim); r.mode = 'walk'; r.want = 0.6; r.calm = r.since = r.gone = r.lag = 0; r.exit = null; },
+    fewer() { max = Math.max(2, max - 2); while (present().length > max && retire(present())); }, // for machines that cannot keep up
+    step(dt, t, way) { clock += dt; ideas = 1; lesson(); for (const r of list) { if (!r) continue; if (r.out && (r.awake -= dt * 1.6) <= 0) { list[r.i] = null; continue; } r.sure += ((r.brain ? 1 : sure) - r.sure) * Math.min(1, dt * 1.5); r.power += ((r.sky || (r.mode === 'down' && !r.held) ? 0.25 : 1) - r.power) * Math.min(1, dt * 3); r.heat = r.sky ? 1 : Math.max(0, r.heat - dt * 0.24); if (r.sky || r.held) continue; r.lag = Math.min(5, (r.lag || 0) + dt * 60 * PACE); const far = way(r); while (r.lag >= 1) { r.lag--; run(r, far, t); } dress(r, t); } },
     // before the sand is drawn, which needs the shadows
     shadows(sun) { const on = list.filter(Boolean); for (const r of on) if (!r.sky) dusk(r, sun); figure.shadows(on, sun); },
     draw(cam, t, light) {
       const on = list.filter(Boolean); figure.draw(on, cam, t, light); if (cam.bright <= 0) return;
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); dust.drawPrints(cam, t); dust.drawSparks(cam, t); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); dust.drawPrints(cam, t); dust.drawSparks(cam, t); figure.flares(on, cam, t); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true);
     },
   };
   return api;

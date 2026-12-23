@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
 // What is thrown up and what is left behind: sparks, sand and prints, drawn on the
-// GPU from two ring buffers. The horses (herd.js) and the robots (robots.js) share it,
+// GPU from two ring buffers. The robots (robots.js) use it,
 // with the camera and the small WebGL helpers both of them use.
 // ------------------------------------------------------------------
 export const FAR = 60; // depth range shared with the sand

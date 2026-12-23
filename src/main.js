@@ -102,7 +102,7 @@ initScrollbar(lenis);
 if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune, __crossing: crossing });
 
 // Dark, then something falls out of the sky, burning. Your eyes find the name, the
-// moon rises over the dunes, and the robot in the crater tries to stand up.
+// moon rises over the dunes, and the robot tries to stand up.
 const words = '.hero-say > *, .hero-note';
 if (!reduced) gsap.set(words, { y: 18, opacity: 0 });
 let shown = reduced;
@@ -113,7 +113,6 @@ if (dune) {
     if (reduced) return;
     gsap.to(dune.M, { open: 1, duration: 0.9, ease: 'power1.out' });
     gsap.delayedCall(0.45, () => dune.begin(performance.now() / 1000));
-    gsap.to(dune.M, { crater: 1, duration: 0.3, delay: 1.7 });
     gsap.delayedCall(1.75, showWords);
     gsap.to(dune.M, { rise: 1, duration: 4, ease: 'power2.inOut', delay: 2.5 });
   }).catch((e) => { if (import.meta.env.DEV) console.error(e); noDune(); showWords(); });

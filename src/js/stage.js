@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
 // The stage: a tall section with a sticky viewport. Scroll progress
-// p (0 → 1) fades the hero out, flies down the sand to the light at the
-// crater, which opens onto the network, and brings up the interactive controls: draw a digit,
+// p (0 → 1) fades the hero out, flies past the name on a robot's chest and into its red
+// eye, which opens onto the network, and brings up the interactive controls: draw a digit,
 // load a held-out test digit, ask it why (input-gradient saliency),
 // slide the input into a real digit of another class and mark where
 // the prediction flips, break the network (switch neurons off), or
@@ -18,7 +18,7 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t
 const pct = (v, d = 1) => (Number.isFinite(v) ? (v * 100).toFixed(d) + '%' : '–');
 const $ = (id) => document.getElementById(id);
 
-const DIVE = 0.38; // the share of the stage spent flying down to the light
+const DIVE = 0.47; // the share of the stage spent flying into the robot's eye
 
 export function initStage({ dune, reduced, story, projects }) {
   const stage = $('stage'), view = $('stage-view'), canvas = $('gl');
@@ -39,7 +39,7 @@ export function initStage({ dune, reduced, story, projects }) {
     return span > 0 ? clamp(-r.top / span, 0, 1) : 0;
   };
   function applyUI(p) {
-    const heroOut = smooth(0.01, 0.13, p), netIn = smooth(DIVE + 0.02, 0.54, p);
+    const heroOut = smooth(0.01, 0.13, p), netIn = smooth(DIVE + 0.01, 0.57, p);
     heroUI.style.opacity = String(1 - heroOut);
     heroUI.style.transform = `translateY(${heroOut * 60}px)`;
     heroUI.classList.toggle('off', heroOut > 0.4);
@@ -389,7 +389,7 @@ export function initStage({ dune, reduced, story, projects }) {
     if (dune) { duneC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) dune.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
     const told = story.read(p); // the numbers and colours of the work follow the scroll even without WebGL
     // until the light opens, nothing behind it can be seen, so nothing is drawn
-    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.2, 0.56, p), netIn, mx, my, head: cam.head, story: told });
+    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.32, 0.6, p), netIn, mx, my, head: cam.head, story: told });
   }
   // a click on the sand drops a robot there; the others follow the pointer
   const onSand = (e) => view.classList.contains('on-sand') && !e.target.closest('a, button');
