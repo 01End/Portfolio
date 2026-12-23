@@ -372,11 +372,11 @@ export function initStage({ dune, reduced, story, projects }) {
   });
 
   // ---------------- frame loop ----------------
-  let running = false, last = 0, mx = 0, my = 0;
+  let running = false, last = 0, was = -1, mx = 0, my = 0;
   window.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
   function frame(now) {
     if (!visible) { running = false; return; }
-    running = true;
+    running = true; requestAnimationFrame(frame); // first, so that nothing that goes wrong below can stop the page
     const t = now / 1000;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
@@ -384,16 +384,17 @@ export function initStage({ dune, reduced, story, projects }) {
     const { netIn } = applyUI(p);
     const dive = clamp(p / DIVE, 0, 1), closed = dune && dune.ready && dive < dune.OPENS;
     view.classList.toggle('on-sand', !!dune && dune.ready && dive < 0.12);
+    if (dive !== was) view.style.setProperty('--dive', (was = dive).toFixed(3));
     $('labels').style.visibility = scene && !closed ? '' : 'hidden';
     if (dune) { duneC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) dune.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
     const told = story.read(p); // the numbers and colours of the work follow the scroll even without WebGL
     // until the light opens, nothing behind it can be seen, so nothing is drawn
     if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.2, 0.56, p), netIn, mx, my, head: cam.head, story: told });
-    requestAnimationFrame(frame);
   }
   // a click on the sand drops a robot there; the others follow the pointer
   const onSand = (e) => view.classList.contains('on-sand') && !e.target.closest('a, button');
   view.addEventListener('click', (e) => { if (!onSand(e)) return; const r = view.getBoundingClientRect(); dune.call(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); if (reduced) kick(); });
+  view.addEventListener('mousedown', (e) => { if (e.detail > 1 && onSand(e)) e.preventDefault(); }); // clicking fast should not select the words
   view.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !onSand(e)) return; const r = view.getBoundingClientRect(); dune.beckon(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); });
   function kick() { if (!running) requestAnimationFrame(frame); }
   kick();

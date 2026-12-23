@@ -81,7 +81,7 @@ in vec2 p; void main(){ gl_Position=vec4(p,0,1); }`;
 const B = (f) => [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6];
 const D = (f) => [-((1 - f) ** 2) / 2, (3 * f * f - 4 * f) / 2, (-3 * f * f + 2 * f + 1) / 2, (f * f) / 2];
 
-export function createDune({ canvas, reduced, words, onRobot }) {
+export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) return null;
   let raw = null, n = 0, info = null, P = null, bots = null, trails = null;
@@ -137,10 +137,15 @@ export function createDune({ canvas, reduced, words, onRobot }) {
   function fall(x, z, t, first = false) {
     const c = view(t, 0), y = ground(x, z), k = first ? [-1.5, 13, 9] : [5 + Math.random() * 4, 11, 6]; // it comes from the sky ahead, across the view
     const f = [c.look[0] - c.eye[0], c.look[2] - c.eye[2]], m = Math.hypot(...f), F = [f[0] / m, f[1] / m];
-    const bot = bots.drop();
-    falls.push({ bot, to: [x, y, z], from: [x + F[0] * k[2] - F[1] * k[0], y + k[1], z + F[1] * k[2] + F[0] * k[0]], t0: t, dur: first ? 1.35 : 0.95, first });
+    falls.push({ bot: null, to: [x, y, z], from: [x + F[0] * k[2] - F[1] * k[0], y + k[1], z + F[1] * k[2] + F[0] * k[0]], t0: t, dur: first ? 1.35 : 0.95, first });
+  }
+  // a free place near the one that was asked for: nobody lands on somebody else
+  function clear(x, z) {
+    const taken = [...bots.list.filter((r) => r && !r.sky && !r.out).map((r) => [r.x, r.z]), ...falls.map((f) => [f.to[0], f.to[2]])], free = (X, Z) => Math.max(Math.abs(X), Math.abs(Z)) < L * 0.47 && taken.every(([a, b]) => Math.hypot(a - X, b - Z) > 1.8);
+    for (let k = 0; k < 40; k++) { const d = 0.55 * Math.sqrt(k), X = x + d * Math.cos(k * 2.4), Z = z + d * Math.sin(k * 2.4); if (free(X, Z)) return [X, Z]; } return [x, z];
   }
   function land1(s, t) {
+    s.bot ||= bots.drop();
     const [x, , z] = s.to; M.jolt = s.first ? 1 : 0.6; flash = { at: [x, s.to[1] + 0.9, z], t0: t, k: s.first ? 1.5 : 1 };
     waves.push({ x, z, t0: t, k: s.first ? 1 : 0.7 }); if (waves.length > RN) waves.shift();
     bots.burst(x, z, t, s.first ? 1 : 0.6);
@@ -189,7 +194,7 @@ export function createDune({ canvas, reduced, words, onRobot }) {
     bots.list.forEach((h, i) => { if (h && !h.sky && i < LN - 1) { const [a, b, c] = bots.lampAt(h); ballU.set([a, b, c, h.power * 0.55], (i + 1) * 4); } }); // the light in each face, thrown on the sand ahead
     let r = 0; for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], a = t - w.t0; if (a > 2.6) { waves.splice(i, 1); continue; } ringU.set([w.x, w.z, 0.2 + 7.5 * a * (1 - 0.13 * a), 0.42 * w.k * Math.exp(-a * 1.5) * smooth(0, 0.12, a)], r++ * 4); }
     let lamp = [0, 0, 0, 0], tail = [0, 0, 0, 0]; const s = falls[0];
-    if (s) { const u = clamp((t - s.t0) / s.dur, 0, 1), k = u ** 1.25, p = s.from.map((v, i) => mix(v, s.to[i], k)), b = s.from.map((v, i) => mix(v, s.to[i], Math.max(0, k - 0.34))); s.at = p; s.u = u; lamp = [p[0], p[1] + 0.1, p[2], smooth(0, 0.25, u) * (0.55 + 0.45 * u)]; tail = [...b, smooth(0, 0.12, u)]; }
+    if (s) { s.bot ||= bots.drop(); /* only the one that is falling exists; the others wait their turn */ const u = clamp((t - s.t0) / s.dur, 0, 1), k = u ** 1.25, p = s.from.map((v, i) => mix(v, s.to[i], k)), b = s.from.map((v, i) => mix(v, s.to[i], Math.max(0, k - 0.34))); s.at = p; s.u = u; lamp = [p[0], p[1] + 0.1, p[2], smooth(0, 0.25, u) * (0.55 + 0.45 * u)]; tail = [...b, smooth(0, 0.12, u)]; }
     else if (flash) { const a = t - flash.t0, w = flash.k * 1.15 * Math.exp(-a * 1.7); if (w < 0.01) flash = null; else lamp = [...flash.at, w]; }
     return { rings: r, lamp, tail };
   }
@@ -238,7 +243,7 @@ export function createDune({ canvas, reduced, words, onRobot }) {
     if (dive < 0.7) bots.draw({ eye: c.eye, ...axes(c), fov: c.fov, aspect: canvas.width / canvas.height, px: canvas.height / 2, bright: M.open * (1 - smooth(0.5, 0.68, dive)) }, t, { sun: sunN, moon: M.rise, expo, glow, lamp, size });
   }
   // one animation frame; the picture gets a little coarser on machines that cannot keep up
-  let slow = 16, frames = 0, seen = 0;
+  let slow = 16, frames = 0, spent = 0, seen = 0;
   function frame(t, dt, dive, ptr) {
     if (!ready) return;
     if (reduced) { const k = [W, H, dive, scale, bots.count].join(); if (k === key) return; key = k; draw(still, dive); return; }
@@ -246,7 +251,8 @@ export function createDune({ canvas, reduced, words, onRobot }) {
     if (falls.length && t - falls[0].t0 >= falls[0].dur) { land1(falls.shift(), t); if (falls[0]) falls[0].t0 = Math.max(falls[0].t0, t); }
     if (dive < 0.7) { const c = view(t, 0); const at = lure.at && t < lure.until ? [lure.at[0], ground(...lure.at) + 0.6, lure.at[1]] : null; for (const r of bots.list) if (r) r.see = at || (Math.hypot(r.x - c.eye[0], r.z - c.eye[2]) < 7.5 ? c.eye : null); bots.step(real, t, way); } // they look at your pointer, or at you as they pass
     const ease = 1 - Math.exp(-dt * 3.2); M.x += (ptr.x - M.x) * ease; M.y += (ptr.y - M.y) * ease; M.pulse *= Math.exp(-dt * 2.4); M.jolt *= Math.exp(-dt * 5);
-    if (++frames > 20 && dt < 0.05) { slow += (dt * 1000 - slow) * 0.06; if (frames > 70 && slow > 24 && scale > 0.45) { scale *= 0.78; frames = 0; slow = 16; resize(); } }
+    spent += dt; if (++frames > 6) slow += (dt * 1000 - slow) * 0.08; // dt is never more than 50 ms, so one hiccup does not count for much
+    if (spent > 1.3 && frames > 16 && slow > 24) { if (scale > 0.45) { scale *= 0.78; resize(); } else bots.fewer(); frames = spent = 0; slow = 16; }
     draw(t, dive);
   }
 
@@ -262,7 +268,7 @@ export function createDune({ canvas, reduced, words, onRobot }) {
   function call(px, py, t) {
     const p = ready && falls.length < 3 && touch(px, py, reduced ? still : t); if (!p) return false;
     if (reduced) { const h = bots.rise(...p, 0.4, { mode: 'walk' }); settleIn(40); onRobot?.('land', bots.stats, bots.count); return true; }
-    fall(...p, t); lure.until = 0; return true;
+    fall(...clear(...p), t); lure.until = 0; return true;
   }
   function beckon(px, py, t) {
     if (!ready || t - lure.asked < 0.25) return; lure.asked = t;
@@ -272,8 +278,14 @@ export function createDune({ canvas, reduced, words, onRobot }) {
   // run them a little way up to that moment
   function settleIn(steps) { for (let i = 0; i < steps; i++) bots.step(1 / 60 + 1e-6, still - (steps - i) / 60, way); }
 
+  // one bad frame is skipped; if they are all bad, or the graphics card gives up, the photograph takes over. The page goes on either way
+  let bad = 0;
+  function quit() { if (!ready) return; ready = false; onLost?.(); }
+  function safely(...a) { try { frame(...a); bad = 0; } catch (e) { if (import.meta.env.DEV) console.error(e); if (++bad > 20) quit(); } }
+  canvas.addEventListener('webglcontextlost', quit);
+
   const api = {
-    M, frame, draw, call, beckon, resize, way, path, touch, ground, room, EASY, get stage() { return stage; }, OPENS: 0.6,
+    M, frame: safely, draw, call, beckon, resize, way, path, touch, ground, room, EASY, get stage() { return stage; }, OPENS: 0.6,
     get home() { return home; }, get ready() { return ready; }, get scale() { return scale; }, get bots() { return bots; },
     // the first robot, on its way down
     begin(t) { fall(...home, t, true); },

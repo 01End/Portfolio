@@ -22,7 +22,7 @@ const LESSONS = 130; // generations, then it is good enough and your computer ca
 export async function createRobots({ gl, land, room, max, url, live, onFall, onLesson }) {
   const figure = await createFigure({ gl, url }), dust = createDust({ gl, land, soles: true });
   let brain = live ? null : WALK, sure = live ? 0 : 1, clock = 0, learned = 0; // the newest brain, how much it can do (0 to 1), and how many tries that took
-  const list = Array.from({ length: max }, () => null);
+  const list = Array.from({ length: max + 1 }, () => null); // one place to spare, for the one that is fading away
   // ---- the lessons: one generation at a time, and only while somebody is looking ----
   let teacher = null, busy = false, last = 0; const stats = { tries: 0, gen: 0, good: 0, walked: 0, live: !!live }; // walked: how many tries it had taken when one of them first really walked, here, in front of you
   const quit = () => { teacher?.terminate(); teacher = null; stats.live = false; brain = WALK; sure = 1; onLesson?.(stats); }; // no worker here: use the walk it learned before you came, and say so
@@ -39,12 +39,14 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
   }
   // one that keeps falling in the same place tries nine ways out in its head, one per frame, and remembers the best
   function ponder(r) {
-    if (!(r.stuck > 1) || r.tried > 8 || !(r.brain || brain)) return; const k = r.tried++, a = r.dir + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4;
+    if (!(r.stuck > 1) || r.tried > 8 || !(r.brain || brain) || ideas < 1) return; ideas--; const k = r.tried++, a = r.dir + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4;
     const e = walk(r.brain || brain, under({ x: r.x, z: r.z, dir: a }), { seconds: 3, want: 1.35 }), v = e.alive + Math.min(3, Math.max(0, e.dist)) - k * 0.03; if (v > r.best) { r.best = v; r.exit = a; }
   }
   const bend = (r, far, since) => clamp((r.exit != null ? r.exit - r.dir : steer(r, far)) * 1.6, -1.5, 1.5) * (0.35 + 0.65 * r.sure) /* beginners turn carefully */ * clamp(since * 0.5, 0, 1);
   // it starts with the first fall: the first steps are really those of a blank brain
-  function lesson() { if (!teacher || busy || !list.some((r) => r?.falls) || clock - last < 0.4) return; busy = true; last = clock; teacher.postMessage({ falls: falls.splice(0) }); }
+  let begun = false; // …or after a while, if somebody drops them faster than they can fall
+  function lesson() { begun ||= list.some((r) => r?.falls) || (clock > 14 && list.some(Boolean)); if (!teacher || busy || !begun || clock - last < 0.4) return; busy = true; last = clock; teacher.postMessage({ falls: falls.splice(0) }); }
+  let ideas = 0; // how much thinking is left in this frame
   const falls = []; // the ground in front of whoever is getting up
   const slope = (x, z, dx, dz, d) => (land(x + dx * d, z + dz * d) - land(x, z)) / d;
   const under = (r) => { const c = Math.cos(r.dir), s = Math.sin(r.dir), { x, z } = r; return (X) => land(x + c * X * S, z + s * X * S) / S; };
@@ -65,7 +67,7 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
     const { sim } = r, g = under(r), c = Math.cos(r.dir), s = Math.sin(r.dir), was = [sim.down[0], sim.down[1]];
     if (r.mode === 'down') { // it lies where it fell, then collects itself
       sim.soft = Math.max(0.1, sim.soft - 0.06); stepRobot(sim, null, g); r.wait -= 1 / 60; ponder(r);
-      if (r.wait <= 0) { const p = r.idea < 24 ? plan(sim, g, skills.rise, Math.random, r.idea, 1) : { W: skills.rise[sim.q[2] > 0 ? 'back' : 'face'][0] }; if (p) { r.mode = 'rise'; r.script = p.W; sim.since = 0; r.calm = 0; r.tries++; r.idea = 0; if (teacher) { falls.push(ahead(r, far)); if (falls.length > 3) falls.shift(); } } else r.idea++; } // one idea per frame
+      if (r.wait <= 0 && ideas > 0) { ideas--; const p = r.idea < 24 ? plan(sim, g, skills.rise, Math.random, r.idea, 1) : { W: skills.rise[sim.q[2] > 0 ? 'back' : 'face'][0] }; if (p) { r.mode = 'rise'; r.script = p.W; sim.since = 0; r.calm = 0; r.tries++; r.idea = 0; if (teacher) { falls.push(ahead(r, far)); if (falls.length > 3) falls.shift(); } } else r.idea++; } // one idea per frame, for all of them together
     } else if (r.mode === 'rise') {
       sim.soft = Math.min(1, sim.soft + 0.05); stepRobot(sim, r.script, g, 0, true); if (r.exit != null) r.dir += clamp((r.exit - r.dir) * 2, -0.9, 0.9) / 60; // it gets up facing that way
       r.calm = standing(sim, g) ? r.calm + 1 : 0; if (r.calm > CALM) { r.mode = 'walk'; r.want = 1.35; r.calm = r.since = r.gone = 0; ready(sim); }
@@ -96,13 +98,18 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
   // how much moonlight gets to its feet and its head, past the dunes
   function dusk(r, sun) { r.dusk = r.dusk || [1, 1]; [0.25, 1.75].forEach((h, i) => { let k = 1; for (let d = 0.6; d < 16; d *= 1.22) { const gap = r.base + h + sun[1] * d - land(r.x + sun[0] * d, r.z + sun[2] * d); k = Math.min(k, (12 * gap) / d); } const v = clamp(k, 0, 1); r.dusk[i] += (v * v * (3 - 2 * v) - r.dusk[i]) * 0.25; }); }
 
+  // the one that has been here longest fades away, one nobody can see first
+  function retire(here) { const worth = (r) => r.born - (room(r.x, r.z) > 3 ? 1e3 : 0); (here.length > 1 ? here.filter((r) => !r.first) : here).reduce((a, b) => (worth(a) < worth(b) ? a : b)).out = true; } // the very first one stays
+  const present = () => list.filter((r) => r && !r.out && !r.sky);
+
   const api = {
     list, ahead, aim: aimAt, burst: dust.burst, figure, S,
     get count() { return list.filter((r) => r && !r.out).length; }, stats, WALK, get brain() { return brain; },
     // one more robot, on the sand where it landed. how: 'down' lies there, 'walk' is up already
     rise(x, z, dir, { mode = 'down', wait = 1, awake = 1, brain: own = null } = {}) {
-      let i = list.findIndex((r) => !r); if (i < 0) i = list.indexOf(list.slice(1).reduce((a, b) => (a.born < b.born ? a : b)));
-      const r = list[i] = { i, x, z, dir, turn: 0, mode, wait, awake, heat: 0, dust: 0.5, power: 0, look: [0, 0], falls: 0, tries: 0, idea: 0, gone: 0, want: 0.2, calm: 0, since: 0, born: clock + i * 1e-4, bones: new Float32Array(16 * 12), brain: own, sim: null, sure };
+      for (let here; (here = present()).length >= max;) retire(here); // too many
+      let i = list.findIndex((r) => !r); if (i < 0) i = Math.max(0, list.findIndex((r) => r.out));
+      const r = list[i] = { i, first: !list.some(Boolean), x, z, dir, turn: 0, mode, wait, awake, heat: 0, dust: 0.5, power: 0, look: [0, 0], dusk: [1, 1], falls: 0, tries: 0, idea: 0, gone: 0, want: 0.2, calm: 0, since: 0, born: clock + i * 1e-4, bones: new Float32Array(16 * 12), brain: own, sim: null, sure };
       r.sim = createRobot(0, under(r), mode === 'walk' ? {} : { pitch: -1.1, lift: 0.05, pose: REST.map((v, k) => v + (k ? Math.sin(k * 5.1 + i) * 0.5 : 0)) }); if (mode !== 'walk') { r.sim.soft = 0.15; for (let k = 0; k < 40; k++) { stepRobot(r.sim, null, under(r)); r.sim.q[0] = 0; } }
       dress(r, 0); r.easy = mode === 'walk' ? 1 : 0; return r;
     },
@@ -111,7 +118,8 @@ export async function createRobots({ gl, land, room, max, url, live, onFall, onL
     flying(r, [x, y, z], u, from, to, t) { r.x = x; r.z = z; r.dir = Math.atan2(to[2] - from[2], to[0] - from[0]); const q = r.sim.q, k = u * r.spin; q[0] = 0; q[1] = y / S; q[2] = -k; const f = (i, a) => { q[i] = a; }; const flap = Math.sin(t * 9) * 0.25; f(3, -k + 1.0 + flap); f(4, -k - 0.4 + flap); f(5, -k - 0.6); f(6, -k + 0.2 - flap); f(7, -k - 1.1 - flap); f(8, -k - 1.2); f(9, -k + 1.9 + flap); f(10, -k + 1.4); f(11, -k + 2.6 - flap); f(12, -k + 2.0); r.heat = 1; r.dusk = [1, 1]; dress(r, t); },
     land(r, x, z, dir) { r.sky = false; r.x = x; r.z = z; r.dir = dir; r.sim = createRobot(0, under(r), { pitch: -1.1, lift: 0.05, pose: REST.map((v, k) => v + (k ? Math.sin(k * 5.1 + r.i) * 0.5 : 0)) }); r.sim.soft = 0.15; r.mode = 'down'; r.wait = 1.2; },
     lampAt(r) { const c = Math.cos(r.dir + r.look[0] * -1), s = Math.sin(r.dir + r.look[0] * -1), o = 2 * 12, X = r.bones[o + 3] + c * 0.75, Z = r.bones[o + 11] + s * 0.75; return [X, Math.max(r.base + 0.5, r.bones[o + 7] - 0.35), Z]; },
-    step(dt, t, way) { clock += dt; lesson(); for (const r of list) { if (!r) continue; r.sure += ((r.brain ? 1 : sure) - r.sure) * Math.min(1, dt * 1.5); r.power += ((r.sky || r.mode === 'down' ? 0.25 : 1) - r.power) * Math.min(1, dt * 3); r.heat = r.sky ? 1 : Math.max(0, r.heat - dt * 0.24); if (r.sky) continue; r.lag = Math.min(5, (r.lag || 0) + dt * 60 * PACE); const far = way(r); while (r.lag >= 1) { r.lag--; run(r, far, t); } dress(r, t); } },
+    fewer() { max = Math.max(2, max - 2); for (let here; (here = present()).length > max;) retire(here); }, // for machines that cannot keep up
+    step(dt, t, way) { clock += dt; ideas = 1; lesson(); for (const r of list) { if (!r) continue; if (r.out && (r.awake -= dt * 1.6) <= 0) { list[r.i] = null; continue; } r.sure += ((r.brain ? 1 : sure) - r.sure) * Math.min(1, dt * 1.5); r.power += ((r.sky || r.mode === 'down' ? 0.25 : 1) - r.power) * Math.min(1, dt * 3); r.heat = r.sky ? 1 : Math.max(0, r.heat - dt * 0.24); if (r.sky) continue; r.lag = Math.min(5, (r.lag || 0) + dt * 60 * PACE); const far = way(r); while (r.lag >= 1) { r.lag--; run(r, far, t); } dress(r, t); } },
     // before the sand is drawn, which needs the shadows
     shadows(sun) { const on = list.filter(Boolean); for (const r of on) if (!r.sky) dusk(r, sun); figure.shadows(on, sun); },
     draw(cam, t, light) {

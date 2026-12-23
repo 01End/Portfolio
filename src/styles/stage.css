@@ -125,10 +125,15 @@ main {
   inset: -90px -70px -90px -150px;
   background: radial-gradient(closest-side, rgba(5, 5, 7, 0.78), rgba(5, 5, 7, 0.5) 55%, transparent);
 }
-/* without WebGL the desert is a photograph of itself */
-.no-dune .stage-sticky {
+/* without WebGL the desert is a photograph of itself, which clears on the way down: the network is behind it */
+.no-dune .stage-sticky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: #0b0b0d url('/dune.jpg') center / cover;
+  opacity: clamp(0, calc((1 - var(--dive, 0)) * 2), 1);
 }
+.no-dune #dune,
 .no-dune #eye-btn,
 .no-gl .chap-key {
   display: none;
@@ -540,6 +545,9 @@ main {
   }
   .pad-card {
     width: 210px;
+  }
+  .wide-only {
+    display: none;
   }
   .hist-h {
     display: none;
