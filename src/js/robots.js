@@ -53,7 +53,7 @@ export async function createRobots({ gl, land, room, max, url, logo, live, onFal
   const slope = (x, z, dx, dz, d) => (land(x + dx * d, z + dz * d) - land(x, z)) / d;
   const under = (r) => { const c = Math.cos(r.dir), s = Math.sin(r.dir), { x, z } = r; return (X) => land(x + c * X * S, z + s * X * S) / S; };
 
-  function steer(r, far) { // as the horses do: the cheapest next few metres, and not into somebody else
+  function steer(r, far) { // the cheapest next few metres, and not into somebody else
     let best = 0, cost = Infinity; const shy = 1.1 + 5 * (1 - r.sure); // a beginner goes a long way round to stay on gentle ground
     for (let k = -5; k <= 5; k++) {
       const a = r.dir + k * 0.24, c = Math.cos(a), s = Math.sin(a), g1 = slope(r.x, r.z, c, s, 0.6), g2 = slope(r.x + c * 0.6, r.z + s * 0.6, c, s, 0.6);

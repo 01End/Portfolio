@@ -1,10 +1,8 @@
-// The lab's horse: check the physics against a law it does not know about
+// The horse that the network draws beside the endurance project: check the physics against a law it does not know about
 // (energy is conserved in free fall with the motors off), then check that the
 // bundled brain really runs, and that a blank one learns.
 import { readFileSync } from 'node:fs';
-import { groundFrom, randomTrack } from '../src/js/lab/ground.js';
-import { laps } from '../src/js/lab/run-worker.js';
-import { createHorse, evaluate, mulberry, createLearner, flat, N_W, mechanicalEnergy, freeStep } from '../src/js/lab/horse-sim.js';
+import { createHorse, evaluate, createLearner, flat, N_W, mechanicalEnergy, freeStep } from '../src/js/lab/horse-sim.js';
 
 const fail = (m) => { console.error(`  FAILED: ${m}`); process.exitCode = 1; };
 // 1. free flight with legs swinging and the body turning: total energy must not drift
@@ -23,13 +21,6 @@ if (run.alive < 9.9 || run.dist < 30) fail('the bundled champion no longer runs'
 // every leg has to work: an earlier champion ran on three and carried the fourth
 console.log(`horse: share of time each hoof is on the ground: ${run.duty.map((d) => `${(d * 100).toFixed(0)}%`).join(', ')}`);
 if (Math.min(...run.duty) < 0.08) fail('a leg is not being used');
-// ground like visitors draw, that it was not trained on: 12 tracks, 8 starting places each
-for (const [name, hard, need] of [['gentle hills', 0.45, 0.9], ['the steepest hills', 1, 0.8]]) {
-  const rnd = mulberry(77); let sum = 0;
-  for (let i = 0; i < 12; i++) sum += laps(c.w, groundFrom(randomTrack(rnd, hard), 20), 20).clear / 12;
-  console.log(`horse: on ${name} it gets all the way round in ${(sum * 100).toFixed(0)}% of runs`);
-  if (sum < need) fail(`too few make it round ${name}`);
-}
 // 3. learning from nothing
 const L = createLearner({ seed: 1 }), fit = (W) => evaluate(W, flat, { seconds: 8 }).fit;
 const before = evaluate(L.w, flat, { seconds: 8 }).dist;

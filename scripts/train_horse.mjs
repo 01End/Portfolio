@@ -1,11 +1,9 @@
-// Trains the lab's champion horse with the same physics and the same learner
-// the page uses (src/js/lab/horse-sim.js), only for longer: first on flat
-// ground, then over hills up to the steepest a visitor can draw, long climbs and
-// descents like the dunes of the opening, and shoves.
+// Trains the horse that the network draws beside the endurance project: first on
+// flat ground, then over hills, long climbs and descents, and shoves.
 //   node scripts/train_horse.mjs [seconds] [seed] [out] [start from]   → src/data/horse.json
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createLearner, evaluate, flat, mulberry, N_W, strideRate, sideDelay } from '../src/js/lab/horse-sim.js';
-import { groundFrom, randomTrack, walls } from '../src/js/lab/ground.js';
+import { groundFrom, randomTrack, walls } from './ground.mjs';
 
 const seconds = Number(process.argv[2] || 240), seed = Number(process.argv[3] || 1);
 const out = process.argv[4] || new URL('../src/data/horse.json', import.meta.url).pathname;

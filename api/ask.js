@@ -7,6 +7,10 @@
 // answer back as plain text. It cannot be used as a general-purpose
 // proxy: the only free text it accepts is a question of ≤300 characters.
 //
+// With { question, map: true } it serves the first lab instead: the model turns
+// a question about the satellite map into a small search, and only a search
+// that passes readQuery leaves this function.
+//
 // Models: Groq first (fast, generous free tier), OpenRouter as the
 // fallback when Groq is rate-limited or down. Both speak the OpenAI
 // chat-completions format, so one small streaming client covers both.
@@ -17,11 +21,12 @@
 import { readFileSync } from 'node:fs';
 import { site } from '../src/data/site.js';
 import { buildKnowledge, buildPrompt } from '../src/js/knowledge.js';
+import { mapPrompt, readQuery } from '../src/js/lab/mapquery.js';
 
 const MAX_QUESTION = 300;
 const MAX_PASSAGES = 4;
 const MAX_TOKENS = 1024; // reasoning models spend part of this thinking
-const PER_MINUTE = 6; // questions from one visitor
+const PER_MINUTE = 8; // questions from one visitor
 const PAGES = 'https://01end.github.io'; // the copy of the site on GitHub Pages may ask too
 
 // the same passages the page searches (vercel.json ships projects.json with the function)
@@ -148,10 +153,11 @@ export async function answer(request, env) {
   try { body = await request.json(); } catch { return json({ error: 'body must be JSON' }, 400, cors); }
   const question = typeof body?.question === 'string' ? body.question.trim().slice(0, MAX_QUESTION) : '';
   const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.filter((i) => typeof i === 'string'))].slice(0, MAX_PASSAGES) : [];
-  if (!question || !ids.length) return json({ error: 'question and ids are required' }, 400, cors);
-  const passages = ids.map((id) => byId.get(id));
+  const map = body?.map === true;
+  if (!question || (!map && !ids.length)) return json({ error: 'question and ids are required' }, 400, cors);
+  const passages = map ? [] : ids.map((id) => byId.get(id));
   if (passages.some((p) => !p)) return json({ error: 'unknown passage id' }, 400, cors);
-  const prompt = buildPrompt(name, question, passages);
+  const prompt = map ? mapPrompt(question) : buildPrompt(name, question, passages);
 
   const order = providerOrder(env);
   if (!order.length) return json({ error: 'no API key is set' }, 500, cors);
@@ -166,6 +172,13 @@ export async function answer(request, env) {
     if (lastStatus === 429) return json({ error: 'model busy, try again shortly' }, 429, cors);
     if (lastStatus === 401 || lastStatus === 403) return json({ error: 'the API key was refused' }, 500, cors);
     return json({ error: 'model unavailable' }, 502, cors);
+  }
+
+  if (map) { // read all of it, and pass on the search it contains or nothing
+    let text = '';
+    try { for await (const t of textDeltas(started.res.body)) if ((text += t).length > 4000) break; } catch { /* whatever arrived is checked below */ }
+    const query = readQuery(text);
+    return query ? json(query, 200, { ...cors, 'cache-control': 'no-store', 'x-answered-by': started.via }) : json({ error: 'the model did not return a search' }, 502, cors);
   }
 
   const enc = new TextEncoder(), text = textDeltas(started.res.body);

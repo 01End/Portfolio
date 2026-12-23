@@ -1,3 +1,4 @@
+// Hills to train the horse on (scripts/train_horse.mjs).
 // A closed track: heights sampled along its length, joined with straight lines.
 export function groundFrom(heights, length) {
   const n = heights.length;
@@ -22,7 +23,7 @@ export function settle(heights, length, steep = STEEP, rounds = 200, soft = 24) 
   for (let r = 0; r < soft; r++) { let was = heights[n - 1], first = heights[0]; for (let i = 0; i < n; i++) { const h = heights[i]; heights[i] = (was + 2 * h + (i + 1 < n ? heights[i + 1] : first)) / 4; was = h; } }
 }
 
-// The hardest thing a visitor can build: `count` walls in a row, as high and steep as the sand allows
+// The hardest of it: `count` walls in a row, as high and steep as the sand allows
 export function walls(rnd, count, length = 20, n = 180) {
   const h = new Float32Array(n);
   for (let q = 0; q < count; q++) { const c = 4 + q * (16 / count) + rnd() * 2; for (let i = 0; i < n; i++) h[i] = Math.max(h[i], 1.25 - Math.max(0, Math.abs((i / n) * length - c) - 0.4) * 1.2); }
@@ -30,7 +31,7 @@ export function walls(rnd, count, length = 20, n = 180) {
   return h;
 }
 
-// The kind of ground visitors draw: rolling land with a few hills raised on it.
+// Rolling land with a few hills raised on it.
 // `hard` (0 to 1) sets how high and how steep.
 export function randomTrack(rnd, hard, length = 20, n = 180) {
   const h = new Float32Array(n);

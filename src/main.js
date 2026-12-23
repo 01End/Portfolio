@@ -40,7 +40,7 @@ import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
 import { buildKnowledge, nameWords } from './js/knowledge.js';
 import { loadTokenizer } from './js/tokenizer.js';
-import { initRun } from './js/lab/run.js';
+import { initEarth } from './js/lab/earth.js';
 import { initSums } from './js/lab/sums.js';
 import { initYourName } from './js/lab/your-name.js';
 
@@ -88,7 +88,7 @@ const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g,
 // on Vercel the function sits next to the page; GitHub Pages asks the Vercel one; a dev server has none and quotes instead
 const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? null : (location.hostname.endsWith('.github.io') ? site.askHome : '') + site.askEndpoint;
 initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
-const lab = { run: initRun({ reduced }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
+const lab = { earth: initEarth({ reduced, endpoint: asks }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
 initReveals(reduced);
 initRecruiter({ site, projects, openSheet: sheet.open, lenis });
 initScrollbar(lenis);

@@ -212,30 +212,43 @@
         </div>
       </section>
 
-      <!-- LAB 1: horses that learn to run -->
-      <section class="lab-run day" id="lab" data-tone="day" aria-label="Lab: horses that learn to run">
-        <div class="run-head wrap">
-          <h2 class="wide"><span class="ln">Nobody taught</span><span class="ln">it to run.</span></h2>
-          <p>Each horse is a body, eight muscles and a small neural network. All it knows is that further is better. Drag the ground into hills and the herd trains on them until it can run them. Or wipe its brain and watch it start again from nothing.</p>
-          <p class="run-say" id="run-say" aria-live="polite"></p>
+      <!-- LAB 1: clean satellite pictures, teach a model to read them, then ask it -->
+      <section class="lab-earth day" id="lab" data-tone="day" aria-label="Lab: teach a model to read Qatar from space">
+        <div class="earth-head wrap">
+          <h2 class="wide"><span class="ln">It has never</span><span class="ln">seen Qatar.</span></h2>
+          <ol class="earth-steps" id="earth-steps">
+            <li><button type="button" data-step="1">Clean</button></li>
+            <li><button type="button" data-step="2">Teach</button></li>
+            <li><button type="button" data-step="3">Ask</button></li>
+          </ol>
         </div>
-        <div class="run-stage" id="run-stage">
-          <canvas id="run-c" aria-label="A herd of horses running over ground you can reshape"></canvas>
+        <div class="earth-stage" id="earth-stage">
+          <canvas id="earth-c" role="img" aria-label="A model of Doha and the land around it, built from satellite pictures"></canvas>
+          <canvas id="earth-o" aria-hidden="true"></canvas>
         </div>
-        <div class="run-bar" id="run-bar"><div class="run-bar-in wrap">
-          <div class="run-btns">
-            <button class="btn red" id="run-wipe" type="button"><span>Wipe its brain</span></button>
-            <button class="btn" id="run-champ" type="button" disabled><span>Bring back the champion</span></button>
-            <button class="btn" id="run-shove" type="button"><span>Shove the herd</span></button>
-            <button class="btn" id="run-flat" type="button"><span>Flatten the ground</span></button>
+        <div class="earth-panel wrap">
+          <div class="earth-step" data-step="1">
+            <p>Five satellite pictures of Doha, and clouds spoiled every one of them. Move over the pictures. For each spot the five days line up from dark to bright, and the second darkest stays. Clouds never win.</p>
+            <ol class="earth-days" id="earth-days" aria-label="The five days at this spot, from dark to bright"></ol>
+            <div class="earth-row"><button class="btn red" id="earth-clean" type="button"><span>Clean it all</span></button><p class="earth-note" id="earth-clean-say" aria-live="polite"></p></div>
           </div>
-          <dl class="run-stats">
-            <div><dt>Generation</dt><dd id="run-gen">–</dd></div>
-            <div><dt>Attempts so far</dt><dd id="run-tries">–</dd></div>
-            <div><dt id="run-best-l">Make it round</dt><dd id="run-best">–</dd></div>
-          </dl>
-          <details class="how"><summary>How it learns</summary><p id="run-how"></p></details>
-        </div></div>
+          <div class="earth-step" data-step="2" hidden>
+            <p id="earth-teach-say" aria-live="polite"></p>
+            <div class="earth-q">
+              <div class="earth-close"><img id="earth-close" alt="" width="200" height="200" /><i aria-hidden="true"></i></div>
+              <div class="earth-kinds" id="earth-kinds" role="group" aria-label="What is in the square?"></div>
+            </div>
+            <div class="earth-score"><b id="earth-score">0%</b><p id="earth-score-say"></p></div>
+            <div class="earth-row"><button class="btn red" id="earth-next" type="button" hidden><span>Ask your map</span></button><button class="btn" id="earth-auto" type="button"><span>Answer for me</span></button><button class="btn quiet" id="earth-forget" type="button" hidden><span>Reset</span></button></div>
+          </div>
+          <div class="earth-step" data-step="3" hidden>
+            <p>Now ask your map. A language model turns the question into a search and never sees the map. The numbers come from what you taught.</p>
+            <form class="earth-form" id="earth-form"><label class="sr-only" for="earth-in">Ask your map</label><input id="earth-in" maxlength="160" autocomplete="off" placeholder="Where are the farms?" /><button class="btn red" type="submit"><span>Ask</span></button></form>
+            <div class="earth-chips" id="earth-chips"></div>
+            <div class="earth-answer" id="earth-answer" aria-live="polite"></div>
+          </div>
+          <details class="how"><summary>How it works</summary><p id="earth-how"></p></details>
+        </div>
       </section>
 
       <!-- LAB 2: write the answer in the air -->
@@ -313,7 +326,7 @@
           <h2 class="wide"><span class="ln">Say hello.</span></h2>
           <div class="email-line" id="email-line"></div>
           <div class="contact-row" id="contact-row"></div>
-          <footer class="foot"><span id="foot-l"></span><span>Every model on this page runs live in your browser. Project results come from the work itself. The robots have the body of a <a href="./model/robot-license.txt">Unitree G1</a>. The words you fly through come from <a href="https://github.com/commonsense/conceptnet-numberbatch" target="_blank" rel="noopener">ConceptNet Numberbatch</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</span></footer>
+          <footer class="foot"><span id="foot-l"></span><span>Every model on this page except the language model runs live in your browser. Project results come from the work itself. The robots have the body of a <a href="./model/robot-license.txt">Unitree G1</a>. The words you fly through come from <a href="https://github.com/commonsense/conceptnet-numberbatch" target="_blank" rel="noopener">ConceptNet Numberbatch</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>). The map in the lab contains modified Copernicus Sentinel data 2023 and 2024, and is checked against <a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover 2021</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</span></footer>
         </div>
       </section>
     </main>
