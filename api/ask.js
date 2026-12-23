@@ -29,11 +29,14 @@ const projects = JSON.parse(readFileSync(new URL('../src/data/projects.json', im
 const byId = new Map(buildKnowledge(site, projects).map((p) => [p.id, p]));
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
+// a pasted key often brings a space, a line break or quotes with it
+const clean = (key) => (key || '').trim().replace(/^["']|["']$/g, '').trim();
+
 export const PROVIDERS = {
   groq: {
     label: 'Groq',
     url: (env) => env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1/chat/completions',
-    key: (env) => env.GROQ_API_KEY,
+    key: (env) => clean(env.GROQ_API_KEY),
     model: (env) => env.GROQ_MODEL || 'openai/gpt-oss-120b',
     body: (model, env) => ({ max_completion_tokens: MAX_TOKENS, ...(/gpt-oss/.test(model) ? { reasoning_effort: env.REASONING_EFFORT || 'low' } : {}) }),
     headers: () => ({}),
@@ -41,7 +44,7 @@ export const PROVIDERS = {
   openrouter: {
     label: 'OpenRouter',
     url: (env) => env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1/chat/completions',
-    key: (env) => env.OPENROUTER_API_KEY,
+    key: (env) => clean(env.OPENROUTER_API_KEY),
     model: (env) => env.OPENROUTER_MODEL || 'openai/gpt-oss-120b:free',
     body: (model, env) => ({ max_tokens: MAX_TOKENS, ...(/gpt-oss/.test(model) ? { reasoning: { effort: env.REASONING_EFFORT || 'low' } } : {}) }),
     // optional attribution headers OpenRouter documents for apps
@@ -119,13 +122,27 @@ export async function* textDeltas(body) {
   }
 }
 
+// GET /api/ask, for the owner: does the assistant work here, and if not, why? It asks Groq whether it knows the
+// key and the model, which uses up nothing, and never shows any part of the key.
+async function check(env) {
+  const where = env.VERCEL_ENV ? `this ${env.VERCEL_ENV} deployment` : 'this deployment', key = PROVIDERS.groq.key(env), model = PROVIDERS.groq.model(env);
+  if (!key) return `Not working: GROQ_API_KEY is not set for ${where}. Add it in Vercel under Environment Variables, tick this environment, and redeploy.`;
+  let res;
+  try { res = await fetch(PROVIDERS.groq.url(env).replace(/chat\/completions$/, 'models'), { headers: { authorization: `Bearer ${key}` } }); } catch { return 'Not working: Groq could not be reached.'; }
+  if (res.status === 401 || res.status === 403) return `Not working: the key is there, but Groq refused it (${res.status}). Make a new one at console.groq.com/keys, replace it in Vercel, and redeploy.`;
+  if (!res.ok) return `Not working: Groq answered ${res.status}.`;
+  const has = (await res.json().catch(() => null))?.data?.some((m) => m.id === model);
+  return has ? `Working: Groq accepted the key and offers ${model}.` : `Not working: Groq accepted the key but does not offer ${model}. Set GROQ_MODEL in Vercel to one it does.`;
+}
+
 export async function answer(request, env) {
   const origin = allowed(request);
   const cors = { ...(origin ? { 'access-control-allow-origin': origin } : {}), 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-expose-headers': 'x-answered-by', 'access-control-max-age': '86400', vary: 'origin' };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  if (request.method !== 'POST') return json({ error: 'use POST' }, 405, cors);
-  if (!origin) return json({ error: 'origin not allowed' }, 403, cors);
+  if (request.method !== 'POST' && request.method !== 'GET') return json({ error: 'use POST' }, 405, cors);
+  if (request.method === 'POST' && !origin) return json({ error: 'origin not allowed' }, 403, cors);
   if (tooMany((request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim())) return json({ error: 'too many questions, try again in a minute' }, 429, cors);
+  if (request.method === 'GET') return new Response(await check(env), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
   let body;
   try { body = await request.json(); } catch { return json({ error: 'body must be JSON' }, 400, cors); }

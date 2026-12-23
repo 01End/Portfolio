@@ -73,6 +73,7 @@ Add, edit, reorder and delete projects from the browser, with screenshot upload;
 1. Get a key from [console.groq.com](https://console.groq.com/keys).
 2. In the Vercel project, open **Environment Variables** and add `GROQ_API_KEY`. `OPENROUTER_API_KEY` is an optional second one.
 3. Redeploy: a new variable only counts for deployments made after it.
+4. Open `/api/ask` on the site. It says whether the assistant works there, and if not, why.
 
 The copy on GitHub Pages cannot run the function itself. To give it live answers too, set `askEndpoint` in `src/data/site.js` to the whole address, `https://<project>.vercel.app/api/ask`.
 
