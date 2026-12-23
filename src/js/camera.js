@@ -72,6 +72,7 @@ async function start() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera API');
     const camPromise = navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false });
+    camPromise.catch(() => {}); // a refusal is dealt with below, once the models are here
     await loadModels();
     stream = await camPromise;
     if (!video) {

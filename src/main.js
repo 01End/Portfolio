@@ -76,7 +76,7 @@ const dune = createDune({
     return [p[0] / innerWidth, b[1] / document.getElementById('dune').clientHeight];
   },
   canvas: document.getElementById('dune'), reduced,
-  onRobot: tell,
+  onRobot: tell, onLost: () => noDune(),
 });
 const noDune = () => { document.documentElement.classList.add('no-dune'); note.textContent = ''; };
 tell('', { tries: 0, walked: 0, live: !reduced }, reduced ? 3 : 1);
