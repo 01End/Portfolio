@@ -2,7 +2,7 @@
 // "Ask me" — retrieval-augmented answers with every step visible:
 // tokenize → search → rank → prompt → generate → verify citations.
 // Retrieval always runs in the browser. Generation runs on the optional
-// answer worker (site.askEndpoint); without it, the assistant quotes the
+// answer function (api/ask.js); without it, the assistant quotes the
 // best passage, and it abstains when nothing in the portfolio matches.
 // ------------------------------------------------------------------
 import gsap from 'gsap';

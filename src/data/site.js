@@ -33,9 +33,10 @@ export const site = {
   cvUrl: null,
 
   // ---- live assistant ("Ask me") ---------------------------------
-  // URL of the answer worker in /worker (see README). Set it to null and the
-  // assistant answers by quoting the best-matching passage instead.
-  askEndpoint: 'https://portfolio-ask.kemostar97.workers.dev/',
+  // Where answers come from: api/ask.js, which runs on Vercel (see README). A path like this one works on
+  // Vercel only; GitHub Pages needs the whole address (https://….vercel.app/api/ask) and until then the
+  // assistant there quotes the best-matching passage, as it does everywhere when this is null.
+  askEndpoint: '/api/ask',
 
   // ---- about ----------------------------------------------------
   // The big statement that lights up token by token as you scroll.
