@@ -30,6 +30,15 @@ export function toInput(src) {
   return x;
 }
 
+export const extent = (strokes) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const s of strokes) for (const [x, y] of s) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return [x0, y0, x1, y1]; };
+// strokes ([x, y] points, any scale) drawn with a round pen on a square canvas, then as above
+export function strokesToInput(strokes, pad) {
+  const N = pad.width, g = pad.getContext('2d', { willReadFrequently: true }), [x0, y0, x1, y1] = extent(strokes), size = Math.max(x1 - x0, y1 - y0, 1e-6), k = (N * 0.8) / size, ox = (N - (x1 - x0) * k) / 2, oy = (N - (y1 - y0) * k) / 2;
+  g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.strokeStyle = '#fff'; g.lineWidth = N * 0.085; g.lineCap = g.lineJoin = 'round';
+  for (const s of strokes) { g.beginPath(); s.forEach(([x, y], i) => { const X = (x - x0) * k + ox, Y = (y - y0) * k + oy; if (!i) { g.moveTo(X, Y); g.lineTo(X + 0.1, Y); } else { const A = (s[i - 1][0] - x0) * k + ox, B = (s[i - 1][1] - y0) * k + oy; g.quadraticCurveTo(A, B, (A + X) / 2, (B + Y) / 2); if (i === s.length - 1) g.lineTo(X, Y); } }); g.stroke(); }
+  return toInput(pad);
+}
+
 // the 28 × 28 picture the network saw, as an image
 export function toImageData(x, [r, g, b] = [255, 255, 255]) {
   const im = new ImageData(28, 28);

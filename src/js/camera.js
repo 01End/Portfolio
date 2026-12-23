@@ -30,6 +30,7 @@ export const cam = {
   smoothing: true,
   quiet: false, // true while the lab uses the hand itself: the face model rests and the hand gets every frame
   handsReady: false,
+  shade: null, // t in seconds → which parts of the picture the hand model must not look at (HandLock.shade), while `quiet`
   get video() { return video; },
   on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   start, stop,
@@ -109,6 +110,19 @@ function schedule() {
   else loop = requestAnimationFrame(() => tick(performance.now()));
 }
 
+// the picture with other people's hands painted black, or null when there is nothing to hide
+let cover = null, cg = null;
+function shaded(s, vw, vh) {
+  if (!s || !(s.keep || s.hide?.length)) return null;
+  if (!cover) { cover = document.createElement('canvas'); cg = cover.getContext('2d'); }
+  if (cover.width !== vw || cover.height !== vh) { cover.width = vw; cover.height = vh; }
+  cg.fillStyle = '#000'; cg.save();
+  if (s.keep) { cg.fillRect(0, 0, vw, vh); cg.beginPath(); cg.arc(s.keep[0] * vw, s.keep[1] * vh, s.keep[2] * vw, 0, 7); cg.clip(); }
+  cg.drawImage(video, 0, 0, vw, vh); cg.restore();
+  for (const [x, y, r] of s.hide || []) if (r > 0) { cg.beginPath(); cg.arc(x * vw, y * vh, r * vw, 0, 7); cg.fill(); }
+  return cover;
+}
+
 function tick() {
   if (cam.state !== 'on') return;
   if (document.hidden || video.readyState < 2 || video.currentTime === lastT) { schedule(); return; }
@@ -136,7 +150,7 @@ function tick() {
   const lookAtHand = gestures && (cam.quiet || !cam.handsReady || ++skipped % 3 === 0);
   if (lookAtHand) {
     t0 = performance.now();
-    const r = gestures.recognizeForVideo(video, now);
+    const r = gestures.recognizeForVideo((cam.quiet && cam.shade && shaded(cam.shade(now / 1000), vw, vh)) || video, now);
     frame.ms.hands = performance.now() - t0;
     frame.hands = (r.landmarks || []).map((lm, i) => {
       const cats = (r.gestures?.[i] || []).map((c) => ({ name: c.categoryName, score: c.score })).sort((a, b) => b.score - a.score);

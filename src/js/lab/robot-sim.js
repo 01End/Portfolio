@@ -107,7 +107,7 @@ function physics(r, ground) {
 export const N_IN = 34, N_HID = 20, N_OUT = 5; // hip, knee, ankle, shoulder, elbow, for one side
 export const N_W = N_IN * N_HID + N_HID + N_HID * N_OUT + N_OUT + 1; // + how quick its stride is
 export const strideRate = (W, want) => (1.15 + 0.45 * Math.tanh(W[N_W - 1])) * (0.72 + 0.28 * Math.min(1.4, Math.abs(want) / 1.4));
-const REACH = [0.95, 1.1, 0.55, 0.9, 0.7];
+const REACH = [0.95, 1.1, 0.55, 0.10, 0.08], SWING = 0.36, FOLD = 0.35, AHEAD = 0.09; // the legs are the brain's to move. The arms swing by reflex, each with the leg on the other side, as ours do, and the brain only trims them
 export function think(r, W, ground, want = 1.4) {
   const { q, v, target, touch } = r;
   if (!r.obs) { r.obs = new Float64Array(N_IN); r.hid = new Float64Array(N_HID); r.out = new Float64Array(N_OUT); }
@@ -125,7 +125,8 @@ export function think(r, W, ground, want = 1.4) {
     for (let j = 0; j < N_HID; j++) { let s = 0; for (let k = 0; k < N_IN; k++) s += W[o++] * obs[k]; hid[j] = s; }
     for (let j = 0; j < N_HID; j++) hid[j] = Math.tanh(hid[j] + W[o++]);
     for (let j = 0; j < N_OUT; j++) { let s = 0; for (let k = 0; k < N_HID; k++) s += W[o++] * hid[k]; out[j] = s; }
-    for (let j = 0; j < N_OUT; j++) { const n = j < 3 ? A + j : U + j - 3, t = REST[n] + REACH[j] * Math.tanh(out[j] + W[o++]); target[n] = Math.max(LIM[n][0], Math.min(LIM[n][1], t)); }
+    const swing = AHEAD + SWING * Math.max(-1, Math.min(1, q[2 + B] - q[2 + A]));
+    for (let j = 0; j < N_OUT; j++) { const n = j < 3 ? A + j : U + j - 3, t = REST[n] + REACH[j] * Math.tanh(out[j] + W[o++]) + (j < 3 ? 0 : j === 3 ? swing : FOLD * swing); target[n] = Math.max(LIM[n][0], Math.min(LIM[n][1], t)); }
   }
 }
 

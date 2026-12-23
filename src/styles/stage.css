@@ -125,6 +125,177 @@ main {
   inset: -90px -70px -90px -150px;
   background: radial-gradient(closest-side, rgba(5, 5, 7, 0.78), rgba(5, 5, 7, 0.5) 55%, transparent);
 }
+/* copies of the brain, tried in this very round, walking side by side (learning.js) */
+#learn-strip {
+  display: block;
+  width: 100%;
+  height: 74px;
+  margin-bottom: 4px;
+  color: #eeebe4;
+}
+.hl-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+}
+.hl-nums[hidden] {
+  display: none;
+}
+.hl-nums > div {
+  display: grid;
+}
+.hl-nums b {
+  font-family: var(--f-display);
+  font-stretch: 104%;
+  font-weight: var(--f-weight);
+  font-size: 21px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.hl-nums span {
+  font-size: 14.5px;
+  color: #cfccd2;
+}
+.hero-note .hl-nums {
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.hero-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 18px;
+  margin-inline: -6px; /* the words line up, not their boxes */
+}
+
+/* the large view of it */
+dialog.hl {
+  width: min(860px, 100vw);
+  background: var(--bg);
+  color: var(--ink);
+}
+.hl canvas {
+  display: block;
+  width: 100%;
+  color: var(--ink);
+}
+.hl .hl-race {
+  height: clamp(150px, 24vh, 230px);
+}
+.hl .hl-net {
+  height: clamp(340px, 52vh, 480px);
+  margin-top: 18px;
+}
+.hl .hl-p,
+.hl .hl-cap {
+  max-width: 60ch;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.hl .hl-cap {
+  margin-top: 8px;
+  font-size: 15.5px;
+}
+.hl .hl-nums {
+  gap: 14px 44px;
+  margin-top: 22px;
+}
+.hl .hl-nums b {
+  font-size: 30px;
+}
+.hl .hl-nums span {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.hl-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+  margin-bottom: 20px;
+  counter-reset: s;
+}
+.hl-steps li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+  counter-increment: s;
+}
+.hl-steps b {
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: 19px;
+}
+.hl-steps b::before {
+  content: counter(s) '. ';
+}
+.hl-steps span {
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+.hl-curve {
+  position: relative;
+  height: 230px;
+  margin-top: 16px;
+}
+.hl-curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hl-curve text {
+  fill: var(--ink-2);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.hl-curve .hl-now {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.hl-grid {
+  stroke: var(--line);
+}
+.hl-line {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.hl-dot {
+  fill: var(--red);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.hl-cross {
+  stroke: var(--line-2);
+}
+.hl-tip {
+  position: absolute;
+  top: -10px;
+  translate: -50% 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--ink);
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .hl-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .hl .hl-nums {
+    gap: 14px 30px;
+  }
+}
 /* without WebGL the desert is a photograph of itself, which clears on the way down: the network is behind it */
 .no-dune .stage-sticky::before {
   content: '';
@@ -135,6 +306,7 @@ main {
 }
 .no-dune #dune,
 .no-dune #eye-btn,
+.no-dune #learn-open,
 .no-gl .chap-key {
   display: none;
 }
@@ -569,6 +741,11 @@ main {
   .hero-note::before {
     display: none;
   }
+  .hero-note .hl-nums,
+  .hero-more {
+    justify-content: flex-start;
+  }
+  #learn-strip,
   #eye-btn {
     display: none;
   }
