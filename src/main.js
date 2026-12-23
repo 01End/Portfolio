@@ -59,15 +59,27 @@ const sheet = initSheet({ projects, site, lenis, reduced });
 initWork({ projects, featured: featuredIds, openSheet: sheet.open });
 const story = initStory({ projects, openSheet: sheet.open });
 
-// the opening: a star falls, a horse gets up; every click calls down another
+// the opening: a robot falls out of the sky that has never walked, and learns to while you watch
 const note = document.getElementById('dune-note'), TAP = matchMedia('(hover: hover)').matches ? 'Click' : 'Tap';
-const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'], many = (n) => n.toLocaleString('en-US');
+function tell(type, { tries, walked, live }, count) {
+  if (walked) note.setAttribute('aria-live', 'polite');
+  note.textContent = !live ? `Nobody animated ${count > 1 ? 'these robots. They' : 'this robot. It'} learned to walk by trying, falling and trying again. ${TAP} the sand to drop another.`
+    : !walked ? `${count > 1 ? 'They have never walked before. They are' : 'It has never walked before. It is'} learning right now, on your ${TAP === 'Tap' ? 'phone' : 'computer'}: ${many(tries)} tries so far.`
+      : count > 1 ? `${NUM[count] || count} robots, one brain. What one learns, all of them know. ${many(tries)} tries so far.`
+        : `It taught itself to walk in ${many(walked)} tries, just now, on your ${TAP === 'Tap' ? 'phone' : 'computer'}. ${TAP} the sand to drop another.`;
+}
 const dune = createDune({
+  // where the words on the picture end, as shares of its width and height: the robots keep out from behind them
+  words() { // laid out, not as they look while they slide in
+    const at = (id) => { let e = document.getElementById(id), x = e.offsetWidth, y = e.offsetHeight; for (; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; }, p = at('tagline'), b = at('hero-ctas');
+    return [p[0] / innerWidth, b[1] / document.getElementById('dune').clientHeight];
+  },
   canvas: document.getElementById('dune'), reduced,
-  onHorse: (n, first) => { if (!first) note.textContent = `${NUM[n]} horses.${TAP === 'Click' && !reduced ? ' Move your pointer over the sand and they come to it.' : ''}`; },
+  onRobot: tell,
 });
 const noDune = () => { document.documentElement.classList.add('no-dune'); note.textContent = ''; };
-note.textContent = `Nobody animated these horses. Each one runs on a small network that taught itself how. ${TAP} the sand to call down another.`;
+tell('', { tries: 0, walked: 0, live: !reduced }, reduced ? 3 : 1);
 if (!dune) noDune();
 initStage({ dune, reduced, story, projects });
 initNav({ lenis, story });
@@ -89,8 +101,8 @@ initRecruiter({ site, projects, openSheet: sheet.open, lenis });
 initScrollbar(lenis);
 if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune, __crossing: crossing });
 
-// Dark, then a star falls. Where it lands a horse gets up, your eyes find the
-// name, and the moon rises over the dunes.
+// Dark, then something falls out of the sky, burning. Your eyes find the name, the
+// moon rises over the dunes, and the robot in the crater tries to stand up.
 const words = '.hero-say > *, .hero-note';
 if (!reduced) gsap.set(words, { y: 18, opacity: 0 });
 let shown = reduced;

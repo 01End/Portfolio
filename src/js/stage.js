@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------
 // The stage: a tall section with a sticky viewport. Scroll progress
 // p (0 → 1) fades the hero out, flies down the sand to the light at the
-// lowest point, which opens onto the network, and brings up the interactive controls: draw a digit,
+// crater, which opens onto the network, and brings up the interactive controls: draw a digit,
 // load a held-out test digit, ask it why (input-gradient saliency),
 // slide the input into a real digit of another class and mark where
 // the prediction flips, break the network (switch neurons off), or
@@ -391,7 +391,7 @@ export function initStage({ dune, reduced, story, projects }) {
     if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.2, 0.56, p), netIn, mx, my, head: cam.head, story: told });
     requestAnimationFrame(frame);
   }
-  // a click on the sand calls down a star there; the horses follow the pointer
+  // a click on the sand drops a robot there; the others follow the pointer
   const onSand = (e) => view.classList.contains('on-sand') && !e.target.closest('a, button');
   view.addEventListener('click', (e) => { if (!onSand(e)) return; const r = view.getBoundingClientRect(); dune.call(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); if (reduced) kick(); });
   view.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !onSand(e)) return; const r = view.getBoundingClientRect(); dune.beckon(e.clientX - r.left, e.clientY - r.top, performance.now() / 1000); });
