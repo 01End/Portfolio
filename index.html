@@ -86,8 +86,13 @@
               </div>
             </div>
             <div class="hero-note">
+              <canvas id="learn-strip" aria-hidden="true"></canvas>
               <p id="dune-note"></p>
-              <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
+              <div class="hl-nums" id="learn-nums" hidden></div>
+              <div class="hero-more">
+                <button class="btn quiet" id="learn-open" type="button" aria-haspopup="dialog"><span>How it learns</span></button>
+                <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
+              </div>
             </div>
           </div>
 
@@ -239,7 +244,7 @@
         <div class="sums-in wrap">
           <div class="sums-head">
             <h2 class="wide"><span class="ln">Write the answer</span><span class="ln">in the air.</span></h2>
-            <p id="sum-lede">Quick sums against the clock. Write each answer as big as you like with your mouse or finger, or turn on your camera, point, and write it in the air. The network from the top of this page is the judge.</p>
+            <p id="sum-lede">Quick sums against the clock. Write each answer as big as you like with your mouse or finger, or turn on your camera and write it in the air: thumb and finger together is ink, apart is not. The network from the top of this page is the judge.</p>
             <div class="sums-btns">
               <button class="btn red" id="sum-go" type="button"><span>Start</span></button>
               <button class="btn" id="sum-cam" type="button"><span>Use my camera</span></button>
@@ -247,9 +252,34 @@
           </div>
           <div class="sums-play" id="sum-play" hidden>
             <p class="sum-q" id="sum-q" aria-live="polite"></p>
-            <div class="sum-meta"><span><b id="sum-score">0</b> right</span><span class="left"><b id="sum-time">45</b> left</span></div>
+            <div class="sum-side">
+              <div class="sum-meta"><span><b id="sum-score">0</b> right</span><span class="left"><b id="sum-time">45</b> left</span></div>
+              <div class="sum-tools">
+                <button class="btn" id="sum-clear" type="button"><span>Clear</span></button>
+                <button class="btn" id="sum-again" type="button"><span>Start over</span></button>
+                <button class="btn" id="sum-end" type="button"><span>End game</span></button>
+              </div>
+            </div>
           </div>
+          <div class="sums-coach" id="sum-coach" hidden>
+            <canvas id="coach-c" aria-hidden="true"></canvas>
+            <div>
+              <p class="coach-n" id="coach-n"></p>
+              <h3 id="coach-t" aria-live="polite"></h3>
+              <p class="coach-p" id="coach-p"></p>
+              <div class="sums-btns">
+                <button class="btn" id="coach-skip" type="button"><span>Skip the lesson</span></button>
+                <button class="btn" id="coach-stop" type="button"><span>Stop the camera</span></button>
+              </div>
+            </div>
+          </div>
+          <button class="air-go" id="air-go" type="button" hidden>Start</button>
           <div class="sum-odds" id="sum-odds" aria-hidden="true"></div>
+          <ul class="sum-legend" id="sum-legend" aria-label="How to write in the air">
+            <li><canvas data-hand="pinch"></canvas>Fingers together: write</li>
+            <li><canvas data-hand="apart"></canvas>Fingers apart: move</li>
+            <li><canvas data-hand="open"></canvas>Open hand, still: clear</li>
+          </ul>
           <p class="sum-note" id="sum-note"></p>
         </div>
       </section>

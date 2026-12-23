@@ -2,7 +2,8 @@
 // (src/js/visionlogic.js). Pure functions, no DOM, no camera.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { OneEuro, headFromFace, mainFace, palmCenter, isRaised, GestureGate, Hold, AirPen, handPose } from '../src/js/visionlogic.js';
+import { OneEuro, headFromFace, mainFace, palmCenter, isRaised, GestureGate, Hold, AirPen, HandLock, handPose } from '../src/js/visionlogic.js';
+import { person, camera, handAt, random } from './people.mjs';
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -131,41 +132,67 @@ test('reset forgets the past', () => {
   const f = new OneEuro(); f.filter(0, 0); f.filter(0, 0.1); f.reset(); assert.equal(f.filter(9, 0.2), 9);
 });
 
-console.log('AirPen (two real hands, as MediaPipe tracked them)');
+console.log('Hands (real ones, as MediaPipe tracked them)');
 const real = JSON.parse(readFileSync(new URL('./hands.json', import.meta.url)));
 const pts = (L) => L.map(([x, y, z]) => ({ x, y, z }));
-// the same hand with its fingertip somewhere else, turned towards the camera by `turn` radians
-const at = (pose, x, y, turn = 0) => {
-  const lm = pts(real[pose].lm), t = lm[8], c = Math.cos(turn), s = Math.sin(turn);
-  return { lm: lm.map((p) => ({ x: p.x - t.x + x, y: p.y - t.y + y, z: p.z })), world: pts(real[pose].world).map((p) => ({ x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c })) };
-};
-// plays [pose, from, to, seconds] moves at `fps`; returns the strokes written
-function write(moves, fps = 30, turn = 0) {
-  const pen = new AirPen(), out = []; let t = 1, open = false;
-  for (const [pose, a, b, sec] of moves) for (let i = 0; i < sec * fps; i++) {
-    const u = i / (sec * fps), e = u * u * (3 - 2 * u), ev = pen.push(pose ? at(pose, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, turn) : null, t += 1 / fps);
-    if (ev === 'down') open = true; if (ev === 'up' && open) { out.push(pen.path.slice()); open = false; }
+const turned = (pose, turn) => { const c = Math.cos(turn), s = Math.sin(turn); return pts(real[pose].world).map((p) => ({ x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c })); };
+test('it tells a pointing hand from an open one, even tilted 40° towards the camera', () => {
+  for (const turn of [0, 0.35, 0.7, -0.35]) { assert.equal(handPose(turned('point', turn)).pose, 'point'); assert.equal(handPose(turned('open', turn)).pose, 'open'); }
+});
+test('a fist is not a pinch, although its thumb and finger are just as close', () => {
+  for (const f of ['fist', 'fist2']) { const p = handPose(pts(real[f].world)); assert.equal(p.pose, 'fist', f); assert.ok(p.grip < 0.45, `grip ${p.grip}`); }
+  for (const f of ['pinch', 'claw']) assert.equal(handPose(pts(real[f].world)).pose, 'pinch', f);
+});
+
+console.log('AirPen (thumb and finger together is ink)');
+// plays [pose → pose, from, to, seconds] at `fps`; returns what the pen did
+function write(moves, { fps = 30, from = 0 } = {}) {
+  const pen = new AirPen(), out = { strokes: [], clears: 0 }; let t = 1;
+  for (const [pose, a, b, sec] of moves) for (let i = 0; i < Math.round(sec * fps); i++) {
+    const u = (i + 1) / Math.round(sec * fps), e = u * u * (3 - 2 * u), [p, q] = pose ? pose.split('>') : [], ev = pen.push(pose ? handAt([p, q || p, q ? e : 0], a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e) : null, t += 1 / fps);
+    if (ev === 'up') out.strokes.push(pen.path.slice()); if (ev === 'clear') out.clears++;
   }
   return out;
 }
-const A = [0.3, 0.3], B = [0.6, 0.7], C = [0.7, 0.3];
-test('it tells a pointing hand from an open one, even tilted 40° towards the camera', () => {
-  for (const turn of [0, 0.35, 0.7, -0.35]) { assert.equal(handPose(at('point', 0, 0, turn).world).pose, 'point'); assert.equal(handPose(at('open', 0, 0, turn).world).pose, 'open'); }
+const A = [0.3, 0.3], B = [0.6, 0.7], C = [0.7, 0.3], LOW = [0.4, 1.1];
+test('pinch, move, let go: one stroke, from where the fingers met to where they parted', () => {
+  for (const fps of [30, 20, 12]) { const s = write([['apart', C, A, 0.5], ['apart>pinch', A, A, 0.15], ['pinch', A, A, 0.1], ['pinch', A, B, 0.9], ['pinch', B, B, 0.1], ['pinch>apart', B, B, 0.15], ['apart', B, C, 0.6]], { fps }).strokes; assert.equal(s.length, 1, `${fps} fps`); near(s[0][0][0], A[0], 0.01); near(s[0][0][1], A[1], 0.015); near(s[0].at(-1)[0], B[0], 0.01); near(s[0].at(-1)[1], B[1], 0.015); }
 });
-test('point, move, open: one stroke from start to end', () => {
-  for (const fps of [30, 12]) { const s = write([['open', C, A, 0.5], ['point', A, A, 0.2], ['point', A, B, 0.9], ['open', B, B, 0.4]], fps); assert.equal(s.length, 1, `${fps} fps`); near(s[0][0][0], A[0], 0.03); near(s[0].at(-1)[0], B[0], 0.03); }
+test('raising a hand from below never writes: open, relaxed, as a fist, or with the fingers already together', () => {
+  for (const p of ['open', 'apart', 'fist', 'pinch']) assert.equal(write([[p, LOW, A, 0.6], [p, A, B, 0.6], [p, B, C, 0.6]]).strokes.length, 0, p);
 });
-test('an open hand never writes', () => { assert.equal(write([['open', A, B, 1], ['open', B, C, 1]]).length, 0); });
-test('without opening the hand: a pause ends the stroke, and the way to the next one is not drawn', () => {
-  const s = write([['point', C, A, 0.5], ['point', A, A, 0.2], ['point', A, B, 0.8], ['point', B, B, 0.7], ['point', B, C, 0.5], ['point', C, C, 0.3], ['point', C, A, 0.8], ['point', A, A, 0.7]]);
-  assert.equal(s.length, 2); near(s[0][0][0], A[0], 0.04); near(s[0].at(-1)[0], B[0], 0.04); near(s[1][0][0], C[0], 0.04); near(s[1].at(-1)[0], A[0], 0.04);
+test('lowering it does not either', () => { assert.equal(write([['apart', A, A, 0.4], ['apart', A, LOW, 0.5], [null, A, A, 0.5]]).strokes.length, 0); });
+test('two strokes with a move between them: the move is not drawn', () => {
+  const s = write([['apart', C, A, 0.5], ['apart>pinch', A, A, 0.15], ['pinch', A, B, 0.8], ['pinch>apart', B, B, 0.15], ['apart', B, C, 0.4], ['apart>pinch', C, C, 0.15], ['pinch', C, A, 0.8], ['pinch>apart', A, A, 0.15], ['apart', A, A, 0.3]]).strokes;
+  assert.equal(s.length, 2); near(s[0].at(-1)[0], B[0], 0.015); near(s[1][0][0], C[0], 0.015); near(s[1].at(-1)[0], A[0], 0.015);
 });
-test('a hand that suddenly turns up elsewhere ends the stroke, and the way from there to the next start is not drawn', () => {
-  for (const fps of [30, 12]) { const s = write([['point', C, A, 0.5], ['point', A, A, 0.2], ['point', A, B, 0.8], ['point', B, B, 0.7], ['point', [0.9, 0.8], C, 0.5], ['point', C, C, 0.3], ['point', C, A, 0.8], ['point', A, A, 0.7]], fps); assert.equal(s.length, 2, `${fps} fps`); near(s[1][0][0], C[0], 0.04, `${fps} fps`); near(s[1][0][1], C[1], 0.04, `${fps} fps`); }
+test('an open hand held still clears once; a moving one does not', () => {
+  assert.equal(write([['open', A, A, 3]]).clears, 1); assert.equal(write([['open', A, B, 0.5], ['open', B, C, 0.5], ['open', C, A, 0.5], ['open', A, C, 0.5]]).clears, 0);
 });
 test('losing the hand for two frames does not break a stroke; losing it for longer ends it', () => {
-  assert.equal(write([['open', C, A, 0.4], ['point', A, B, 0.6], [null, A, A, 0.07], ['point', B, C, 0.6], ['open', C, C, 0.4]]).length, 1);
-  assert.equal(write([['open', C, A, 0.4], ['point', A, B, 0.6], [null, A, A, 0.6]]).length, 1);
+  const start = [['apart', C, A, 0.4], ['apart>pinch', A, A, 0.15], ['pinch', A, B, 0.6]];
+  assert.equal(write([...start, [null, A, A, 0.07], ['pinch', B, C, 0.6], ['pinch>apart', C, C, 0.15], ['apart', C, C, 0.3]]).strokes.length, 1);
+  assert.equal(write([...start, [null, A, A, 0.6]]).strokes.length, 1);
+});
+
+console.log('People (a simulated camera: trembling, dropped frames, other hands)');
+// a person writes six digits; returns how many of their strokes arrived as they were written
+function people(n, { fps = 25, others = false, ...o }) {
+  let good = 0, all = 0, extra = 0;
+  const far = (path, q) => Math.min(...path.map((p) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * 0.75))), dense = (p) => p.flatMap((a, i) => (i ? Array.from({ length: 12 }, (_, k) => [0, 1].map((j) => p[i - 1][j] + ((a[j] - p[i - 1][j]) * k) / 12)) : [a]));
+  for (let k = 0; k < n; k++) {
+    const rnd = random(k * 97 + 3), me = person({ rnd, start: others ? 1.5 : 0.2, ...o }).show(others ? 1.4 : 0.5); for (let i = 0; i < 6; i++) me.write(Math.floor(rnd() * 10)); me.leave();
+    const cam = camera([...(others ? [person({ rnd, from: [0.2, 0.93] }).shape('fist').wait(60), person({ rnd, size: 0.06, from: [0.9, 0.9] }).go([0.8, 0.5], 1).wait(60)] : []), me], { rnd, ...o }), lock = new HandLock(), pen = new AirPen(), out = [];
+    for (let t = 0; t < me.t + 0.6;) { t += (0.7 + 0.6 * rnd()) / fps; const h = lock.push(cam(t, lock.shade(t)), t), e = pen.push(h, t); lock.busy = pen.close > 0.35 || pen.speed > 0.12; if (e === 'down') lock.used = true; if (e === 'up') out.push(pen.path.slice()); }
+    all += me.strokes.length; const used = new Set(); for (const s of me.strokes) { const d = dense(s.path), i = out.findIndex((p, j) => !used.has(j) && p.length > 2 && far(p, s.path[0]) < 0.03 && far(p, s.path.at(-1)) < 0.03 && p.every((q) => far(d, q) < 0.035)); if (i >= 0) { used.add(i); good++; } } extra += out.length - used.size;
+  }
+  return { good: good / all, extra: extra / all, text: `${good}/${all} strokes as written, ${extra} that were not` };
+}
+for (const [name, o, least] of [['30 fps', { fps: 30 }, 0.98], ['12 fps', { fps: 12 }, 0.93], ['shaky hands', { shake: 2.2, drop: 0.05 }, 0.93], ['in a hurry', { pace: 0.65 }, 0.95], ['far from the camera', { size: 0.07, w: 0.16 }, 0.92], ['with a hand on the keyboard and somebody behind', { others: true }, 0.93]])
+  test(name, () => { const r = people(12, o); assert.ok(r.good >= least && r.extra <= 1.05 - least, r.text); });
+test('nobody holds up a hand: a typing hand and one far away never get the pen', () => {
+  const rnd = random(5), cam = camera([person({ rnd, from: [0.2, 0.93] }).shape('fist').wait(20), person({ rnd, size: 0.03, from: [0.9, 0.9] }).go([0.8, 0.5], 1).wait(20)], { rnd }), lock = new HandLock(); let n = 0;
+  for (let t = 0; t < 20; t += 0.04) if (lock.push(cam(t, lock.shade(t)), t)) n++; assert.equal(n, 0);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

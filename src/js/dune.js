@@ -22,6 +22,7 @@ precision highp float;
 uniform sampler2D H; uniform vec2 R; uniform vec3 eye, at; uniform float fov, t, K, L, expo; uniform vec3 sun; uniform float moon;
 uniform vec4 ball[${LN}]; // where each glow is, and how bright
 uniform vec4 ring[${RN}]; uniform int rings; // centre, radius, height of a wave in the sand
+uniform vec4 pit[${RN}]; uniform int pits; // where something hit it: centre, radius, height of the wall it threw up
 uniform vec4 lamp, tail;
 ${SHADE} // something on fire falling, or the flash where it landed: where, how bright; and where its trail ends
 out vec4 o;
@@ -29,8 +30,9 @@ float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fr
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return noise(p)*.55+noise(p*2.03+7.)*.28+noise(p*4.1+3.)*.17; }
 vec4 land(vec2 p){ return texture(H,p/L+.5); }
-float wave(vec2 p){ float h=0.; for(int i=0;i<rings;i++){ float d=length(p-ring[i].xy)-ring[i].z; h+=ring[i].w*exp(-d*d*3.2)*cos(d*3.1); } return h; }
-float hgt(vec2 p){ float h=land(p).r*K; return rings>0?h+wave(p):h; }
+float wave(vec2 p){ float h=0.; for(int i=0;i<rings;i++){ float d=length(p-ring[i].xy)-ring[i].z; h+=ring[i].w*exp(-d*d*3.2)*cos(d*3.1); }
+  for(int i=0;i<pits;i++){ vec2 q=p-pit[i].xy; float r=length(q); if(r>pit[i].z*2.4) continue; float d=(r-pit[i].z)/(r<pit[i].z?.30:.52); h+=pit[i].w*exp(-d*d)*(1.+.30*sin(q.x*5.1+pit[i].x)*sin(q.y*4.7+pit[i].y)); } return h; }
+float hgt(vec2 p){ float h=land(p).r*K; return rings+pits>0?h+wave(p):h; }
 float shade(vec3 p,vec3 l,float far){ float s=1.,d=.12; for(int i=0;i<34;i++){ if(d>far) break; vec3 q=p+l*d; float c=q.y-hgt(q.xz); s=min(s,14.*c/d); if(s<0.||q.y>K*1.05) break; d+=max(.09,c*.7); } return smoothstep(0.,1.,s); }
 vec3 sky(vec3 d){
   float up=max(d.y,0.); vec3 c=mix(vec3(.030,.033,.040),vec3(.0016,.0019,.003),1.-exp(-up*5.5));
@@ -46,7 +48,7 @@ void main(){
   vec3 S=sky(d), col=S;
   if(hit){
     float a=last,b=s; for(int i=0;i<6;i++){ float m=.5*(a+b); vec3 q=eye+d*m; if(q.y<hgt(q.xz)) b=m; else a=m; } s=b; p=eye+d*s;
-    vec4 l=land(p.xz); vec2 g=l.gb*K/L; if(rings>0){ float w0=wave(p.xz); g+=vec2(wave(p.xz+vec2(.05,0))-w0,wave(p.xz+vec2(0,.05))-w0)/.05; }
+    vec4 l=land(p.xz); vec2 g=l.gb*K/L; if(rings+pits>0){ float w0=wave(p.xz); g+=vec2(wave(p.xz+vec2(.05,0))-w0,wave(p.xz+vec2(0,.05))-w0)/.05; }
     // wind ripples: across the wind, softer on steep ground, gone in the distance
     vec2 w=p.xz; vec2 wd=normalize(vec2(.86,.5)); float q=dot(w,wd)*7.5+2.3*fbm(w*.55)+.8*noise(w*2.1); float ph=q*6.2832; float fade=exp(-s*.16)*smoothstep(1.5,.35,length(g));
     float rip=cos(ph)*.62+cos(ph*2.+.6)*.2; vec2 gr=wd*rip*.34*fade*(.45+.55*noise(w*.8+3.));
@@ -68,7 +70,7 @@ void main(){
   col+=vec3(.95,.93,.9)*haze*.016;
   // the fire and its trail
   if(tail.w>0.){ vec3 A=lamp.xyz-eye,T=tail.xyz-eye; float az=dot(A,f),tz=dot(T,f); if(az>.3&&tz>.3){ vec2 a2=vec2(dot(A,r),dot(A,u))/az*fov,b2=vec2(dot(T,r),dot(T,u))/tz*fov; vec2 ba=b2-a2,pa=uv-a2; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-5),0.,1.),q=length(pa-ba*h);
-    if(!(hit&&s<mix(length(A),length(T),h)-.3)){ float k=pow(1.-h,1.7); col+=tail.w*(mix(vec3(1.,.22,.07),vec3(1.,.9,.8),k*k)*(exp(-q*q*mix(9000.,90000.,h))*2.4+.0016/(q*q+.0014)*.55)*k); } } }
+    if(!(hit&&s<mix(length(A),length(T),h)-.3)){ float k=pow(1.-h,1.7), fl=noise(vec2(h*9.-t*14.,dot(pa,vec2(-ba.y,ba.x))/max(length(ba),1e-4)*34.)), wd=tail.w*fov/az*(.16+.30*h)*(.55+.75*fl); col+=tail.w*(mix(vec3(1.,.22,.07),vec3(1.,.9,.8),k*k)*(exp(-q*q*mix(9000.,90000.,h))*1.6+.0016/(q*q+.0014)*.55)*k+vec3(1.,.27,.07)*exp(-q*q/max(wd*wd,1e-5))*pow(1.-h,2.4)*(.25+1.1*fl)*smoothstep(0.,.03,h+.02)); } } }
   col*=expo; col=min(col*(1.+col*.16)/(1.+col),1.); col=mix(col,col*col*(3.-2.*col)*1.25,.55); col=pow(col,vec3(1./2.2)); vec2 v=gl_FragCoord.xy/R-.5; col*=1.-dot(v,v)*.45; col+=(hash(gl_FragCoord.xy+fract(t)*61.)-.5)/190.;
   o=vec4(min(col,1.),1.);
   gl_FragDepth=hit?clamp(s*dot(d,f)/${FAR}.,0.,1.):1.;
@@ -129,20 +131,20 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(P, 'p');
     sandV = gl.createVertexArray(); gl.bindVertexArray(sandV); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
-    for (const k of ['R', 'eye', 'at', 'fov', 't', 'K', 'L', 'expo', 'sun', 'moon', 'ball', 'ring', 'rings', 'lamp', 'tail', 'veils', 'who', 'sa', 'sb', 'crowd']) U[k] = gl.getUniformLocation(P, k);
+    for (const k of ['R', 'eye', 'at', 'fov', 't', 'K', 'L', 'expo', 'sun', 'moon', 'ball', 'ring', 'rings', 'pit', 'pits', 'lamp', 'tail', 'veils', 'who', 'sa', 'sb', 'crowd']) U[k] = gl.getUniformLocation(P, k);
     gl.uniform1f(U.K, K); gl.uniform1f(U.L, L); pupil = link(gl, VS, PUPIL);
   }
 
   // ---------------- falls, craters and waves ----------------
   const spot = ([u, v]) => [(u - 0.5) * L, (v - 0.5) * L];
-  const falls = [], waves = [], ballU = new Float32Array(LN * 4), ringU = new Float32Array(RN * 4);
+  const falls = [], waves = [], holes = [], ballU = new Float32Array(LN * 4), ringU = new Float32Array(RN * 4), pitU = new Float32Array(RN * 4);
   const TALL = innerHeight > innerWidth, SEAT = [-0.7, 4.9]; // what the camera is set up around
   const CRASH = TALL ? [-6.7, 4.4] : [1.8, 3.9], EASY = TALL ? 1.8 : 2; // where the first one lands, and the most level way from there: a good place to learn to walk
   let home = [0, 0], flash = null, hero = null, near = 0; // home: where the first one lands; hero: the one you go into, and how far it has turned to you
   function fall(x, z, t, first = false) {
     const c = view(t, 0), y = ground(x, z), k = first ? [-1.5, 13, 9] : [5 + Math.random() * 4, 11, 6]; // it comes from the sky ahead, across the view
     const f = [c.look[0] - c.eye[0], c.look[2] - c.eye[2]], m = Math.hypot(...f), F = [f[0] / m, f[1] / m];
-    falls.push({ bot: null, to: [x, y, z], from: [x + F[0] * k[2] - F[1] * k[0], y + k[1], z + F[1] * k[2] + F[0] * k[0]], t0: t, dur: first ? 1.35 : 0.95, first });
+    falls.push({ bot: null, to: [x, y, z], from: [x + F[0] * k[2] - F[1] * k[0], y + k[1], z + F[1] * k[2] + F[0] * k[0]], t0: t, dur: first ? 1.35 : 0.95, first, dir: first ? EASY : bots.aim(x, z, way({ leg: 0, i: 0, x, z }), c.eye) });
   }
   // a free place near the one that was asked for: nobody lands on somebody else
   function clear(x, z) {
@@ -151,10 +153,10 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   }
   function land1(s, t) {
     s.bot ||= bots.drop();
-    const [x, , z] = s.to; M.jolt = s.first ? 1 : 0.6; flash = { at: [x, s.to[1] + 0.9, z], t0: t, k: s.first ? 1.5 : 1 };
-    waves.push({ x, z, t0: t, k: s.first ? 1 : 0.7 }); if (waves.length > RN) waves.shift();
+    const [x, , z] = s.to; M.jolt = s.first ? 1 : 0.6; flash = { at: [x, s.to[1] + 2.4, z], t0: t, k: s.first ? 1.5 : 1 };
+    waves.push({ x, z, t0: t, k: s.first ? 1 : 0.7 }); if (waves.length > RN) waves.shift(); holes.push({ x, z, t0: t, k: s.first ? 1.1 : 1 }); if (holes.length > RN) holes.shift();
     bots.burst(x, z, t, s.first ? 1 : 0.6);
-    bots.land(s.bot, x, z, s.first ? EASY : bots.aim(x, z, way({ leg: 0, i: 0, x, z }))); onRobot?.('land', bots.stats, bots.count);
+    bots.land(s.bot, x, z, s.dir); onRobot?.('land', bots.stats, bots.count);
   }
   // the way round when they are left alone: a loop through the part of the desert you can see
   let loop = null, loopKey = '';
@@ -197,13 +199,13 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   function lights(t) {
     ballU.fill(0); bots.list.forEach((h, i) => { if (h && !h.sky && i < LN) { const [a, b, c] = bots.lampAt(h); ballU.set([a, b, c, h.power * h.awake * (0.6 + M.pulse * 0.2)], i * 4); } }); // their eyes, thrown on the sand ahead
     let r = 0; for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], a = t - w.t0; if (a > 2.6) { waves.splice(i, 1); continue; } ringU.set([w.x, w.z, 0.2 + 7.5 * a * (1 - 0.13 * a), 0.42 * w.k * Math.exp(-a * 1.5) * smooth(0, 0.12, a)], r++ * 4); }
+    let p1 = 0; for (let i = holes.length - 1; i >= 0; i--) { const h = holes[i], a = t - h.t0; if (a > 6.5) { holes.splice(i, 1); continue; } pitU.set([h.x, h.z, 1.12 * h.k * (0.55 + 0.45 * smooth(0, 0.16, a)), 0.30 * h.k * smooth(0, 0.13, a) * (1 - smooth(2.4, 6.4, a))], p1++ * 4); } // the wall stands, then the sand runs back
     let lamp = [0, 0, 0, 0], tail = [0, 0, 0, 0]; const s = falls[0];
     if (s) { s.bot ||= bots.drop(); /* only the one that is falling exists; the others wait their turn */ const u = clamp((t - s.t0) / s.dur, 0, 1), k = u ** 1.25, p = s.from.map((v, i) => mix(v, s.to[i], k)), b = s.from.map((v, i) => mix(v, s.to[i], Math.max(0, k - 0.34))); s.at = p; s.u = u; lamp = [p[0], p[1] + 0.1, p[2], smooth(0, 0.25, u) * (0.55 + 0.45 * u)]; tail = [...b, smooth(0, 0.12, u)]; }
-    else if (flash) { const a = t - flash.t0, w = flash.k * 1.15 * Math.exp(-a * 1.7); if (w < 0.01) flash = null; else lamp = [...flash.at, w]; }
-    return { rings: r, lamp, tail };
+    else if (flash) { const a = t - flash.t0, w = flash.k * 2.0 * Math.exp(-a * 4.6); if (w < 0.01) flash = null; else lamp = [...flash.at, w]; }
+    return { rings: r, pits: p1, lamp, tail };
   }
-  const bump = (x, z) => { let h = 0; for (let i = 0; i < live.rings; i++) { const d = Math.hypot(x - ringU[i * 4], z - ringU[i * 4 + 1]) - ringU[i * 4 + 2]; h += ringU[i * 4 + 3] * Math.exp(-d * d * 3.2) * Math.cos(d * 3.1); } return h; };
-  let live = { rings: 0, lamp: [0, 0, 0, 0], tail: [0, 0, 0, 0] };
+  let live = { rings: 0, pits: 0, lamp: [0, 0, 0, 0], tail: [0, 0, 0, 0] };
 
   // ---------------- the camera ----------------
   const M = { rise: 1, open: 1, pulse: 0, x: 0, y: 0, jolt: 0 }; // moon up, eyes open
@@ -212,10 +214,10 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   function view(t, dive) { // on a phone it stands higher and further back: a narrow picture needs more ground to walk on
     const k = smooth(0.5, 1.5, W / H), e = SEAT, ey = ground(...e);
     const go = smooth(0, 0.9, dive), sway = 1 - smooth(0, 0.4, dive);
-    const ex = e[0] + mix(-14, -9.4, k), ez = e[1] + mix(3.75, 4.6, k), j = M.jolt * Math.sin(t * 43) * 0.05;
+    const ex = e[0] + mix(-14, -9.4, k), ez = e[1] + mix(3.75, 4.6, k), j = M.jolt * Math.sin(t * 47) * 0.075, i = M.jolt * Math.sin(t * 38 + 1) * 0.05;
     const eye = [ex + (Math.sin(t * 0.11) * 0.12 + M.x * 0.7) * sway, 0, ez + (Math.cos(t * 0.09) * 0.12 + M.x * 0.7) * sway];
     eye[1] = mix(ey + 6.8, ground(ex, ez) + 2.5, k) - M.y * 0.5 * sway + j;
-    const look = [e[0] + mix(-0.65, -2.4, k), ey + mix(2.88, 1.5, k) + j * 1.6, e[1] + mix(-2.4, -1.6, k)];
+    const look = [e[0] + mix(-0.65, -2.4, k) + i, ey + mix(2.88, 1.5, k) + j * 1.6, e[1] + mix(-2.4, -1.6, k) + i];
     look[1] += (1 - k) * 17 * clamp(said[1] - 0.475, 0, 0.11); // the words reach further down on a short phone: so does the ground
     if (hero && go > 0) { // past the name on its chest and up to the eye: the distance shrinks by the same share all the way
       const { at, face, chest } = bots.figure.eye(hero), d0 = Math.hypot(...sub(eye, at)), d = d0 * (0.043 / d0) ** go, a = nm(sub(eye, at)), b = nm([face[0], face[1] * 0.9, face[2]]), n1 = smooth(0.04, 0.5, go), dir = nm(a.map((v, i) => mix(v, b[i], n1)));
@@ -236,18 +238,18 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     if (!ready || !W) return;
     const c = view(t, dive), m = Math.hypot(...c.sun), T = t % 1000, full = dive > 0.74 && hero; // full: its face fills the picture
     live = lights(t); const sunN = c.sun.map((v) => v / m), size = [canvas.width, canvas.height];
-    for (const s of falls) if (s.at) bots.flying(s.bot, s.at, s.u, s.from, s.to, t); bots.shadows(sunN); gl.viewport(0, 0, ...size);
+    for (const s of falls) if (s.at) bots.flying(s.bot, s.at, s, t); bots.shadows(sunN); gl.viewport(0, 0, ...size);
     if (full) { gl.depthMask(true); gl.clearColor(0.03, 0.03, 0.034, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
     gl.useProgram(P); gl.bindVertexArray(sandV); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sandT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true);
     gl.uniform2f(U.R, canvas.width, canvas.height); gl.uniform3f(U.eye, ...c.eye); gl.uniform3f(U.at, ...c.look); gl.uniform1f(U.fov, c.fov);
     gl.uniform3f(U.sun, ...c.sun.map((v) => v / m)); gl.uniform1f(U.moon, M.rise); gl.uniform1f(U.t, T); gl.uniform1f(U.expo, M.open);
-    gl.uniform4fv(U.ball, ballU); gl.uniform4fv(U.ring, ringU); gl.uniform1i(U.rings, live.rings); gl.uniform4f(U.lamp, ...live.lamp); gl.uniform4f(U.tail, ...live.tail); bots.figure.lend(U, 1);
+    gl.uniform4fv(U.ball, ballU); gl.uniform4fv(U.ring, ringU); gl.uniform1i(U.rings, live.rings); gl.uniform4fv(U.pit, pitU); gl.uniform1i(U.pits, live.pits); gl.uniform4f(U.lamp, ...live.lamp); gl.uniform4f(U.tail, ...live.tail); bots.figure.lend(U, 1);
     if (!full) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthFunc(gl.LEQUAL);
     // what shines on them: for one still falling, the fire in front of it; and for the one you are going to, you
     const glow = new Float32Array(16), lamp = live.lamp.slice(); if (hero && dive > 0) { const e = bots.figure.eye(hero), s = [-e.face[2], 0, e.face[0]]; glow.set([...e.chest.map((v, i) => v + e.face[i] * 1.5 + s[i] * 1.3 + (i === 1 ? 0.9 : 0)), -1.1 * smooth(0.05, 0.35, dive) * M.open]); }
     if (falls[0]?.at) { const s = falls[0], d = nm(sub(s.to, s.from)), e = nm(sub(c.eye, s.at)); for (let i = 0; i < 3; i++) lamp[i] = s.at[i] + d[i] * 0.9 + e[i] * 1.1; }
-    bots.draw({ eye: c.eye, ...axes(c), fov: c.fov, aspect: canvas.width / canvas.height, px: canvas.height / 2, bright: M.open * (1 - smooth(0.5, 0.68, dive)) }, t, { sun: sunN, moon: M.rise, expo: M.open, glow, lamp, size, near: dive > 0 ? 0.004 : 0.15, pulse: M.pulse });
+    bots.draw({ eye: c.eye, ...axes(c), fov: c.fov, aspect: canvas.width / canvas.height, px: canvas.height / 2, bright: M.open * (1 - smooth(0.5, 0.68, dive)) }, t, { sun: sunN, moon: M.rise, expo: M.open, glow, lamp, eyes: ballU, size, near: dive > 0 ? 0.004 : 0.15, pulse: M.pulse });
     if (dive > DEEP && hero) { // its pupil opens, and the network is behind it
       const { at, size: big } = bots.figure.eye(hero), { f, r, u } = axes(c), d = sub(at, c.eye), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], h = (canvas.height / 2) * c.fov / z, k = smooth(DEEP, 1, dive), px = big * h, all = (Math.hypot(...size) / 2 / px) * 1.25;
       gl.useProgram(pupil.p); gl.bindVertexArray(sandV); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA);
@@ -261,7 +263,7 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     const e = view(t, 0).eye;
     if (!hero) {
       let on = bots.list.filter((r) => r && !r.sky && !r.out); if (!on.length && falls.length) { land1(falls.shift(), t); on = bots.list.filter((r) => r && !r.sky && !r.out); }
-      const cost = (r) => ({ walk: 0, rise: 1.5, down: 2.5 })[r.mode] + Math.min(8, room(r.x, r.z)) * 0.6 + 0.06 * Math.hypot(r.x - e[0], r.z - e[2]) + 0.5 * (1 - Math.cos(Math.atan2(e[2] - r.z, e[0] - r.x) - r.dir));
+      const cost = (r) => ({ walk: 0, rise: 1.5, land: 2, down: 2.5 })[r.mode] + Math.min(8, room(r.x, r.z)) * 0.6 + 0.06 * Math.hypot(r.x - e[0], r.z - e[2]) + 0.5 * (1 - Math.cos(Math.atan2(e[2] - r.z, e[0] - r.x) - r.dir));
       hero = bots.hold(on.length ? on.reduce((a, b) => (cost(a) <= cost(b) ? a : b)) : bots.rise(...home, 0, { mode: 'walk' }), e); near = 0;
     }
     near = Math.max(near + dt / 1.6, dive / 0.5); bots.pose(hero, smooth(0, 1, near), t);
@@ -273,7 +275,7 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     if (reduced) { const k = [W, H, dive, scale, bots.count].join(); if (k === key) return; key = k; meet(dive, still, 0); draw(still, dive); return; }
     const real = clamp(t - seen, 0, 0.12); seen = clockT = t;
     if (falls.length && t - falls[0].t0 >= falls[0].dur) { land1(falls.shift(), t); if (falls[0]) falls[0].t0 = Math.max(falls[0].t0, t); }
-    if (dive < 0.7) { const c = view(t, 0); const at = lure.at && t < lure.until ? [lure.at[0], ground(...lure.at) + 0.6, lure.at[1]] : null; for (const r of bots.list) if (r) r.see = at || (Math.hypot(r.x - c.eye[0], r.z - c.eye[2]) < 7.5 ? c.eye : null); bots.step(real, t, way); } // they look at your pointer, or at you as they pass
+    if (dive < 0.7) { const c = view(t, 0); const at = lure.at && t < lure.until ? [lure.at[0], ground(...lure.at) + 0.6, lure.at[1]] : null; for (const r of bots.list) if (r) r.cam = c.eye, r.see = at || (Math.hypot(r.x - c.eye[0], r.z - c.eye[2]) < 7.5 ? c.eye : null); bots.step(real, t, way); } // they look at your pointer, or at you as they pass
     meet(dive, t, real);
     const ease = 1 - Math.exp(-dt * 3.2); M.x += (ptr.x - M.x) * ease; M.y += (ptr.y - M.y) * ease; M.pulse *= Math.exp(-dt * 2.4); M.jolt *= Math.exp(-dt * 5);
     spent += dt; if (++frames > 6) slow += (dt * 1000 - slow) * 0.08; // dt is never more than 50 ms, so one hiccup does not count for much

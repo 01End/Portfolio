@@ -34,6 +34,23 @@ const SOLE_FS = `#version 300 es
 precision highp float; in vec3 u; uniform vec4 lens; out vec4 o;
 void main(){ vec2 p=u.xy*vec2(2.3,1.); float d=length(vec2(p.x,p.y-clamp(p.y,-.52,.48)))-mix(.34,.44,smoothstep(-.5,.5,p.y)); o=vec4(0.,0.,0.,smoothstep(.06,-.26,d)*.30*(1.-smoothstep(35.,60.,u.z))); }`;
 
+// a cloud of sand, one puff of it: it shoots out, is slowed by the air, swells and thins. at: from where, when; go: how far in
+// all, how long it lasts; how: size, seed, moonlight there, how thick; low: the ground where it starts and where it ends
+const PUFF_VS = `#version 300 es
+precision highp float; in vec2 q; in vec4 at,go,how; in vec2 low; uniform float t; uniform vec4 lamp,ball[8];
+${CAM}
+out vec2 u; out vec4 k; out vec3 glow; out float h,near; void main(){ float a=t-at.w, f=a/go.w, e=1.-exp(-a*3.4), size=how.x*(.30+1.0*(1.-exp(-a*2.1))+.10*a); vec3 p=vec3(at.x+go.x*e,0.,at.z+go.z*e); float g=mix(low.x,low.y,e); p.y=g+at.y+go.y*e*exp(-a*.55)+size*.28;
+  float z, s=sin(how.y*40.+a*.25), c=cos(how.y*40.+a*.25); vec3 w=p+(cr*q.x+cu*q.y)*size; gl_Position=see(w,z); gl_Position.z+=(go.y>.45?.9:-.35*min(1.,size))*z*(2./${FAR}.); /* what goes straight up stays behind it: the robot is what you look at */ u=q; h=(w.y-g)/size; k=vec4(how.y,a,how.z,how.w*smoothstep(0.,.05,a)*pow(max(0.,1.-f),1.6)*smoothstep(.4,2.2,z)*air(z)*lens.w);
+  { vec3 d=lamp.xyz-p; near=lamp.w*7./(dot(d,d)+6.); } glow=vec3(0.); for(int i=0;i<8;i++){ if(ball[i].w<=0.) continue; vec3 d=ball[i].xyz-p; glow+=ball[i].w*vec3(1.,.13,.055)*.24/(dot(d,d)+.6); } if(a<0.||f>1.||z<.3) gl_Position=vec4(9.,9.,9.,1.); }`;
+const PUFF_FS = `#version 300 es
+precision highp float; in vec2 u; in vec4 k; in vec3 glow; in float h,near; uniform vec3 sun,cr,cu,cf; uniform float moon,expo; out vec4 o;
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+void main(){ float r=dot(u,u); if(r>1.) discard; vec2 p=u*1.7+k.x*91.; p+=.18*k.y; float n=noise(p*1.3)*.6+noise(p*3.1+7.)*.4, d=smoothstep(.05,.75,(1.-sqrt(r))*1.15+(n-.55)*.95)*k.w*smoothstep(-.06,.42,h); if(d<.003) discard;
+  vec3 N=normalize(cr*(u.x+(n-.5)*.9)+cu*(u.y+(n-.5)*.9)-cf*sqrt(max(0.,1.-r))); float l=.35+.65*max(0.,dot(N,sun)*.6+.4);
+  vec3 c=vec3(.80,.78,.75)*(vec3(1.,.98,.95)*l*k.z*moon*.95+vec3(.040,.047,.062)*.75)+glow+vec3(1.,.72,.50)*near*(.55+.45*n);
+  c*=expo; c=min(c*(1.+c*.16)/(1.+c),1.); c=mix(c,c*c*(3.-2.*c)*1.25,.55); c=pow(max(c,0.),vec3(1./2.2)); d=min(d,.92); o=vec4(min(c,1.)*d,d); }`;
+
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [k, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); }
@@ -54,11 +71,13 @@ export function aim(gl, { p, U }, cam, t) { gl.useProgram(p); gl.uniform3f(U.eye
 
 // soles: prints are pressed in and stay dark; otherwise they glow and cool
 export function createDust({ gl, land, soles = false }) {
+  const PF = 192, puffP = soles ? program(gl, PUFF_VS, PUFF_FS) : null, puffs = new Float32Array(PF * 14).fill(-99), puffM = soles ? mesh(gl, puffP, puffs, 14, [['at', 4, 0], ['go', 4, 4], ['how', 4, 8], ['low', 2, 12]], 1) : null;
   const SP = 3072, PR = 420, sparkP = program(gl, SPARK_VS, DOT), printP = program(gl, PRINT_VS, soles ? SOLE_FS : PRINT_FS);
   const sparks = new Float32Array(SP * 9).fill(-99), sparkM = mesh(gl, sparkP, sparks, 9, [['p0', 4, 0], ['v0', 4, 4], ['kind', 1, 8]]);
   const prints = new Float32Array(PR * 8).fill(-99), printM = mesh(gl, printP, prints, 8, [['at', 4, 0], ['dir', 4, 4]], 1);
-  { const l = gl.getAttribLocation(printP.p, 'q'); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); }
-  gl.bindVertexArray(null); let sN = 0, pN = 0, s0 = 0, p0 = 0;
+  const square = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, square); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  for (const [m, prog] of [[printM, printP], [puffM, puffP]]) if (m) { const l = gl.getAttribLocation(prog.p, 'q'); gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, square); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); }
+  gl.bindVertexArray(null); let sN = 0, pN = 0, fN = 0, s0 = 0, p0 = 0, f0 = 0, clear = -99;
   function upload(m, arr, stride, from, n, cap) { // a ring buffer: write what is new, in one or two pieces
     gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
     const a = Math.min(n, cap - from); gl.bufferSubData(gl.ARRAY_BUFFER, from * stride * 4, arr, from * stride, a * stride);
@@ -70,6 +89,16 @@ export function createDust({ gl, land, soles = false }) {
     burst(x, z, t, power = 1) { // sand and embers thrown up by an impact
       const y = land(x, z);
       for (let i = 0; i < 620 * power; i++) { const a = Math.random() * TAU, k = Math.random(), v = (0.4 + 2.7 * k) * (0.6 + 0.4 * power); api.spark(x, y + 0.05, z, Math.cos(a) * v, (1 + Math.random() * 3.6) * (1.25 - k * 0.7), Math.sin(a) * v, 0.8 + Math.random() * 1.5, Math.random() < 0.4 ? 1 : 0, t); }
+    },
+    // the same impact, as dust: a ring that runs out along the ground, and what is thrown straight up. lit(x, y, z): the moonlight there
+    cloud(x, z, t, power, lit) {
+      const y = land(x, z), n = Math.round(34 + 14 * power); clear = t + 4.4;
+      for (let i = 0; i < n; i++) { const ring = i < n * 0.72, a = (i / (n * 0.72)) * TAU + Math.random() * 0.3, far = ring ? (1.5 + 1.5 * Math.random()) * (0.7 + 0.4 * power) : Math.random() * 0.7, X = Math.cos(a) * far, Z = Math.sin(a) * far, up = ring ? 0.03 + 0.17 * Math.random() : 0.5 + 1.5 * Math.random(), size = ring ? 0.6 + 0.5 * Math.random() : 0.55 + 0.55 * Math.random(), g = land(x + X, z + Z);
+        puffs.set([x + X * 0.12, 0.02, z + Z * 0.12, t + (ring ? 0 : Math.random() * 0.06), X, up, Z, (ring ? 2 : 1.1) + (ring ? 1.9 : 0.8) * Math.random(), size, Math.random(), lit(x + X, g + up + 0.35 * size, z + Z), ring ? 0.52 : 0.42, y, g], (fN++ % PF) * 14); }
+    },
+    drawClouds(cam, t, { sun, moon, expo, lamp, eyes }) {
+      if (!puffM || t > clear) return; if (fN !== f0) { const n = Math.min(PF, fN - f0); upload(puffM, puffs, 14, (fN - n) % PF, n, PF); f0 = fN; }
+      const U = aim(gl, puffP, cam, t); gl.uniform3f(U.sun, ...sun); gl.uniform1f(U.moon, moon); gl.uniform1f(U.expo, expo); gl.uniform4f(U.lamp, ...lamp); gl.uniform4fv(U['ball[0]'], eyes); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(puffM.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(PF, fN)); gl.blendFunc(gl.ONE, gl.ONE);
     },
     // the prints lie under whoever made them, the sparks fly in front; blending is on and depth is read, not written
     drawPrints(cam, t) {

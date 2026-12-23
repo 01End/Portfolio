@@ -98,84 +98,142 @@ export class Hold {
 }
 
 // ------------------------------------------------------------------
-// A pen in the air. Point with one finger and it writes; open the hand and it
-// lifts. Pinching works too. Everything is judged on the 3D hand (metres, so
-// tilting it towards the camera changes nothing), and a pose has to last a
-// moment before it counts, so one bad frame never breaks a stroke.
+// A pen in the air. Thumb and index finger together is ink, apart is not, so a
+// hand that only moves can never draw. An open hand held still clears the page.
+// Three things have to be told apart, and the numbers for that were read off five
+// hundred photos of real hands: a pinch, a fist (thumb and finger are close there
+// too, but the fingertip is near the wrist) and an open hand.
 // ------------------------------------------------------------------
-const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const gap = (a, b, depth = 1) => Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * depth);
 // how straight a finger is: 1 straight, 0 folded at a right angle, below 0 curled up
 export function straight(w, mcp) {
   const a = w[mcp], b = w[mcp + 1], c = w[mcp + 3], u = [b.x - a.x, b.y - a.y, b.z - a.z], v = [c.x - b.x, c.y - b.y, c.z - b.z];
   return (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
 }
-export function handPose(world, pinched = false) {
-  const [i, m, r, p] = [5, 9, 13, 17].map((k) => straight(world, k));
-  const size = gap(world[0], world[9]) || 0.09, grip = gap(world[4], world[8]) / size;
-  if (grip < (pinched ? 0.5 : 0.3) && !(i > 0.9 && m < 0.3)) return { pose: 'pinch', grip };
-  if (i > 0.6 && m < 0.55 && r < 0.6) return { pose: 'point', grip };
-  return { pose: [i, m, r, p].filter((s) => s > 0.6).length >= 3 ? 'open' : 'other', grip };
+const apartBy = (a, b, aspect) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect);
+export const PINCH = 0.27, FIST = 1.22; // both in lengths of the palm
+export function handPose(world) {
+  const [i, m, r, p] = [5, 9, 13, 17].map((k) => straight(world, k)), size = gap(world[0], world[9]) || 0.09;
+  const grip = gap(world[4], world[8], 0.5) / size, reach = gap(world[8], world[0]) / size; // depth is the least certain of the three, so it counts for half
+  const pose = reach < FIST && m < 0.6 ? 'fist' : grip < PINCH && reach > FIST ? 'pinch' : i > 0.6 && m < 0.55 && r < 0.6 ? 'point' : [i, m, r, p].filter((v) => v > 0.6).length >= 4 && grip > 0.5 ? 'open' : 'other';
+  return { pose, grip, reach };
+}
+
+// Which hand holds the pen. The model shows whatever hand it finds first: one on a keyboard, one of somebody walking past.
+// A hand gets the pen by being held up open for a moment. From then on it is the only one that counts, and shade() says
+// which parts of the picture the model need not look at, so that no other hand can take its place. Until it has written
+// something it may still be the wrong one, so now and then the lock looks past it, and a clearly bigger hand (the one
+// nearest to the camera), or any other if this one has only been idle, takes over.
+export class HandLock {
+  constructor({ show = 0.28, small = 0.05, lost = 1.6 } = {}) { Object.assign(this, { show, small, lost, known: [] }); this.reset(); }
+  reset() { this.owner = null; this.cand = null; this.other = null; this.used = this.busy = false; this.hide = this.peek = this.next = this.looks = 0; this.state = 'none'; this.progress = 0; this.tip = null; }
+  static box(lm, aspect) { const c = palmCenter(lm), d = (a, b) => Math.hypot(lm[a].x - lm[b].x, (lm[a].y - lm[b].y) / aspect); return { x: c.x, y: c.y, s: Math.max(d(0, 9), d(5, 17) * 1.25) }; }
+  // is this a hand somebody holds up on purpose? If not: why not
+  fit(lm, b, pose, aspect) {
+    if (b.s < this.small) return 'far';
+    if (b.y > 0.95 || b.y < 0.02 || b.x < 0.02 || b.x > 0.98) return 'edge';
+    if ((lm[0].y - lm[9].y) / aspect < -0.35 * b.s) return 'down'; // hanging down
+    return pose === 'open' ? '' : 'closed';
+  }
+  ignore(b, t, aspect, sec = 40) { const k = this.known.find((q) => apartBy(b, q, aspect) < 0.12), v = { x: b.x, y: b.y, r: b.s * 1.7, until: t + sec }; if (k) Object.assign(k, v); else this.known.push(v); }
+  // the hand the model sees (or null) at time t in seconds → the hand that holds the pen, or null
+  push(hand, t, aspect = 4 / 3) {
+    this.known = this.known.filter((k) => t < k.until);
+    const b = hand && HandLock.box(hand.lm, aspect), o = this.owner; if (o) return this.follow(hand, b, o, t, aspect);
+    if (b) return this.consider(hand, b, t, aspect) ? hand : null;
+    if (this.cand && t - this.cand.t > 0.25) this.cand = null; if (!this.cand) { this.state = 'none'; this.progress = 0; this.tip = null; }
+    return null;
+  }
+  follow(hand, b, o, t, aspect) {
+    const past = t < this.peek, step = (q) => 0.05 + 1.3 * (t - q.t), same = b && apartBy(b, o, aspect) < o.s * 1.7 + 0.08 && b.s / o.s > 0.75 && b.s / o.s < 1.33, other = b && !this.used && !same && (past || (this.other && t - this.other.t < 0.4 && apartBy(b, this.other, aspect) < step(this.other)));
+    if (other) { // seen while looking past the one that has the pen
+      this.other = { x: b.x, y: b.y, t }; o.t = t;
+      if (this.consider(hand, b, t, aspect)) return hand;
+      if (!past || t > this.until) { const big = b.s > o.s * 1.25; this.peek = 0; this.other = null; this.cand = null; this.ignore(b, t, aspect, big ? 0.5 : 40); if (big) { this.next = t + 0.8; this.looks--; } } // a big one that is not open yet gets another look soon
+      return null;
+    }
+    const far = b ? apartBy(b, o, aspect) : 9, stray = b && far > 0.07 && this.known.some((k) => apartBy(b, k, aspect) < 0.09); // it was here and is now where another hand is known to lie: that is the other hand
+    if (b && !stray && far < 0.12 + Math.min(0.4, 1.3 * (t - o.t)) && b.s / o.s > 0.5 && b.s / o.s < 2) {
+      Object.assign(o, { x: b.x, y: b.y, s: o.s + (b.s - o.s) * 0.3, t }); this.state = 'held'; this.other = null; this.peek = 0; if (this.busy) this.idle = t; else if (this.used && t - this.idle > 3) { this.used = false; this.looks = 0; } // resting for long: somebody else may have it
+      if (!this.used && !this.busy && t > this.next && this.looks < (o.s < 0.09 ? 4 : 1)) { this.looks++; this.peek = t + 0.28; // a hand near the camera is hardly ever the wrong one
+        this.until = t + 1.4; this.next = t + 2.2; this.cand = null; }
+      return hand;
+    }
+    if (past) { o.t = t; return null; }
+    if (b && b.s < o.s * 0.7) this.ignore(b, t, aspect); // a smaller hand further back: not this one either
+    if (t - o.t < this.lost) { this.state = 'lost'; return null; }
+    this.reset(); return b && this.consider(hand, b, t, aspect) ? hand : null;
+  }
+  consider(hand, b, t, aspect) { // is it the one?
+    const o = this.owner, tip = this.fit(hand.lm, b, handPose(hand.world).pose, aspect); if (!o) { this.tip = tip; this.state = 'seen'; }
+    if (!this.cand || apartBy(b, this.cand, aspect) > 0.2) this.cand = { from: null, first: t }; Object.assign(this.cand, b, { t });
+    if (o && !(b.s > o.s * 1.25 || (b.s > o.s * 0.8 && t - this.idle > 4))) return false;
+    if (tip) { // not held up. Look past it for a moment, there may be another
+      if (this.cand.from !== null && t - this.cand.ok < 0.12) return false; // one bad frame does not start it all over
+      this.cand.from = null; if (o) { if (tip !== 'far') this.peek = Math.min(this.until, t + 0.3); return false; } this.progress = 0;
+      if (t - this.cand.first > (this.known.some((k) => apartBy(b, k, aspect) < 0.12) ? 0.25 : 0.7)) { this.cand = null; this.ignore(b, t, aspect); this.hide = t + 0.45; }
+      return false;
+    }
+    this.cand.from ??= t; this.cand.ok = t; const k = clamp((t - this.cand.from) / this.show, 0, 1); if (o) this.peek = t + 0.3; else this.progress = k; if (k < 1) return false;
+    if (o) this.ignore(o, t, aspect, 8); this.known = this.known.filter((q) => apartBy(b, q, aspect) > 0.12);
+    this.owner = { ...b, t }; this.cand = this.other = null; this.peek = 0; this.looks = 0; this.state = 'held'; this.used = false; this.idle = t; this.next = t + (b.s < 0.09 ? 0.6 : 2); return true;
+  }
+  // what the model need not look at: outside `keep`, inside `hide`. [x, y, radius], in widths of the picture
+  shade(t) {
+    const o = this.owner, strays = this.known.map((k) => [k.x, k.y, k.r]); if (!o) return t < this.hide ? { hide: strays } : null;
+    if (t < this.peek) return { hide: [[o.x, o.y, o.s * 1.7], ...strays] };
+    return { keep: t - o.t > 0.5 ? null : [o.x, o.y, Math.max(0.2, o.s * 2) + 1.6 * Math.max(0, t - o.t)], // wider while it is out of sight
+      hide: strays.map(([x, y, r]) => { const d = Math.hypot(x - o.x, y - o.y); return [x, y, Math.min(r, Math.max(d - o.s * 1.3, t - o.t > 0.08 ? d * 0.75 : 0))]; }).filter((k) => k[2] > 0.02) }; // never over the hand itself
+  }
 }
 
 export class AirPen {
-  constructor({ on = 0.05, off = 0.13, dwell = 0.42 } = {}) {
-    Object.assign(this, { on, off, dwell });
+  constructor({ on = 0.04, off = 0.06, palm = 0.75 } = {}) {
+    Object.assign(this, { on, off, palmFor: palm, tight: 0.16 });
     this.fx = new OneEuro({ minCutoff: 1.7, beta: 9 }); this.fy = new OneEuro({ minCutoff: 1.7, beta: 9 });
     this.reset();
   }
-  reset() { this.fx.reset(); this.fy.reset(); this.down = false; this.kind = null; this.path = []; this.seen = null; this.since = null; this.gone = null; this.ready = true; this.left = null; this.odd = 0; this.raw = null; this.peak = 0; this.x = this.y = 0; }
-  lift() { this.down = false; this.kind = null; this.since = this.gone = null; this.left = [this.x, this.y]; this.ready = false; this.peak = 0; }
-  // one hand (or null) at time t in seconds → what the pen did: 'down', 'move', 'up' or null.
+  reset() { this.fx.reset(); this.fy.reset(); this.down = false; this.armed = false; this.path = []; this.seen = this.since = this.gone = this.steady = this.flat = null; this.odd = 0; this.vx = this.vy = 0; this.x = this.y = 0; this.speed = 0; this.close = this.palm = 0; this.pose = null; this.cleared = false; this.lifted = -9; }
+  // people pinch differently: how close its fingers get when this hand is closed moves the limit
+  get closeAt() { return clamp(this.tight + 0.11, PINCH, 0.40); }
+  get openAt() { return this.closeAt + 0.15; }
+  lift(t) { this.down = false; this.since = this.gone = null; this.lifted = t; this.tight = clamp(this.tight + (this.least - this.tight) * 0.5, 0.08, 0.30); }
+  // one hand (or null) at time t in seconds → what the pen did: 'down', 'move', 'up', 'clear' or null.
   // Positions are fractions of the picture; `aspect` is its width over its height.
   push(hand, t, aspect = 4 / 3) {
-    if (!hand) { if (this.seen !== null && t - this.seen > 0.3) { const was = this.down; this.reset(); return was ? 'up' : null; } return null; }
-    const { pose, grip } = handPose(hand.world, this.kind === 'pinch'), kind = this.kind || (pose === 'pinch' ? 'pinch' : 'point');
-    const lm = hand.lm, rx = kind === 'pinch' ? (lm[4].x + lm[8].x) / 2 : lm[8].x, ry = kind === 'pinch' ? (lm[4].y + lm[8].y) / 2 : lm[8].y;
-    this.pose = pose; this.grip = grip;
-    // A jump across the picture in one frame is a mistake, unless the next frames agree. If they do, the hand really is
-    // somewhere else: whatever it was writing ends here, and no line is drawn to the new place.
-    const from = (x, y) => Math.hypot(rx - x, (ry - y) / aspect), limit = this.down ? 0.22 : 0.12, last = this.raw; this.raw = [rx, ry, t];
-    let far = false;
-    if (this.seen === null) this.odd = 0;
-    else if (this.odd) { if (from(this.x, this.y) <= limit) this.odd = 0; else if (++this.odd < (this.down ? 3 : 2)) return null; else far = true; }
-    else if (from(last[0], last[1]) > limit * Math.max(1, (t - last[2]) / 0.12)) { this.odd = 1; return null; }
-    if (far) {
-      const wrote = this.down; if (wrote) this.lift();
-      this.fx.reset(); this.fy.reset(); this.x = this.fx.filter(rx, t); this.y = this.fy.filter(ry, t);
-      this.odd = 0; this.seen = t; this.since = null; this.ready = pose !== 'point'; this.left = [this.x, this.y]; this.speed = this.peak = 0; if (wrote) return 'up'; return null;
+    if (!hand) { this.palm = 0; this.flat = null; if (this.seen !== null && t - this.seen > 0.3) { const was = this.down; if (was) { this.path = this.path.filter((p) => p[2] <= this.seen - 0.05); } const path = this.path; this.reset(); this.path = path; return was ? 'up' : null; } return null; }
+    const { pose, grip, reach } = handPose(hand.world), lm = hand.lm, rx = (lm[4].x + lm[8].x) / 2, ry = (lm[4].y + lm[8].y) / 2; // always between the two fingertips, so nothing jumps when they meet
+    this.pose = pose; this.grip = grip; this.close = reach < FIST ? 0 : clamp(1 - (grip - this.closeAt) / (0.8 - this.closeAt), 0, 1);
+    // A frame that does not fit the movement is left out. If the next ones agree with it the hand really is there: near by, the stroke goes on; far off, it ends, and no line is drawn to the new place.
+    if (this.seen !== null) {
+      const wait = t - this.seen, off = Math.hypot(rx - this.x - this.vx * wait, (ry - this.y - this.vy * wait) / aspect), room = this.down ? 0.035 + 0.9 * wait : 0.05 + 2.5 * wait;
+      if (off > room && ++this.odd < 3) return null;
+      if (off > room && Math.hypot(rx - this.x, (ry - this.y) / aspect) > (this.down ? 0.14 : 0.2)) { const wrote = this.down; if (wrote) this.lift(t); this.fx.reset(); this.fy.reset(); this.seen = null; this.armed = false; this.since = this.flat = null; this.palm = 0; if (wrote) return 'up'; }
     }
-    const dt = this.seen === null ? 0.033 : Math.max(0.005, t - this.seen), px = this.x, py = this.y;
-    this.x = this.fx.filter(rx, t); this.y = this.fy.filter(ry, t);
-    this.speed = this.seen === null ? 0 : Math.hypot(this.x - px, (this.y - py) / aspect) / dt; // picture widths a second
-    if (this.seen === null && pose === 'point') { this.ready = false; this.left = [this.x, this.y]; } // a finger that arrives pointing is on its way to the start
-    this.seen = t;
-    const away = !this.left || Math.hypot(this.x - this.left[0], (this.y - this.left[1]) / aspect) > 0.045;
-    // An open hand arms the pen again. So does a finger that has moved off to a new place and then clearly slows down there.
-    this.peak = Math.max(this.peak * 0.985, this.speed);
-    if (pose !== 'point' && pose !== 'pinch') { this.ready = true; this.peak = 0; }
-    else if (away && this.speed < this.peak * 0.4) this.ready = true;
+    this.odd = 0; const dt = this.seen === null ? 0.033 : Math.max(0.005, t - this.seen), px = this.x, py = this.y;
+    this.x = this.fx.filter(rx, t); this.y = this.fy.filter(ry, t); if (this.seen === null) this.vx = this.vy = 0; else { this.vx += ((this.x - px) / dt - this.vx) * 0.6; this.vy += ((this.y - py) / dt - this.vy) * 0.6; } this.speed = Math.hypot(this.vx, this.vy / aspect); this.seen = t;
     if (!this.down) {
-      // it goes down when a pinch closes, or when a pointing finger slows to start a stroke
-      const want = pose === 'pinch' || (pose === 'point' && this.ready && (this.speed < 0.3 || this.since !== null));
-      if (!want) { this.since = null; return null; }
-      if (this.since === null) { this.since = t; this.path = []; }
-      this.path.push([this.x, this.y, t]);
-      if (t - this.since < this.on) return null;
-      this.down = true; this.kind = pose; this.gone = null; this.still = [this.x, this.y, t]; this.length = 0;
-      return 'down';
-    }
-    const holds = this.kind === 'pinch' ? pose === 'pinch' : pose === 'point' || pose === 'pinch' || pose === 'other';
-    if (!holds) {
-      if (this.gone === null) this.gone = t;
-      if (t - this.gone >= this.off) { this.path = this.path.filter((p) => p[2] < this.gone - 0.05); this.lift(); this.ready = true; return 'up'; } // the opening hand is not part of the stroke
+      if (grip > this.openAt) { this.armed = true; this.steady = null; } // a hand that comes up already closed does not write
+      // fingers that stop closing just short of the limit mean it too
+      if (grip > 0.46 || !this.armed) this.steady = null; else if (this.steady === null || Math.abs(grip - this.steady[0]) > 0.045) this.steady = [grip, t]; const meant = this.steady && t - this.steady[1] > 0.20;
+      if (this.armed && reach > FIST && (grip < this.closeAt || meant)) {
+        if (meant) this.tight = Math.max(this.tight, Math.min(0.30, grip - 0.06));
+        if (this.since === null) { this.since = t; this.path = []; this.least = grip; } this.path.push([this.x, this.y, t]);
+        if (t > this.since && t - this.since >= this.on) { this.down = true; this.armed = false; this.gone = null; this.palm = 0; this.flat = null; return 'down'; }
+        return null;
+      }
+      this.since = null;
+      // an open hand, held still
+      if (pose === 'open' && this.speed < 0.4 && t - this.lifted > 0.3) { this.flat ??= t; this.palm = this.cleared ? 0 : clamp((t - this.flat - 0.2) / this.palmFor, 0, 1); if (this.palm >= 1) { this.cleared = true; this.palm = 0; return 'clear'; } }
+      else { this.flat = null; this.palm = 0; if (pose !== 'open') this.cleared = false; }
       return null;
     }
-    this.gone = null;
-    this.length += Math.hypot(this.x - px, (this.y - py) / aspect);
-    this.path.push([this.x, this.y, t]);
-    // a finger that stops after a stroke has finished it
-    if (Math.hypot(this.x - this.still[0], (this.y - this.still[1]) / aspect) > 0.014) this.still = [this.x, this.y, t];
-    if (this.kind === 'point' && this.length > 0.1 && t - this.still[2] > this.dwell) { this.lift(); return 'up'; }
-    return 'move';
+    if (grip > this.openAt || reach < 0.85) { // letting go
+      if (this.gone === null) { this.gone = t; return null; }
+      if (t - this.gone < this.off) return null;
+      this.path = this.path.filter((p) => p[2] < this.gone - 0.03); this.lift(t); this.armed = grip > this.openAt; return 'up'; // the opening fingers are not part of the stroke
+    }
+    this.gone = null; this.least = Math.min(this.least, grip); this.path.push([this.x, this.y, t]); return 'move';
   }
 }

@@ -758,6 +758,12 @@ dialog.rv[open] {
 .cam-pill.small span {
   display: none;
 }
+@media (max-width: 860px) {
+  /* writing in the air has its own stop button, and no room for a second one */
+  .cam-pill.small {
+    display: none;
+  }
+}
 .cam-pill i {
   flex: none;
   width: 9px;

@@ -127,18 +127,22 @@ const OFF = PARTS.map((p, i) => { const from = [null, 0, 1, 0, 3, 4, 1, 6][i]; r
 /* The skeleton in the picture. sim gives the angles seen from the side; the rest is what a side view cannot
    know: hips that sway over the standing foot and turn with the stride, shoulders that turn against them, and
    where the head looks. out: 2 × 8 bones of 12 numbers, in world units */
-export function bones(out, { q, x, z, dir, base = 0, lean = 0, sway = 0, turn = 0, look = [0, 0], spread = 0 }) {
-  const c = Math.cos(dir), s = Math.sin(dir), W = [c, s, 0, 0, 0, 1, s, -c, 0]; // rows of world x, y, z in the robot's axes
-  const all = mul(rx(-lean), [1, 0, 0, 0, 1, 0, 0, 0, 1]), put = (side, i, m, p) => { const M = mul(W, m), P = app(W, p), o = (side * N + i) * 12; for (let r = 0; r < 3; r++) { out[o + r * 4] = M[r * 3] * S; out[o + r * 4 + 1] = M[r * 3 + 1] * S; out[o + r * 4 + 2] = M[r * 3 + 2] * S; } out[o + 3] = P[0] * S + x; out[o + 7] = P[1] * S + base; out[o + 11] = P[2] * S + z; };
-  const hips = mul(all, mul(mul(rz(turn), rx(sway * 0.9)), ry(-q[2]))), p0 = app(all, [0, sway * 0.32, q[1]]);
-  const chest = mul(all, mul(mul(rz(-turn * 1.1), rx(-sway * 0.5)), ry(-q[2] - 0.02))), p1 = add(p0, app(hips, OFF[1])), head = mul(chest, mul(rz(look[0]), ry(look[1]))), neck = [0.005, 0, 0.30];
+export function bones(out, { q, x, z, dir, base = 0, lean = 0, sway = 0, turn = 0, look = [0, 0], spread = 0, act = null }) {
+  const c = Math.cos(dir), s = Math.sin(dir), W = [c, s, 0, 0, 0, 1, s, -c, 0], put = (side, i, m, p) => { const M = mul(W, m), P = app(W, p), o = (side * N + i) * 12; for (let r = 0; r < 3; r++) { out[o + r * 4] = M[r * 3] * S; out[o + r * 4 + 1] = M[r * 3 + 1] * S; out[o + r * 4 + 2] = M[r * 3 + 2] * S; } out[o + 3] = P[0] * S + x; out[o + 7] = P[1] * S + base; out[o + 11] = P[2] * S + z; }; // W: rows of world x, y, z in the robot's axes
+  const w = act ? act.k : 0, to = (a, b) => a + (b - a) * w, { all, hips, p0, chest, p1, shoulder } = joints(q, act, { lean, sway, turn }), head = mul(chest, mul(rz(look[0]), ry(look[1]))), neck = [0.005, 0, 0.30];
   for (let side = 0; side < 2; side++) {
     const e = side ? -1 : 1, L = side ? 4 : 1, U = side ? 9 : 7, m = (v) => [v[0], v[1] * e, v[2]];
     put(side, 0, hips, p0); put(side, 1, chest, p1); put(side, 2, head, add(p1, add(app(chest, neck), app(head, neck.map((v) => -v)))));
-    const out1 = mul(all, mul(rz(turn * 0.35), rx(e * (0.035 - spread * 0.3)))), t = mul(out1, ry(-q[2 + L])), a = add(p0, app(hips, m(OFF[3]))); put(side, 3, t, a);
+    const out1 = mul(all, mul(rz(turn * 0.35), rx(e * to(0.035 - spread * 0.3, act?.legs[side] ?? 0)))), t = mul(out1, ry(-q[2 + L])), a = add(p0, app(hips, m(OFF[3]))); put(side, 3, t, a);
     const k = mul(out1, ry(-q[3 + L])), b = add(a, app(t, m(OFF[4]))); put(side, 4, k, b); put(side, 5, mul(mul(all, rz(e * 0.10 + turn * 0.2)), ry(-q[4 + L])), add(b, app(k, m(OFF[5]))));
-    const arm = mul(all, mul(rz(-turn * 1.1), rx(e * spread * 0.8))), ua = mul(arm, ry(-q[2 + U])), h = add(p1, app(chest, m(OFF[6]))); put(side, 6, ua, h); put(side, 7, mul(mul(arm, rz(-e * 0.16)), ry(-q[3 + U])), add(h, app(ua, m(OFF[7]))));
+    const arm = mul(all, mul(rz(-turn * 1.1), rx(e * to(spread * 0.8, act?.arms[side] ?? 0)))), ua = mul(arm, ry(-q[2 + U])), h = shoulder(side); put(side, 6, ua, h); put(side, 7, mul(mul(arm, rz(-e * 0.16 * (1 - w))), ry(-q[3 + U])), add(h, app(ua, m(OFF[7]))));
   }
+}
+// the trunk, and what hangs from it. act: a staged pose (landing.js) lays a bend, a twist and a tilt over it, as far as act.k says
+export function joints(q, act, { lean = 0, sway = 0, turn = 0 } = {}) {
+  const w = act ? act.k : 0, { bend = 0, twist = 0, roll = 0, tip = 0 } = act || {}, all = rx(-lean - tip * w), hips = mul(all, mul(mul(rz(turn), rx(sway * 0.9)), ry(-q[2]))), p0 = app(rx(-lean), [act ? q[0] : 0, sway * 0.32, q[1]]);
+  const chest = mul(all, mul(mul(rz(-turn * 1.1 + twist * w), rx(-sway * 0.5 + roll * w)), ry(-q[2] - bend * w - 0.02))), p1 = add(p0, app(hips, OFF[1]));
+  return { all, hips, p0, chest, p1, shoulder: (side) => add(p1, app(chest, [OFF[6][0], side ? -OFF[6][1] : OFF[6][1], OFF[6][2]])) };
 }
 
 // what is stencilled on them: the logo over the name, the numbers 01 to 08, and what is engraved round the eyes. Red channel: white paint; green: the red dot

@@ -26,6 +26,7 @@ import { initSmoothScroll } from './js/smooth-scroll.js';
 import { initNav } from './js/chrome.js';
 import { initLook } from './js/look.js';
 import { initScrollbar } from './js/scrollbar.js';
+import { initLearning } from './js/learning.js';
 import { createDune } from './js/dune.js';
 import { initStory, featuredIds } from './js/story.js';
 import { initStage } from './js/stage.js';
@@ -60,15 +61,8 @@ initWork({ projects, featured: featuredIds, openSheet: sheet.open });
 const story = initStory({ projects, openSheet: sheet.open });
 
 // the opening: a robot falls out of the sky that has never walked, and learns to while you watch
-const note = document.getElementById('dune-note'), TAP = matchMedia('(hover: hover)').matches ? 'Click' : 'Tap';
-const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'], many = (n) => n.toLocaleString('en-US');
-function tell(type, { tries, walked, live }, count) {
-  if (walked) note.setAttribute('aria-live', 'polite');
-  note.textContent = !live ? `Nobody animated ${count > 1 ? 'these robots. They' : 'this robot. It'} learned to walk by trying, falling and trying again. ${TAP} the sand to drop another.`
-    : !walked ? `${count > 1 ? 'They have never walked before. They are' : 'It has never walked before. It is'} learning right now, on your ${TAP === 'Tap' ? 'phone' : 'computer'}: ${many(tries)} tries so far.`
-      : count > 1 ? `${NUM[count] || count} robots, one brain. What one learns, all of them know. ${many(tries)} tries so far.`
-        : `It taught itself to walk in ${many(walked)} tries, just now, on your ${TAP === 'Tap' ? 'phone' : 'computer'}. ${TAP} the sand to drop another.`;
-}
+const TAP = matchMedia('(hover: hover)').matches ? 'Click' : 'Tap';
+const learning = initLearning({ reduced, lenis, tap: TAP });
 const dune = createDune({
   // where the words on the picture end, as shares of its width and height: the robots keep out from behind them
   words() { // laid out, not as they look while they slide in
@@ -76,10 +70,9 @@ const dune = createDune({
     return [p[0] / innerWidth, b[1] / document.getElementById('dune').clientHeight];
   },
   canvas: document.getElementById('dune'), reduced,
-  onRobot: tell, onLost: () => noDune(),
+  onRobot: learning.tell, onLost: () => noDune(),
 });
-const noDune = () => { document.documentElement.classList.add('no-dune'); note.textContent = ''; };
-tell('', { tries: 0, walked: 0, live: !reduced }, reduced ? 3 : 1);
+const noDune = () => { document.documentElement.classList.add('no-dune'); learning.quiet(); };
 if (!dune) noDune();
 initStage({ dune, reduced, story, projects });
 initNav({ lenis, story });
