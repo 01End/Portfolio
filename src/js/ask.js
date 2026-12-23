@@ -45,6 +45,10 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
       if (!reduced) gsap.from(card, { y: 30, opacity: 0, duration: 0.6, delay: rank * 0.08, ease: 'power3.out' });
     });
   }
+  // the same citations however the model writes them: 【a】 and [a, b] become [a][b], and one that follows the full stop moves in front of it
+  const tidy = (s) => s
+    .replace(/[[【]\s*([a-z0-9-]+(?:\s*[,;]\s*[a-z0-9-]+)*)\s*[\]】]/g, (_, l) => l.split(/\s*[,;]\s*/).map((id) => `[${id}]`).join(''))
+    .replace(/([.!?])\s*((?:\s*\[[a-z0-9-]+\])+)/g, ' $2$1');
   function renderAnswer(text, ids) {
     const box = $('answer');
     box.replaceChildren();
@@ -142,10 +146,11 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
         if (done) break;
         text += dec.decode(value, { stream: true });
         if (ttft == null) { ttft = performance.now() - tg; setNode('gen', 'wait', `First token ${fmtMs(ttft)}`); }
-        renderAnswer(text, a.ids);
+        renderAnswer(tidy(text), a.ids);
       }
       if (!text.trim()) throw new Error('empty');
       const total = performance.now() - tg;
+      text = tidy(text);
       renderAnswer(text, a.ids);
       setNode('gen', 'on', `${fmtMs(total)}, ${countTokens(text)} tokens`);
       const c = checks(text, a.ids);

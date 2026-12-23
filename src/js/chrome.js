@@ -20,7 +20,9 @@ export function initNav({ lenis, story }) {
     if (next !== tone) nav.dataset.tone = tone = next;
     const s = t !== 'scene' && under.id !== 'lab' && under.id !== 'sums';
     if (s !== solid) nav.classList.toggle('solid', (solid = s));
-    const cur = Object.keys(LINKS).find((k) => LINKS[k].includes(under.id)) || '';
+    // the page ends before the last section reaches the bar
+    const end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+    const cur = end ? 'contact' : Object.keys(LINKS).find((k) => LINKS[k].includes(under.id)) || '';
     if (cur !== here) { here = cur; links.forEach((a) => { if (a.hash === `#${cur}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
   }
   window.addEventListener('scroll', update, { passive: true });

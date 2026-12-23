@@ -99,8 +99,8 @@ function solid(n, seed = 9) {
   return new Float32Array(A.flat());
 }
 
-export function createHerd({ gl, land, max }) {
-  const NP = max > 5 ? 6500 : 3800, SP = 3072, PR = 420;
+export function createHerd({ gl, land, max, points }) {
+  const NP = points || (max > 5 ? 6500 : 3800), SP = 3072, PR = 420;
   const W = Float64Array.from(champion.w), make = (vs, fs) => {
     const p = gl.createProgram();
     for (const [k, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); }
@@ -183,7 +183,7 @@ export function createHerd({ gl, land, max }) {
 
   const api = {
     get count() { return horses.filter((h) => h && !h.out).length; },
-    get list() { return horses; }, aim,
+    get list() { return horses; }, aim, stand,
     // a new horse gets up at a point on the sand
     rise(x, z, dir, { form = 0 } = {}) {
       let i = horses.findIndex((h) => !h);

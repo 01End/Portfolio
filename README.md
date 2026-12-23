@@ -3,6 +3,7 @@
 A portfolio where the models are the spectacle. The digit network, the running horses, the name speller and the search all run live in the visitor's browser; project results come from the work itself.
 
 - **The opening.** A star falls into a desert at night, a wave runs through the sand, and a horse made of light gets up and gallops off. Every click calls down another star and another horse (up to eight), and the herd comes to the pointer. Nothing about the running is animated: each one is the lab's physics with the lab's self-taught brain, and it finds its way between the dunes by itself (Dijkstra, with steep ground counted as a detour). `src/js/dune.js` ray-marches the sand and the light, `src/js/herd.js` runs and draws the horses, `src/js/trails.js` finds the way. The shape of the land is data too: the loss surface of the digit network on the page (`scripts/loss_surface.py`).
+- **Going somewhere.** A link in the top bar does not scroll. A wall of blown sand crosses the page with the opening's desert inside it, the horses gallop through, and the new section comes in behind them: one horse for a neighbouring section, up to four for the far end of the page, to the right on the way down and to the left on the way up. `src/js/crossing.js` prepares it while the page is idle, coarsens the picture on slower machines, and goes back to a plain scroll on machines that cannot draw it.
 - **Down into it.** Scrolling flies down to the crater at the lowest point of the land, where the glow opens onto the network: 784 → 128 → 64 → 10, on a from-scratch engine, reading real MNIST test digits or one you draw. Hover any neuron to see the pattern it responds to. **Why?** paints a SmoothGrad saliency map. Click an output and the input slides into a real digit of that class, marking where the prediction flips. **Break it** switches off the 10 hardest-firing neurons and re-measures accuracy; **Fool it** runs a PGD attack.
 - **The work, drawn by the network.** Its 986 neurons let go and draw the four main projects from each project's own numbers (`src/js/shapes.js`, `src/data/chapters.js`). The other projects are a list. Every project opens a full write-up with metrics and an architecture diagram, linkable as `/#work/<id>`.
 - **Two looks.** The half-circle in the nav switches between light (dark for the models, light for the work) and all dark. The choice is remembered.
@@ -75,7 +76,7 @@ Add, edit, reorder and delete projects from the browser, with screenshot upload;
 3. Redeploy: a new variable only counts for deployments made after it.
 4. Open `/api/ask` on the site. It says whether the assistant works there, and if not, why.
 
-The copy on GitHub Pages cannot run the function itself. To give it live answers too, set `askEndpoint` in `src/data/site.js` to the whole address, `https://<project>.vercel.app/api/ask`.
+The copy on GitHub Pages cannot run the function itself, so it asks the one on Vercel: `askHome` in `src/data/site.js` is that address. Change it if the Vercel address changes.
 
 More variables, all optional: `PROVIDERS` (try order, e.g. `openrouter,groq`), `GROQ_MODEL`, `OPENROUTER_MODEL`, `REASONING_EFFORT`.
 
@@ -88,7 +89,7 @@ How it stays safe and cheap:
 
 ## Motion
 
-Full motion plays for everyone by default. `?motion=0` gives the static version: no moonrise, no smooth scroll, no reveals, no autoplay.
+Full motion plays for everyone by default. `?motion=0` gives the static version: no moonrise, no smooth scroll, no sand between sections, no reveals, no autoplay.
 
 ## Deploy
 

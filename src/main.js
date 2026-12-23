@@ -54,7 +54,7 @@ window.scrollTo(0, 0);
 
 renderContent(site);
 initLook();
-const { lenis } = initSmoothScroll(reduced);
+const { lenis, scrollToHash, crossing } = initSmoothScroll(reduced);
 const sheet = initSheet({ projects, site, lenis, reduced });
 initWork({ projects, featured: featuredIds, openSheet: sheet.open });
 const story = initStory({ projects, openSheet: sheet.open });
@@ -73,22 +73,21 @@ initStage({ dune, reduced, story, projects });
 initNav({ lenis, story });
 
 // raising your hand on camera scrolls to the questions
-const scrollToId = (id) => { const el = document.getElementById(id); if (lenis) lenis.scrollTo(el, { offset: -10 }); else el.scrollIntoView({ behavior: 'smooth' }); };
-initCamUI({ email: site.email, scrollToId });
+initCamUI({ email: site.email, scrollToId: (id) => scrollToHash(`#${id}`) });
 const eyeBtn = document.getElementById('eye-btn');
 eyeBtn.addEventListener('click', () => (cam.state === 'on' ? cam.stop() : cam.start()));
 cam.on((type) => { if (type === 'state') eyeBtn.querySelector('span').textContent = cam.state === 'on' ? 'Stop following my head' : cam.state === 'loading' ? 'Starting…' : 'Look around with my head'; });
 
 initStatement(site.statement, reduced);
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-// a path alone means the function sits next to the page, which is true on Vercel and not on GitHub Pages or a dev server
-const asks = site.askEndpoint?.startsWith('/') && /(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname) ? null : site.askEndpoint;
+// on Vercel the function sits next to the page; GitHub Pages asks the Vercel one; a dev server has none and quotes instead
+const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? null : (location.hostname.endsWith('.github.io') ? site.askHome : '') + site.askEndpoint;
 initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
 const lab = { run: initRun({ reduced }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
 initReveals(reduced);
 initRecruiter({ site, projects, openSheet: sheet.open, lenis });
 initScrollbar(lenis);
-if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune });
+if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune, __crossing: crossing });
 
 // Dark, then a star falls. Where it lands a horse gets up, your eyes find the
 // name, and the moon rises over the dunes.
