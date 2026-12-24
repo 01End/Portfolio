@@ -5,6 +5,7 @@
 // learns" opens the same thing large, with the steps, the progress and the brain itself.
 // Every number here is read from the training, none is written down.
 // ------------------------------------------------------------------
+import { drawer, phone } from './drawer.js';
 import { createRobot, flat, N_HID, N_IN, N_W, stepRobot } from './lab/robot-sim.js';
 import { PAIRS } from './lab/robot-worker.js';
 import skills from '../data/robot-brains.json';
@@ -39,7 +40,7 @@ function createRace(canvas, { ruler = false } = {}) {
   function draw() {
     if (!size()) return; c.clearRect(0, 0, W, H); if (!runs.length) return; const foot = ruler ? 30 : 7, k = (H - foot) / 1.42, wide = W / k; left += (Math.max(-0.5, lead.r.q[0] - wide * 0.62) - left) * 0.12; const X = (x) => (x - left) * k, Y = (y) => H - foot - y * k;
     c.globalAlpha = 0.45; c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H - foot + 0.5); c.lineTo(W, H - foot + 0.5); c.stroke();
-    for (let m = Math.max(0, Math.ceil(left)); m < left + wide; m++) { c.globalAlpha = 0.45; c.beginPath(); c.moveTo(X(m), H - foot); c.lineTo(X(m), H - foot + (m % 5 ? 3 : 6)); c.stroke(); if (ruler) { c.globalAlpha = 0.8; c.fillStyle = ink; c.font = '13px "Instrument Sans Variable", system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(`${m} m`, X(m), H - 7); } }
+    for (let m = Math.max(0, Math.ceil(left)); m < left + wide; m++) { c.globalAlpha = 0.45; c.beginPath(); c.moveTo(X(m), H - foot); c.lineTo(X(m), H - foot + (m % 5 ? 3 : 6)); c.stroke(); if (ruler) { c.globalAlpha = 0.8; c.fillStyle = ink; c.font = '13px "Instrument Sans Variable", system-ui, sans-serif'; c.textAlign = 'center'; if (X(m) > 18 && X(m) < W - 18) c.fillText(`${m} m`, X(m), H - 7); } }
     for (const o of runs) if (o !== lead) body(o.r, X, Y, k, o.down ? 0.15 : 0.28); body(lead.r, X, Y, k, 1, true); c.globalAlpha = 1;
   }
   return { start, draw, get lead() { return lead; }, get best() { return best; }, get on() { return runs.length > 0; }, get resting() { return rest > 0; },
@@ -89,7 +90,7 @@ export function initLearning({ reduced, lenis, tap }) {
   const brains = () => { const l = []; if (stats.copies?.length) { for (let i = 0; i < stats.copies.length / N_W; i++) l.push(Float64Array.from(stats.copies.subarray(i * N_W, (i + 1) * N_W))); } else if (stats.live) { for (let i = 0; i < 6; i++) l.push(Float64Array.from({ length: N_W }, () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.17)); } else { l.push(ready); for (let i = 0; i < 7; i++) l.push(ready.map((v) => v + (Math.random() + Math.random() + Math.random() - 1.5) * 0.12 * (1 + i * 0.5))); } return l; };
   const stat = (v, label) => { const d = el('div'); d.append(el('b', null, v), el('span', null, label)); return d; }, now = () => stats.curve[stats.curve.length - 1] || 0;
   function say() {
-    const { live, walked, tries, gen } = stats, s = !live ? `Nobody animated ${count > 1 ? 'their' : 'its'} walk. ${count > 1 ? 'They' : 'It'} learned it by trying, falling and trying again. ${tap} the sand to drop another.`
+    const { live, walked, tries, gen } = stats, many1 = count > 1, s = phone.matches ? (!live ? `${many1 ? 'They' : 'It'} learned to walk by falling. ${tap} the sand to drop another.` : !walked ? `${many1 ? 'They have' : 'It has'} never walked. ${many1 ? 'They are' : 'It is'} learning now, while you watch.` : `${many1 ? 'They' : 'It'} learned to walk in ${many(walked)} tries. ${tap} the sand to drop another.`) : !live ? `Nobody animated ${count > 1 ? 'their' : 'its'} walk. ${count > 1 ? 'They' : 'It'} learned it by trying, falling and trying again. ${tap} the sand to drop another.`
       : !walked ? `${count > 1 ? 'These robots have' : 'This robot has'} never walked. ${count > 1 ? 'They are' : 'It is'} learning right now, on your ${here}. These are copies of ${count > 1 ? 'their' : 'its'} brain, trying.`
         : count > 1 ? `They taught themselves to walk in ${many(walked)} tries, on your ${here}. All of them share one brain.` : `It taught itself to walk in ${many(walked)} tries, just now, on your ${here}. ${tap} the sand to drop another.`;
     if (s !== story) { if (walked) note.setAttribute('aria-live', 'polite'); note.textContent = story = s; }
@@ -111,7 +112,7 @@ export function initLearning({ reduced, lenis, tap }) {
     const say1 = !stats.live ? 'The finished brain and copies of it with random changes. The bright one is getting furthest.' : `${stats.copies ? `${stats.copies.length / N_W} of the ${COPIES} copies of a round, on level ground.` : 'Blank brains, before the first round.'} The bright one is getting furthest: ${metres(Math.max(0, race.best))}.`; if (under.textContent !== say1) under.textContent = say1;
   }
   open.addEventListener('click', () => { dlg.showModal(); lenis?.stop(); shown = -1; race.start(brains()); figures(); if (reduced) { race.finish(); drawBrain(net, race.lead); under.textContent = 'The finished brain and copies of it with random changes. The bright one got furthest.'; } else { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); } });
-  shut.addEventListener('click', () => dlg.close()); dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener('close', () => { cancelAnimationFrame(raf); lenis?.start(); });
+  const away = drawer(dlg, { still: reduced }); shut.addEventListener('click', away); dlg.addEventListener('click', (e) => { if (e.target === dlg) away(); }); dlg.addEventListener('close', () => { cancelAnimationFrame(raf); lenis?.start(); });
   addEventListener('resize', () => { if (dlg.open) { curve.draw(stats.curve); if (reduced) { race.draw(); drawBrain(net, race.lead); } } });
   // ---- the strip under the opening, only while it can be seen ----
   if (reduced) strip.hidden = true; else { let vis = true, prev = 0, id = 0; const go = (ms) => { id = 0; if (!vis || dlg.open || document.hidden) return; id = requestAnimationFrame(go); const dt = Math.min(0.05, (ms - prev) / 1000); prev = ms; if (!mini.on || mini.tick(dt)) mini.start(brains().slice(0, 8)); }, wake = () => { if (!id && vis && !dlg.open && !document.hidden) { prev = performance.now(); id = requestAnimationFrame(go); } }; new IntersectionObserver(([e]) => { vis = e.isIntersecting; wake(); }).observe(strip); document.addEventListener('visibilitychange', wake); dlg.addEventListener('close', wake); }

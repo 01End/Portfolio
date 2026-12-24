@@ -345,6 +345,9 @@ dialog.hl {
 .net-ui.live .card {
   pointer-events: auto;
 }
+.net-panel {
+  display: contents;
+}
 .net-head {
   max-width: 720px;
 }
@@ -723,88 +726,6 @@ dialog.hl {
   }
   .hist-h {
     display: none;
-  }
-}
-@media (max-width: 860px) {
-  .hero-ui h1 {
-    font-size: clamp(50px, min(17.5vw, 11.5vh), 96px);
-  }
-  .hero-note {
-    align-self: stretch;
-    justify-items: start;
-    max-width: none;
-    margin: 0 calc(var(--gut-r) * -1) calc((clamp(26px, 4.4vh, 44px) + env(safe-area-inset-bottom, 0px)) * -1) calc(var(--gut) * -1);
-    padding: 70px var(--gut-r) calc(clamp(26px, 4.4vh, 44px) + env(safe-area-inset-bottom, 0px)) var(--gut);
-    background: linear-gradient(transparent, rgba(5, 5, 7, 0.82) 62%);
-    text-align: left;
-  }
-  .hero-note::before {
-    display: none;
-  }
-  .hero-note .hl-nums,
-  .hero-more {
-    justify-content: flex-start;
-  }
-  #learn-strip,
-  #eye-btn {
-    display: none;
-  }
-  .wide-only {
-    display: none;
-  }
-  .net-head p,
-  .neurons,
-  .hist-h,
-  .why-key,
-  .eps,
-  .card h3,
-  .hud #hud-m {
-    display: none !important;
-  }
-  .card {
-    padding: 10px;
-  }
-  .pad-card {
-    width: 158px;
-  }
-  .pad-tools {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr 1fr;
-  }
-  .pad-tools .btn:last-child {
-    grid-column: 1 / -1;
-  }
-  .out-card {
-    width: calc(100% - 158px - var(--gut) - var(--gut-r) - 8px);
-    max-width: 300px;
-  }
-  .pred b {
-    font-size: 60px;
-  }
-  .pred span em {
-    font-size: 19px;
-  }
-  .hist {
-    height: 54px;
-    margin-top: 10px;
-  }
-  .acts,
-  .wide-btn {
-    margin-top: 8px;
-  }
-  .stat-line {
-    font-size: 13px;
-  }
-  .stat-line:nth-of-type(n + 5) {
-    display: none;
-  }
-  .scroll-cue {
-    display: none;
-  }
-}
-@media (max-width: 380px) {
-  .ctas .btn {
-    padding-inline: 16px;
   }
 }
 .still .scroll-cue i,

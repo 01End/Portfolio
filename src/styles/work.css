@@ -50,6 +50,9 @@
   line-height: 1.5;
   color: var(--ink-2);
 }
+.chap-lede.brief {
+  display: none;
+}
 .chap-0 .chap-lede {
   max-width: 34ch;
   margin-top: 26px;
@@ -131,6 +134,11 @@
   .chap-key {
     display: none;
   }
+}
+
+.row-pic,
+.rows-at {
+  display: none; /* phones only: phone.css */
 }
 
 /* ---- the rest ----------------------------------------------------- */
@@ -238,7 +246,7 @@
   object-fit: cover;
   display: block;
 }
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-width: 960px) and (max-height: 480px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;

@@ -13,6 +13,7 @@ import './styles/stage.css';
 import './styles/work.css';
 import './styles/ask.css';
 import './styles/lab.css';
+import './styles/phone.css'; // last: it lays the whole page out again for one hand
 
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -25,6 +26,7 @@ import { renderContent } from './js/content.js';
 import { initSmoothScroll } from './js/smooth-scroll.js';
 import { initNav } from './js/chrome.js';
 import { initLook } from './js/look.js';
+import { phone, sideways } from './js/drawer.js';
 import { initScrollbar } from './js/scrollbar.js';
 import { initLearning } from './js/learning.js';
 import { createDune } from './js/dune.js';
@@ -57,17 +59,26 @@ renderContent(site);
 initLook();
 const { lenis, scrollToHash, crossing } = initSmoothScroll(reduced);
 const sheet = initSheet({ projects, site, lenis, reduced });
-initWork({ projects, featured: featuredIds, openSheet: sheet.open });
+initWork({ projects, featured: featuredIds, openSheet: sheet.open, reduced });
 const story = initStory({ projects, openSheet: sheet.open });
 
 // the opening: a robot falls out of the sky that has never walked, and learns to while you watch
 const TAP = matchMedia('(hover: hover)').matches ? 'Click' : 'Tap';
 const learning = initLearning({ reduced, lenis, tap: TAP });
+const laid = (id) => { const e = document.getElementById(id), w = e.offsetWidth, h = e.offsetHeight; let x = 0, y = 0; for (let n = e; n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return { e, x, y, right: x + w, bottom: y + h }; }; // where it is on the page, whatever it is doing right now
 const dune = createDune({
   // where the words on the picture end, as shares of its width and height: the robots keep out from behind them
   words() { // laid out, not as they look while they slide in
-    const at = (id) => { let e = document.getElementById(id), x = e.offsetWidth, y = e.offsetHeight; for (; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; }, p = at('tagline'), b = at('hero-ctas');
-    return [p[0] / innerWidth, b[1] / document.getElementById('dune').clientHeight];
+    const p = laid('tagline'), b = laid('hero-ctas'), h = document.getElementById('dune').clientHeight;
+    if (phone.matches && !sideways()) { const n = laid('hero-h1'), size = parseFloat(getComputedStyle(n.e).fontSize); return [0, 0, (n.bottom - size * 0.42) / h, (p.y + 6) / h]; } // on a phone they stand between the name and the rest, a head into the last line
+    return [p.right / innerWidth, b.bottom / h];
+  },
+  // on a phone the name is painted into the picture, letter by letter where the page has it
+  title() {
+    if (!phone.matches || sideways() || document.fonts?.status === 'loading') return null;
+    const n = laid('hero-h1'), css = getComputedStyle(n.e), box = n.e.getBoundingClientRect(), letters = [], walk = document.createTreeWalker(n.e, NodeFilter.SHOW_TEXT), range = document.createRange(), size = parseFloat(css.fontSize), gap = parseFloat(css.letterSpacing) || 0;
+    for (let t; (t = walk.nextNode());) for (let i = 0; i < t.length; i++) { if (!t.data[i].trim()) continue; range.setStart(t, i); range.setEnd(t, i + 1); const r = range.getBoundingClientRect(); if (r.width) letters.push({ c: t.data[i], x: n.x + r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }); }
+    return letters.length ? { y: n.y - size * 0.12, h: n.bottom - n.y + size * 0.3, size, gap, weight: css.fontWeight, family: css.fontFamily, letters: letters.map((l) => ({ ...l, y: l.y + size * 0.12 })) } : null;
   },
   canvas: document.getElementById('dune'), reduced,
   onRobot: learning.tell, onLost: () => noDune(),
@@ -75,7 +86,7 @@ const dune = createDune({
 const noDune = () => { document.documentElement.classList.add('no-dune'); learning.quiet(); };
 if (!dune) noDune();
 initStage({ dune, reduced, story, projects });
-initNav({ lenis, story });
+initNav({ story });
 
 // raising your hand on camera scrolls to the questions
 initCamUI({ email: site.email, scrollToId: (id) => scrollToHash(`#${id}`) });
@@ -90,7 +101,7 @@ const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hos
 initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
 const lab = { earth: initEarth({ reduced, endpoint: asks }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
 initReveals(reduced);
-initRecruiter({ site, projects, openSheet: sheet.open, lenis });
+initRecruiter({ site, projects, openSheet: sheet.open, lenis, reduced });
 initScrollbar(lenis);
 if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune, __crossing: crossing });
 
@@ -99,9 +110,9 @@ if (import.meta.env.DEV) Object.assign(window, { __lab: lab, __dune: dune, __cro
 const words = '.hero-say > *, .hero-note';
 if (!reduced) gsap.set(words, { y: 18, opacity: 0 });
 let shown = reduced;
-const showWords = () => { if (shown) return; shown = true; gsap.to(words, { y: 0, opacity: 1, duration: 1.2, ease: 'power3.out', stagger: 0.1 }); };
+const showWords = () => { if (shown) return; shown = true; if (dune) gsap.to(dune.M, { name: 1, duration: 1.6, ease: 'power2.out' }); gsap.to(words, { y: 0, opacity: 1, duration: 1.2, ease: 'power3.out', stagger: 0.1 }); };
 if (dune) {
-  if (!reduced) Object.assign(dune.M, { rise: 0, open: 0 });
+  if (!reduced) Object.assign(dune.M, { rise: 0, open: 0, name: 0 });
   dune.start().then(() => {
     if (reduced) return;
     gsap.to(dune.M, { open: 1, duration: 0.9, ease: 'power1.out' });
@@ -114,4 +125,4 @@ setTimeout(showWords, dune ? 3200 : 100); // whatever happens to the desert, the
 loadTokenizer();
 sheet.read(); // …/#work/<id> opens that write-up
 window.addEventListener('resize', () => ScrollTrigger.refresh());
-document.fonts?.ready.then(() => ScrollTrigger.refresh());
+document.fonts?.ready.then(() => { ScrollTrigger.refresh(); dune?.resize(); });

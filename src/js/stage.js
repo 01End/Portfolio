@@ -8,6 +8,7 @@
 // fool it (PGD adversarial attack). It also runs the frame loop of the
 // canvas behind the page, which hands over to story.js after the stage.
 // ------------------------------------------------------------------
+import { phone, sideways } from './drawer.js';
 import { forward, pgd, argmax, loadProbe, probeImage, cacheLayer1, evaluateProbe, inputGradient } from './model.js';
 import { cam } from './camera.js';
 import { digitNet } from './digitnet.js';
@@ -22,6 +23,8 @@ const DIVE = 0.47; // the share of the stage spent flying into the robot's eye
 
 export function initStage({ dune, reduced, story, projects }) {
   const stage = $('stage'), view = $('stage-view'), canvas = $('gl');
+  // on a phone: the part of the screen that is left for the network, from the headline down to the controls
+  let band = null; const clearBand = () => { const h = $('network'), p = document.querySelector('.net-panel'); band = !phone.matches ? null : sideways() ? [h.offsetTop + h.offsetHeight + 4, p.offsetTop + p.offsetHeight - 8, p.offsetLeft] : [h.offsetTop + h.offsetHeight + 6, p.offsetTop - 6, innerWidth]; }; new ResizeObserver(clearBand).observe($('net-ui')); new ResizeObserver(clearBand).observe(document.querySelector('.net-panel')); document.fonts?.ready.then(clearBand);
   const heroUI = $('hero-ui'), duneC = $('dune'), netUI = $('net-ui'), cue = $('scroll-cue'), hudEl = view.querySelector('.hud');
   // the canvas shows through the stage, the story and the contact section
   let visible = true, stageOn = true;
@@ -40,7 +43,7 @@ export function initStage({ dune, reduced, story, projects }) {
   };
   function applyUI(p) {
     const heroOut = smooth(0.01, 0.13, p), netIn = smooth(DIVE + 0.01, 0.57, p);
-    heroUI.style.opacity = String(1 - heroOut);
+    heroUI.style.opacity = String(1 - heroOut); if (dune) dune.M.out = 1 - heroOut;
     heroUI.style.transform = `translateY(${heroOut * 60}px)`;
     heroUI.classList.toggle('off', heroOut > 0.4);
     heroUI.style.visibility = heroOut > 0.98 ? 'hidden' : '';
@@ -237,13 +240,14 @@ export function initStage({ dune, reduced, story, projects }) {
     });
   }
 
+  const marked = () => netUI.classList.toggle('changed', fooled || mask.some((v) => !v)); // broken or fooled: only then is there something to restore
   function setInput(x, opts = {}) {
     if (!net) return;
     X = x; source = opts.source || ''; srcIdx = opts.idx ?? -1;
     if (source !== 'cross' && !$('cross').hidden) endCross();
     if (!opts.keepFooled) { fooled = false; X0 = null; }
     const t0 = performance.now();
-    const f = forward(net, X, mask);
+    marked(); const f = forward(net, X, mask);
     const ms = performance.now() - t0;
     current = f;
     const top = argmax(f.p);
@@ -364,7 +368,7 @@ export function initStage({ dune, reduced, story, projects }) {
     if (after === r.y) { glitch('Not fooled', true); return; }
     let changed = 0;
     for (let i = 0; i < 784; i++) if (Math.abs(r.x[i] - base[i]) > 1e-3) changed++;
-    X0 = base; fooled = true;
+    X0 = base; fooled = true; marked();
     setInput(r.x, { source: 'adv', keepFooled: true, idx: srcIdx });
     $('mode-l').textContent = `Fooled in ${r.flippedAt} steps`;
     $('mode-v').textContent = `${changed} pixels nudged`;
@@ -389,7 +393,7 @@ export function initStage({ dune, reduced, story, projects }) {
     if (dune) { duneC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) dune.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
     const told = story.read(p); // the numbers and colours of the work follow the scroll even without WebGL
     // until the light opens, nothing behind it can be seen, so nothing is drawn
-    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.32, 0.6, p), netIn, mx, my, head: cam.head, story: told });
+    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.32, 0.6, p), netIn, mx, my, head: cam.head, story: told, band });
   }
   // a click on the sand drops a robot there; the others follow the pointer
   const onSand = (e) => view.classList.contains('on-sand') && !e.target.closest('a, button');

@@ -5,6 +5,7 @@
 // answer function (api/ask.js); without it, the assistant quotes the
 // best passage, and it abstains when nothing in the portfolio matches.
 // ------------------------------------------------------------------
+import { phone } from './drawer.js';
 import gsap from 'gsap';
 import { buildIndex, runEval, buildPrompt, excerpt, MIN_COS } from './knowledge.js';
 import { countTokens, loadTokenizer } from './tokenizer.js';
@@ -12,7 +13,7 @@ import { countTokens, loadTokenizer } from './tokenizer.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const pct = (v) => `${Math.round(v * 100)}%`;
-const fmtMs = (ms) => (ms < 0.1 ? '<0.1 ms' : ms < 1000 ? ms.toFixed(ms < 10 ? 1 : 0) + ' ms' : (ms / 1000).toFixed(2) + ' s');
+const fmtMs = (ms) => (ms < 0.1 ? '<0.1\u00a0ms' : ms < 1000 ? ms.toFixed(ms < 10 ? 1 : 0) + '\u00a0ms' : (ms / 1000).toFixed(2) + '\u00a0s');
 const STEPS = [['tok', 'Tokenize'], ['search', 'Search'], ['rank', 'Rank'], ['prompt', 'Prompt'], ['gen', 'Answer'], ['verify', 'Verify']];
 
 export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [] }) {
@@ -62,7 +63,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
       b.type = 'button';
       b.title = ok ? 'Show the source passage' : 'This citation is not one of the retrieved passages';
       const card = () => $('psg-' + id);
-      b.addEventListener('click', () => { const c = card(); if (c) { c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1200); } });
+      b.addEventListener('click', () => { const c = card(); if (c) { if (phone.matches) c.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center', inline: 'center' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } });
       b.addEventListener('pointerenter', () => card()?.classList.add('flash'));
       b.addEventListener('pointerleave', () => card()?.classList.remove('flash'));
       box.append(b);
@@ -156,7 +157,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
       const c = checks(text, a.ids);
       setNode('verify', c.bad.length ? 'skip' : 'on', `${c.cites.length} cited, ${c.bad.length} bad`);
       const via = res.headers.get('x-answered-by');
-      $('gen-note').textContent = `Written${via ? ` by ${via}` : ''} from the passages on the right. Hover a citation to see its source.`;
+      $('gen-note').textContent = `Written${via ? ` by ${via}` : ''} from the passages ${phone.matches ? 'below. Tap a citation' : 'on the right. Hover a citation'} to see its source.`;
     } catch (e) {
       if (e.name === 'AbortError') return;
       if (e.status === 429) { setNode('gen', 'skip', 'Rate limited'); $('answer').replaceChildren(el('span', 'wait', 'Too many questions right now. Try again in a minute.')); return; }
@@ -165,8 +166,10 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
       if (ctl === my) { $('ask-go').disabled = false; pipe.classList.remove('run'); }
     }
   }
-  $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('ask-q').value); });
-  document.querySelectorAll('[data-aq]').forEach((b) => b.addEventListener('click', () => { $('ask-q').value = b.dataset.aq; ask(b.dataset.aq); }));
+  // on a phone the question is asked at the bottom of the screen: the answer comes up to the top, and the keyboard goes away
+  const show = () => { if (!phone.matches) return; $('ask-q').blur(); document.querySelector('.answer-card').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); document.querySelector('.passages').scrollLeft = 0; };
+  $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('ask-q').value); show(); });
+  document.querySelectorAll('[data-aq]').forEach((b) => b.addEventListener('click', () => { $('ask-q').value = b.dataset.aq; ask(b.dataset.aq); show(); }));
 
   // resting state: retrieval already ran for the default question
   prepare($('ask-q').value);

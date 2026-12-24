@@ -1,9 +1,14 @@
 {
   "name": "Ahmed Khaled — AI Engineer",
-  "short_name": "AK",
-  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }],
+  "short_name": "Ahmed Khaled",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
   "start_url": ".",
-  "display": "browser",
-  "background_color": "#06060a",
-  "theme_color": "#06060a"
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#050507"
 }

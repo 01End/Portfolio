@@ -5,9 +5,11 @@
 // never say more than the rest of the page does. "Copy as text" puts a
 // plain-text version on the clipboard for an ATS note or an email.
 // ------------------------------------------------------------------
+import { drawer } from './drawer.js';
+
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function initRecruiter({ site, projects, openSheet, lenis }) {
+export function initRecruiter({ site, projects, openSheet, lenis, reduced }) {
   const base = import.meta.env.BASE_URL;
   const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   const work = (site.timeline || []).filter((t) => t.tag === 'work');
@@ -21,7 +23,7 @@ export function initRecruiter({ site, projects, openSheet, lenis }) {
   const dlg = el('dialog', 'rv day');
   dlg.setAttribute('aria-labelledby', 'rv-title');
   dlg.innerHTML = '<div class="rv-in" data-lenis-prevent></div>';
-  const box = dlg.firstChild;
+  const box = dlg.firstChild, shut = drawer(dlg, { still: reduced });
 
   const head = el('header', 'rv-head');
   const close = el('button', 'btn small rv-x', 'Close'); close.type = 'button';
@@ -98,8 +100,8 @@ export function initRecruiter({ site, projects, openSheet, lenis }) {
 
   const open = () => { if (!dlg.open) { dlg.showModal(); lenis?.stop(); } if (location.hash !== '#recruiter') history.replaceState(null, '', '#recruiter'); };
   dlg.addEventListener('close', () => { lenis?.start(); if (location.hash === '#recruiter') history.replaceState(null, '', location.pathname + location.search); });
-  close.addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // the backdrop
+  close.addEventListener('click', shut);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); }); // the backdrop
   document.getElementById('rv-open')?.addEventListener('click', open);
   window.addEventListener('hashchange', () => { if (location.hash === '#recruiter') open(); });
   if (location.hash === '#recruiter') open();

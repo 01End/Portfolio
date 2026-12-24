@@ -5,6 +5,7 @@
 // ------------------------------------------------------------------
 import { renderFlow } from './flow.js';
 import { drawArt, ARTS } from './art.js';
+import { drawer, phone } from './drawer.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -14,12 +15,13 @@ export function initSheet({ projects, site, lenis, reduced }) {
   const dlg = el('dialog', 'sheet day');
   dlg.setAttribute('aria-labelledby', 'sheet-title');
   document.body.append(dlg);
+  const shut = drawer(dlg, { still: reduced });
   let flow = null, art = null, raf = 0, from = null;
 
   function build(p, i) {
     const kind = ARTS.includes(p.art) ? p.art : ARTS[i % ARTS.length];
     const box = el('div', 'sheet-in'); box.setAttribute('data-lenis-prevent', '');
-    const bar = el('div', 'sheet-bar'), close = el('button', 'btn small', 'Close'); close.type = 'button'; close.addEventListener('click', () => dlg.close());
+    const bar = el('div', 'sheet-bar'), close = el('button', 'btn small', 'Close'); close.type = 'button'; close.addEventListener('click', shut);
     bar.append(el('span', null, `${p.org ? `${p.org.replace(' · ', ', ')}, ` : ''}${p.year}`), close);
     const title = el('h2', null, p.short || p.title); title.id = 'sheet-title';
     const head = el('header', 'sheet-head');
@@ -34,7 +36,7 @@ export function initSheet({ projects, site, lenis, reduced }) {
     const three = el('div', 'sheet-text');
     [['The problem', p.problem], ['What I built', p.approach], ['What happened', p.results]].forEach(([h, t]) => { if (!t) return; const s = el('section'); s.append(el('h3', null, h), el('p', null, t)); three.append(s); });
     flow = null;
-    if (p.flow?.nodes?.length) { flow = renderFlow(p.flow, { reduced }); const s = el('section', 'sheet-flow'); s.append(el('h3', null, 'How it fits together'), flow.el); box.append(three, s); flow.play(true); } else box.append(three);
+    if (p.flow?.nodes?.length) { flow = renderFlow(p.flow, { reduced, tall: phone.matches }); const s = el('section', 'sheet-flow'); s.append(el('h3', null, 'How it fits together'), flow.el); box.append(three, s); flow.play(true); } else box.append(three);
     if (p.proof?.length) { const s = el('section'); const ul = el('ul', 'sheet-proof'); p.proof.forEach((x) => ul.append(el('li', null, x))); s.append(el('h3', null, 'What backs it up'), ul); box.append(s); }
     if (p.tech?.length) { const s = el('section'); s.append(el('h3', null, 'Built with'), el('p', 'sheet-tech', p.tech.join(', '))); box.append(s); }
     const links = el('div', 'sheet-links');
@@ -63,7 +65,7 @@ export function initSheet({ projects, site, lenis, reduced }) {
     if (!raf) raf = requestAnimationFrame(loop);
   }
   dlg.addEventListener('close', () => { flow?.play(false); lenis?.start(); dlg.replaceChildren(); if (location.hash.startsWith('#work/')) history.replaceState(null, '', location.pathname + location.search); from?.focus?.({ preventScroll: true }); });
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); });
   const read = () => { const m = location.hash.match(/^#work\/(.+)$/); if (m) open(decodeURIComponent(m[1])); };
   window.addEventListener('hashchange', read);
   return { open, read };

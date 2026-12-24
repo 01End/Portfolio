@@ -51,7 +51,7 @@ export function initSums({ reduced }) {
   const bars = Array.from({ length: 10 }, (_, d) => { const s = document.createElement('span'), i = document.createElement('i'), b = document.createElement('b'); b.textContent = d; s.append(i, b); odds.append(s); return { s, i }; });
 
   // on phones the demo sits between the buttons and the odds, wherever those land
-  let demoTop = 0, demoH = 0;
+  let demoTop = 0, demoH = 0; const upright = () => W < 760 || (W <= 860 && H > W * 0.77), tight = () => demoH < 84 && (upright() || H < 700); // no room for it: then only the words
   function resize() { demoTop = head.offsetTop + head.offsetHeight + 34; demoH = odds.offsetTop - demoTop - 54; dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
 
   function look() { // let the network read what is on the canvas
@@ -160,14 +160,14 @@ export function initSums({ reduced }) {
   // where the camera picture sits on the canvas: mirrored, never stretched, and the ink goes exactly where your fingertips are in it
   function picture() {
     const v = cam.video, vw = v?.videoWidth || 640, vh = v?.videoHeight || 480;
-    const k = Math.min(Math.max(W / vw, H / vh), Math.min(W / vw, H / vh) * 1.25), w = vw * k, h = vh * k, x = W < 760 ? (W - w) / 2 : clamp(W * 0.6 - w / 2, (W - w) / 2, Math.max(0, W - w));
+    const k = Math.min(Math.max(W / vw, H / vh), Math.min(W / vw, H / vh) * 1.25), w = vw * k, h = vh * k, x = upright() ? (W - w) / 2 : clamp(W * 0.6 - w / 2, (W - w) / 2, Math.max(0, W - w));
     return { x, y: (H - h) / 2, w, h, k };
   }
   const place = (p, m) => [m.x + (1 - p.x) * m.w, m.y + p.y * m.h];
   function letGo() { if (cur) up(); pen.reset(); lock.reset(); hand = cand = null; setAim(null); pressed?.classList.remove('pressed'); pressed = null; paused = false; }
   const setAim = (el) => { if (el === aim) return; aim?.classList.remove('aimed'); aim = el; aim?.classList.add('aimed'); };
   const targets = [airGo, $('sum-clear'), $('sum-again'), $('coach-skip')]; // what a hand in the air can press; nothing that ends the game or stops the camera by accident
-  function under(x, y) { const o = cv.getBoundingClientRect(); return targets.find((el) => { if (!el.offsetParent || (W < 760 && el !== airGo)) return false; const r = el.getBoundingClientRect(), m = 16; return x > r.left - o.left - m && x < r.right - o.left + m && y > r.top - o.top - m && y < r.bottom - o.top + m; }) || null; }
+  function under(x, y) { const o = cv.getBoundingClientRect(); return targets.find((el) => { if (!el.offsetParent || (upright() && el !== airGo)) return false; const r = el.getBoundingClientRect(), m = 16; return x > r.left - o.left - m && x < r.right - o.left + m && y > r.top - o.top - m && y < r.bottom - o.top + m; }) || null; }
   const TIPS = { far: 'Come a little closer.', edge: 'Move your hand into the picture.', down: 'Point your fingers up.', closed: 'Open your hand to take the pen.' };
   cam.shade = (t) => lock.shade(t);
   function ready() { if (!here()) return; if (mode === 'demo' || mode === 'free') teach(0); else if (mode === 'over') { airGo.textContent = 'Play again'; airGo.hidden = false; } else if (mode === 'play') say('Hold up your open hand.'); }
@@ -207,7 +207,7 @@ export function initSums({ reduced }) {
   function demo(dt) {
     demoT += dt;
     const [, ans] = task, path = INK[ans]?.[0]; if (!path) return;
-    const s = W < 760 ? clamp(demoH, 90, W * 0.5) : Math.min(W, H) * 0.5, ox = W < 760 ? W * 0.56 : W * 0.64, oy = W < 760 ? demoTop + (demoH - s) / 2 : H * 0.29;
+    const s = upright() ? clamp(demoH, 90, W * 0.5) : Math.min(W, H) * 0.5, ox = upright() ? W * 0.56 : W * 0.64, oy = upright() ? demoTop + (demoH - s) / 2 : H * 0.29; if (tight()) return;
     const pt = (u) => { const f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), k = f - i; const P = (j) => path[clamp(j, 0, path.length - 1)]; const c = (n) => { const [a, b, c2, d] = [P(i - 1)[n], P(i)[n], P(i + 1)[n], P(i + 2)[n]]; return 0.5 * (2 * b + (c2 - a) * k + (2 * a - 5 * b + 4 * c2 - d) * k * k + (3 * b - a - 3 * c2 + d) * k * k * k); }; return [ox + c(0) * s * 0.74, oy + c(1) * s]; };
     const u = clamp((demoT - 0.7) / 1.25, 0, 1), e = u * u * (3 - 2 * u);
     if (demoT > 0.7 && !settled) { const n = Math.max(2, Math.round(e * 60)); strokes = [Array.from({ length: n }, (_, i) => pt((i / 60)))]; look(); }
@@ -220,13 +220,13 @@ export function initSums({ reduced }) {
   const vg = vs.getContext('2d', { willReadFrequently: true });
   function mirror() { // the camera picture as a dim grid of dots, mirrored like a mirror
     const v = cam.video; if (cam.state !== 'on' || !v || v.readyState < 2) return;
-    const words = !head.hidden || !coach.hidden, m = picture(), cols = W < 760 ? 48 : 88, rows = Math.round((cols * m.h) / m.w); if (vs.width !== cols || vs.height !== rows) { vs.width = cols; vs.height = rows; }
+    const words = !head.hidden || !coach.hidden, m = picture(), cols = upright() ? 48 : 88, rows = Math.round((cols * m.h) / m.w); if (vs.width !== cols || vs.height !== rows) { vs.width = cols; vs.height = rows; }
     vg.save(); vg.translate(cols, 0); vg.scale(-1, 1); vg.drawImage(v, 0, 0, cols, rows); vg.restore();
     const d = vg.getImageData(0, 0, cols, rows).data, c = m.w / cols;
     g.fillStyle = 'rgba(238,235,228,.24)'; g.beginPath();
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const o = (y * cols + x) * 4, l = (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]) / 255, X = m.x + (x + 0.5) * c, Y = m.y + (y + 0.5) * c;
-      const e = Math.min(1, Math.min(x, cols - 1 - x) / 9) * (words ? clamp((X / W - 0.4) / 0.14, 0, 1) : 1), r = l * l * c * 0.46 * (W < 760 ? (words ? 0.55 : 1) : e); // the picture fades out at its sides and under the text
+      const e = Math.min(1, Math.min(x, cols - 1 - x) / 9) * (words ? clamp((X / W - 0.4) / 0.14, 0, 1) : 1), r = l * l * c * 0.46 * (upright() ? (words ? 0.55 : 1) : e); // the picture fades out at its sides and under the text
       if (r < 0.5 || Y < -c || Y > H + c) continue; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, 7);
     }
     g.fill();
@@ -248,7 +248,7 @@ export function initSums({ reduced }) {
   // what it reads and is about to take, next to the ink
   function drawReading() {
     if (!waiting || !read || !strokes.length) return;
-    const [, y0, x1] = extent(strokes), r = W < 760 ? 24 : 32, x = Math.min(W - r - 14, x1 + r + 26), y = Math.max(r + 14, y0 + r * 0.3);
+    const [, y0, x1] = extent(strokes), r = upright() ? 24 : 32, x = Math.min(W - r - 14, x1 + r + 26), y = Math.max(r + 14, y0 + r * 0.3);
     ring(g, x, y, r, waiting, '#fff', 4); g.fillStyle = '#fff'; g.font = `600 ${Math.round(r * 1.05)}px "Archivo Variable"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(read.top, x, y + 2);
   }
   function drawLesson() {
@@ -271,7 +271,7 @@ export function initSums({ reduced }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     mirror();
     const w = clamp(Math.min(W, H) * 0.05, 18, 46);
-    if (mode === 'demo') { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `580 ${W < 760 ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (W >= 760) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + Math.min(W, H) * 0.25); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
+    if (mode === 'demo' && !tight()) { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `580 ${upright() ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (!upright()) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + Math.min(W, H) * 0.25); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
     if (strokes.length) { ink(strokes, '#e10600', w * 1.5, 46); ink(strokes, '#fff4ef', w * 0.55, 0); }
     if (fade) { fade.t += dt * 3.2; g.globalAlpha = Math.max(0, 1 - fade.t) * 0.7; ink(fade.strokes, '#8b8894', w * 0.55, 0); g.globalAlpha = 1; if (fade.t >= 1) fade = null; }
     if (burst) { // the answer flies apart: red when right, grey when wrong

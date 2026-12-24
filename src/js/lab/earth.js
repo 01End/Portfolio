@@ -6,6 +6,7 @@
 //   Ask:   a language model turns a question into a search, and the taught map answers it.
 // landmodel.js cleans and learns, mapquery.js reads questions and searches, earth-gl.js draws.
 // ------------------------------------------------------------------
+import { phone } from '../drawer.js';
 import { COLS, ROWS, N, DAYS, KINDS, unpack, clean, oneDay, features, learn, nextQuestion, best, agreement } from './landmodel.js';
 import { PLACES, readPlain, readQuery, runQuery, inWords, reply } from './mapquery.js';
 import { createEarth, view, CELL, WIDE, BASE } from './earth-gl.js';
@@ -157,10 +158,10 @@ export function initEarth({ reduced, endpoint }) {
   }
   function tell() {
     const n = answers.length; $('earth-score').textContent = n ? pct(score) : '0%';
-    $('earth-score-say').textContent = n ? `the same as the European Space Agency’s own map, after ${n} ${n === 1 ? 'answer' : 'answers'}.${dirtyScore ? ` Without cleaning, the same answers get ${pct(dirtyScore)}.` : ''}` : 'It has no idea yet.';
+    $('earth-score-say').textContent = n ? `the same as ${phone.matches ? 'ESA’s' : 'the European Space Agency’s'} own map, after ${n} ${n === 1 ? 'answer' : 'answers'}.${dirtyScore ? ` Without cleaning, the same answers get ${pct(dirtyScore)}.` : ''}` : 'It has no idea yet.';
     $('earth-next').hidden = n < ENOUGH; $('earth-forget').hidden = !n; $('earth-auto').querySelector('span').textContent = auto ? 'Stop' : 'Answer for me';
   }
-  function first() { say.textContent = 'The picture is clean, but to a model it is only numbers. It holds up the piece it knows least about. What is in the square?'; ask(nextQuestion(X, info.pool, answers, model)); }
+  function first() { say.textContent = phone.matches ? 'To a model this map is only numbers. Tell it what is in the white square.' : 'The picture is clean, but to a model it is only numbers. It holds up the piece it knows least about. What is in the square?'; ask(nextQuestion(X, info.pool, answers, model)); }
   function stopAuto() { clearTimeout(auto); auto = 0; }
   function autoplay(until, pause) { // someone else does the answering: the space agency's own map
     if (answers.length >= until || step !== 2) { stopAuto(); tell(); return; }
@@ -219,6 +220,10 @@ export function initEarth({ reduced, endpoint }) {
     }
     dirty = true; kick();
   }
+  // on a phone the steps, the map and what you do with it are exactly one screen: using any of it puts it in place
+  const steps = $('earth-steps');
+  const inPlace = () => { if (!phone.matches) return; const y = stage.getBoundingClientRect().top - parseFloat(getComputedStyle(steps).top) - steps.offsetHeight; if (Math.abs(y) > 6 && Math.abs(y) < innerHeight) window.scrollBy({ top: y, behavior: still ? 'auto' : 'smooth' }); };
+  steps.addEventListener('click', inPlace); document.querySelector('.earth-panel').addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('details')) inPlace(); });
   stepBtns.forEach((b) => b.addEventListener('click', () => { const n = +b.dataset.step; if (!ready || n === step) return; if (step === 1 && !finishing) finish(n); else if (step !== 1) enter(n); }));
   $('earth-clean').addEventListener('click', () => { touched = true; finish(); });
   $('earth-next').addEventListener('click', () => enter(3));
