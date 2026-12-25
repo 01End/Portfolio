@@ -88,7 +88,13 @@ in vec2 p; void main(){ gl_Position=vec4(p,0,1); }`;
 const B = (f) => [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6];
 const D = (f) => [-((1 - f) ** 2) / 2, (3 * f * f - 4 * f) / 2, (-3 * f * f + 2 * f + 1) / 2, (f * f) / 2];
 
-export function createDune({ canvas, reduced, words, onRobot, onLost }) {
+// on a phone the name is part of the picture: painted after the sand and before the robots, so they walk in front of it
+const NAME = `#version 300 es
+precision highp float; uniform sampler2D T; uniform vec2 R,at; uniform vec3 fire; uniform float k; out vec4 o; // at: where it starts and how high it is, in pixels from the top; fire: what is falling past it
+void main(){ vec2 q=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y); float h=(q.y-at.x)/at.y; if(h<0.||h>1.) discard; float a=texture(T,vec2(q.x/R.x,h)).r; if(a<.004) discard;
+  vec2 d=(q-fire.xy)/R.y; vec3 c=vec3(.953,.945,.925)*mix(1.,.90,h); c=mix(c,vec3(1.,.62,.34),fire.z*exp(-dot(d,d)*60.)); o=vec4(c,a*k); }`;
+
+export function createDune({ canvas, reduced, words, title, onRobot, onLost }) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) return null;
   let raw = null, n = 0, info = null, P = null, pupil = null, bots = null, trails = null;
@@ -162,9 +168,9 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   let loop = null, loopKey = '';
   function path() {
     const key = `${W}x${H}`; if (loop && key === loopKey) return loop;
-    loopKey = key; fields.clear(); const seen = [], free = [];
-    for (let j = 0; j < 36; j++) for (let i = 0; i < 48; i++) { const p = touch(((i + 0.5) / 48) * W, (0.42 + (0.58 * (j + 0.5)) / 36) * H, 0); if (p) { seen.push(p); if (room(...p) < 0.05) free.push(p); } }
-    trails.show(seen, room); const m = free.reduce((a, p) => [a[0] + p[0] / free.length, a[1] + p[1] / free.length], [0, 0]); loop = [];
+    loopKey = key; fields.clear(); const seen = [], free = [], low = said[3], was = follow; follow = CRASH; // (on a phone also what the camera sees when it turns)
+    for (let j = 0; j < 36; j++) for (let i = 0; i < 48; i++) { const p = touch((low ? -0.5 + (2 * (i + 0.5)) / 48 : (i + 0.5) / 48) * W, (low ? said[2] + ((low + 0.05 - said[2]) * (j + 0.5)) / 36 : 0.42 + (0.58 * (j + 0.5)) / 36) * H, 0); if (p) { seen.push(p); if (room(...p) < 0.05) free.push(p); } }
+    follow = was; trails.show(seen, room); const m = free.reduce((a, p) => [a[0] + p[0] / free.length, a[1] + p[1] / free.length], [0, 0]); loop = [];
     for (let k = 0; k < 6 && free.length; k++) { // round the edge of what is free, a little inside it
       const a = (k / 6) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), far = free.reduce((b, p) => (p[0] * c + p[1] * s > b[0] * c + b[1] * s ? p : b)), q = [mix(m[0], far[0], 0.7), mix(m[1], far[1], 0.7)], d = (p) => Math.hypot(p[0] - q[0], p[1] - q[1]);
       const g = free.reduce((b, p) => (d(p) < d(b) ? p : b)); if (!loop.includes(g)) loop.push(g);
@@ -175,11 +181,11 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   // where they may walk: in the picture, whole, and not behind the words. 0 is fine, more is worse
   let stage = null, stageKey = '';
   function room(x, z) {
-    const k0 = `${W}x${H}`; if (k0 !== stageKey) { const c = view(0, 0); stage = { ...axes(c), eye: c.eye, fov: c.fov, wide: W > H, words: said }; stageKey = k0; }
-    const { f, r, u, eye, fov, wide, words: [wx, wy] } = stage, y = ground(x, z), at = (h) => { const d = [x - eye[0], y + h - eye[1], z - eye[2]], q = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], w = Math.max(q, 1); return [0.5 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) * fov * H) / (2 * w * W), 0.5 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) * fov) / (2 * w), q]; };
-    const foot = at(0), head = at(3.1), near = Math.max(0, (wide ? 7.2 : 7.4) - foot[2]), out = (v, a, b) => Math.max(0, a - v, v - b);
+    const k0 = `${W}x${H}`; if (k0 !== stageKey) { const was = follow; follow = CRASH; const c = view(0, 0); follow = was; stage = { ...axes(c), eye: c.eye, fov: c.fov, wide: W > H && !said[3], words: said }; stageKey = k0; }
+    const { f, r, u, eye, fov, wide, words: [wx, wy, hi] } = stage, y = ground(x, z), at = (h) => { const d = [x - eye[0], y + h - eye[1], z - eye[2]], q = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], w = Math.max(q, 1); return [0.5 + ((d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) * fov * H) / (2 * w * W), 0.5 - ((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) * fov) / (2 * w), q]; };
+    const foot = at(0), head = at(3.1), near = Math.max(0, (wide ? 7.2 : hi ? 5.6 : 7.4) - foot[2]), out = (v, a, b) => Math.max(0, a - v, v - b);
     const hid = Math.max(0, Math.min(wx + 0.06 - head[0], wy + 0.015 - head[1])); // how far its head is into the words
-    return 1.6 * near + (foot[2] < 1 ? 20 : 44 * (hid + (wide ? out(foot[0], 0.36, 0.94) + out(foot[1], 0, 0.97) + out(head[1], 0.24, 1) : out(foot[0], 0.14, 0.86) + out(foot[1], 0, 0.88))));
+    return 1.6 * near + (foot[2] < 1 ? 20 : 44 * (hid + (wide ? out(foot[0], 0.36, 0.94) + out(foot[1], 0, 0.97) + out(head[1], 0.24, 1) : hi ? 0.4 * out(foot[0], -0.7, 1.15) + 0.05 * Math.max(0, foot[2] - 10) + out(foot[1], 0, stage.words[3] + 0.06) + out(head[1], hi - 0.12, 1) : out(foot[0], 0.16, 0.84) + out(foot[1], 0, 0.88))));
   }
   const lure = { at: null, until: 0, asked: 0, field: null }, fields = new Map(); // the pointer, when it is on the sand
   // where a robot is going, as a function: how far is any point from there, over ground it can walk
@@ -208,8 +214,10 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   let live = { rings: 0, pits: 0, lamp: [0, 0, 0, 0], tail: [0, 0, 0, 0] };
 
   // ---------------- the camera ----------------
-  const M = { rise: 1, open: 1, pulse: 0, x: 0, y: 0, jolt: 0 }; // moon up, eyes open
-  let W = 0, H = 0, scale = 1, ready = false, key = '', said = [0, 0]; // said: where the words end
+  const M = { rise: 1, open: 1, pulse: 0, x: 0, y: 0, jolt: 0, name: 1, out: 1 }; // moon up, eyes open, the name there, and not yet scrolled away
+  let W = 0, H = 0, scale = 1, ready = false, key = '', said = [0, 0]; // said: where the words end; on a phone two more: the band that is left for the robots, under the name and over the rest
+  let follow = CRASH.slice(), star = null; // a narrow picture is soon left, so on a phone the camera turns after one of them
+  const POSTER = { back: [-12.9, 2.6], up: 3.7, side: 0.04, tall: 1 }; // the phone's camera: where it stands, how far right of the middle a robot is, and how much of the band it fills
   const DEEP = 0.8; // from here on the pupil opens
   function view(t, dive) { // on a phone it stands higher and further back: a narrow picture needs more ground to walk on
     const k = smooth(0.5, 1.5, W / H), e = SEAT, ey = ground(...e);
@@ -218,19 +226,46 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     const eye = [ex + (Math.sin(t * 0.11) * 0.12 + M.x * 0.7) * sway, 0, ez + (Math.cos(t * 0.09) * 0.12 + M.x * 0.7) * sway];
     eye[1] = mix(ey + 6.8, ground(ex, ez) + 2.5, k) - M.y * 0.5 * sway + j;
     const look = [e[0] + mix(-0.65, -2.4, k) + i, ey + mix(2.88, 1.5, k) + j * 1.6, e[1] + mix(-2.4, -1.6, k) + i];
-    look[1] += (1 - k) * 17 * clamp(said[1] - 0.475, 0, 0.11); // the words reach further down on a short phone: so does the ground
+    const [, , hi, lo] = said; let lens = mix(1.2, 1.5, k);
+    if (lo) { // on a phone the picture is a poster: the first robot stands exactly between the name and the words under it
+      const p = POSTER; eye[0] += e[0] + p.back[0] - ex; eye[2] += e[1] + p.back[1] - ez; eye[1] += p.up - 6.8;
+      const at = [follow[0], ground(...follow) + 1.5, follow[1]], d = Math.hypot(...sub(at, eye)), r = nm([-(at[2] - eye[2]), 0, at[0] - eye[0]]);
+      lens = ((lo - hi) * 2 * p.tall * d) / 3.1; look[0] = at[0] + i - (r[0] * p.side * d) / lens; look[2] = at[2] + i - (r[2] * p.side * d) / lens; look[1] = at[1] + j * 1.6 - ((1 - hi - lo) * d) / lens;
+    }
+    else look[1] += (1 - k) * 17 * clamp(said[1] - 0.475, 0, 0.11); // the words reach further down on a short phone: so does the ground
     if (hero && go > 0) { // past the name on its chest and up to the eye: the distance shrinks by the same share all the way
       const { at, face, chest } = bots.figure.eye(hero), d0 = Math.hypot(...sub(eye, at)), d = d0 * (0.043 / d0) ** go, a = nm(sub(eye, at)), b = nm([face[0], face[1] * 0.9, face[2]]), n1 = smooth(0.04, 0.5, go), dir = nm(a.map((v, i) => mix(v, b[i], n1)));
       const c1 = smooth(0, 0.24, go), c2 = smooth(0.24, 0.52, go); for (let i = 0; i < 3; i++) { look[i] = mix(mix(look[i], mix(chest[i], at[i], 0.42), c1), at[i], c2); eye[i] = at[i] + dir[i] * d; }
     }
     eye[1] = Math.max(eye[1], ground(eye[0], eye[2]) + 0.3);
-    return { eye, look, fov: mix(mix(1.2, 1.5, k), 4.1, smooth(0.6, 0.94, dive)), sun: [mix(0.85, 0.75, k) + M.x * 0.22, 0.015 + mix(0.145, 0.155, k) * M.rise, mix(-0.4, -0.55, k) + M.x * 0.22] };
+    return { eye, look, fov: mix(lens, 4.1, smooth(0.6, 0.94, dive)), sun: [mix(0.85, 0.75, k) + M.x * 0.22, 0.015 + mix(0.145, 0.155, k) * M.rise, mix(-0.4, -0.55, k) + M.x * 0.22] };
   }
   function resize() {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; const was = said.join(); said = words?.() || said; if (was !== said.join()) stageKey = loopKey = '';
-    const dpr = Math.min(devicePixelRatio || 1, 1.5) * scale;
+    const dpr = Math.min(devicePixelRatio || 1, said[3] ? 2 : 1.5) * scale; // letters need more pixels than sand
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height); key = '';
+    gl.viewport(0, 0, canvas.width, canvas.height); key = ''; letters();
+  }
+  // the name in the browser's own spacing: every letter goes where the page would have put it
+  let sign = null;
+  function letters() {
+    const box = ready && said[3] && canvas.width / W > Math.min(devicePixelRatio || 1, 2) * 0.55 && title?.(); // too coarse for letters: the page shows its own
+    if (!box) { sign = null; canvas.classList.remove('signed'); return; }
+    if (!sign) { sign = { ...link(gl, VS, NAME), tex: gl.createTexture() }; }
+    const s = canvas.width / W, c = document.createElement('canvas'), g = c.getContext('2d'), y0 = Math.floor(box.y * s) - 4, h = Math.ceil(box.h * s) + 8; c.width = canvas.width; c.height = h;
+    g.fillStyle = '#000'; g.fillRect(0, 0, c.width, h); g.fillStyle = '#fff'; g.font = `${box.weight} ${box.size * s}px ${box.family}`; g.textBaseline = 'alphabetic';
+    for (const l of box.letters) { const m = g.measureText(l.c), up = m.fontBoundingBoxAscent, all = up + m.fontBoundingBoxDescent; g.setTransform(l.w * s / Math.max(1, m.width + box.gap * s), 0, 0, 1, l.x * s, (box.y + l.y) * s - y0 + (l.h * s * up) / all); g.fillText(l.c, 0, 0); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sign.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    sign.y = y0; sign.h = h; canvas.classList.add('signed');
+  }
+  function write(c) { // over the sand, under the robots
+    const k = M.name * M.out; if (!sign || k < 0.004) return;
+    const { f, r, u } = axes(c), d = sub(live.lamp.slice(0, 3), c.eye), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], h = (canvas.height / 2) * c.fov / Math.max(0.3, z);
+    gl.useProgram(sign.p); gl.bindVertexArray(sandV); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sign.tex); gl.uniform1i(sign.U.T, 0); gl.uniform2f(sign.U.R, canvas.width, canvas.height); gl.uniform2f(sign.U.at, sign.y, sign.h); gl.uniform1f(sign.U.k, k);
+    gl.uniform3f(sign.U.fire, canvas.width / 2 + (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) * h, canvas.height / 2 - (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) * h, z > 0.3 ? Math.min(1, live.lamp[3]) : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.bindTexture(gl.TEXTURE_2D, sandT);
   }
   const sub = (a, b) => a.map((v, i) => v - b[i]), nm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const axes = (c) => { const f = nm(sub(c.look, c.eye)), r = nm(cross(f, [0, 1, 0])); return { f, r, u: cross(r, f) }; };
@@ -245,7 +280,7 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     gl.uniform2f(U.R, canvas.width, canvas.height); gl.uniform3f(U.eye, ...c.eye); gl.uniform3f(U.at, ...c.look); gl.uniform1f(U.fov, c.fov);
     gl.uniform3f(U.sun, ...c.sun.map((v) => v / m)); gl.uniform1f(U.moon, M.rise); gl.uniform1f(U.t, T); gl.uniform1f(U.expo, M.open);
     gl.uniform4fv(U.ball, ballU); gl.uniform4fv(U.ring, ringU); gl.uniform1i(U.rings, live.rings); gl.uniform4fv(U.pit, pitU); gl.uniform1i(U.pits, live.pits); gl.uniform4f(U.lamp, ...live.lamp); gl.uniform4f(U.tail, ...live.tail); bots.figure.lend(U, 1);
-    if (!full) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthFunc(gl.LEQUAL);
+    if (!full) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.depthFunc(gl.LEQUAL); if (!full) write(c);
     // what shines on them: for one still falling, the fire in front of it; and for the one you are going to, you
     const glow = new Float32Array(16), lamp = live.lamp.slice(); if (hero && dive > 0) { const e = bots.figure.eye(hero), s = [-e.face[2], 0, e.face[0]]; glow.set([...e.chest.map((v, i) => v + e.face[i] * 1.5 + s[i] * 1.3 + (i === 1 ? 0.9 : 0)), -1.1 * smooth(0.05, 0.35, dive) * M.open]); }
     if (falls[0]?.at) { const s = falls[0], d = nm(sub(s.to, s.from)), e = nm(sub(c.eye, s.at)); for (let i = 0; i < 3; i++) lamp[i] = s.at[i] + d[i] * 0.9 + e[i] * 1.1; }
@@ -268,15 +303,21 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
     }
     near = Math.max(near + dt / 1.6, dive / 0.5); bots.pose(hero, smooth(0, 1, near), t);
   }
+  // whom the camera turns after on a phone: the same one for as long as it is about, slowly, like someone holding it
+  function turn(dt) {
+    const on = bots.list.filter((r) => r && !r.sky && !r.out && room(r.x, r.z) < 9); if (star && !on.includes(star)) star = null;
+    if (!star && on.length) star = on.reduce((a, b) => (Math.hypot(a.x - follow[0], a.z - follow[1]) <= Math.hypot(b.x - follow[0], b.z - follow[1]) ? a : b));
+    const to = hero || star || { x: CRASH[0], z: CRASH[1] }, e = 1 - Math.exp(-dt * 0.9); follow = [follow[0] + (to.x - follow[0]) * e, follow[1] + (to.z - follow[1]) * e];
+  }
   // one animation frame; the picture gets a little coarser on machines that cannot keep up
   let slow = 16, frames = 0, spent = 0, seen = 0;
   function frame(t, dt, dive, ptr) {
     if (!ready) return;
-    if (reduced) { const k = [W, H, dive, scale, bots.count].join(); if (k === key) return; key = k; meet(dive, still, 0); draw(still, dive); return; }
+    if (reduced) { const k = [W, H, dive, scale, bots.count, M.out].join(); if (k === key) return; key = k; meet(dive, still, 0); draw(still, dive); return; }
     const real = clamp(t - seen, 0, 0.12); seen = clockT = t;
     if (falls.length && t - falls[0].t0 >= falls[0].dur) { land1(falls.shift(), t); if (falls[0]) falls[0].t0 = Math.max(falls[0].t0, t); }
     if (dive < 0.7) { const c = view(t, 0); const at = lure.at && t < lure.until ? [lure.at[0], ground(...lure.at) + 0.6, lure.at[1]] : null; for (const r of bots.list) if (r) r.cam = c.eye, r.see = at || (Math.hypot(r.x - c.eye[0], r.z - c.eye[2]) < 7.5 ? c.eye : null); bots.step(real, t, way); } // they look at your pointer, or at you as they pass
-    meet(dive, t, real);
+    meet(dive, t, real); if (said[3] && dive < 0.3) turn(real);
     const ease = 1 - Math.exp(-dt * 3.2); M.x += (ptr.x - M.x) * ease; M.y += (ptr.y - M.y) * ease; M.pulse *= Math.exp(-dt * 2.4); M.jolt *= Math.exp(-dt * 5);
     spent += dt; if (++frames > 6) slow += (dt * 1000 - slow) * 0.08; // dt is never more than 50 ms, so one hiccup does not count for much
     if (spent > 1.3 && frames > 16 && slow > 24) { if (scale > 0.45) { scale *= 0.78; resize(); } else bots.fewer(); frames = spent = 0; slow = 16; }
@@ -312,7 +353,7 @@ export function createDune({ canvas, reduced, words, onRobot, onLost }) {
   canvas.addEventListener('webglcontextlost', quit);
 
   const api = {
-    M, frame: safely, draw, call, beckon, resize, way, path, touch, ground, room, EASY, get stage() { return stage; }, OPENS: DEEP, get hero() { return hero; },
+    M, POSTER, view, frame: safely, draw, call, beckon, resize, way, path, touch, ground, room, EASY, get stage() { return stage; }, OPENS: DEEP, get hero() { return hero; },
     get home() { return home; }, get ready() { return ready; }, get scale() { return scale; }, get bots() { return bots; },
     // the first robot, on its way down
     begin(t) { fall(...home, t, true); },

@@ -22,6 +22,10 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ahmed Khaled" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -56,16 +60,13 @@
         </nav>
         <button class="look-btn" type="button" data-look-switch><i aria-hidden="true"></i></button>
         <button class="pill-btn" id="rv-open" type="button" aria-haspopup="dialog" title="The 30-second version: role, numbers, projects, contact"><i aria-hidden="true"></i><span id="status"></span><em>30-second view</em></button>
-        <button class="menu-btn" id="menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu">Menu</button>
       </div>
     </header>
-    <dialog class="menu" id="menu" aria-label="Menu">
-      <button class="menu-x" id="menu-x" type="button" aria-label="Close menu">Close</button>
-      <nav aria-label="Menu">
-        <a href="#work">Work</a><a href="#about">About</a><a href="#ask">Ask</a><a href="#lab">Lab</a><a href="#contact">Contact</a>
-      </nav>
-      <div class="menu-foot"><button class="look-btn" type="button" data-look-switch><i aria-hidden="true"></i></button><span>Light work or all dark</span></div>
-    </dialog>
+    <!-- on phones: the sections within reach of a thumb (chrome.js) -->
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <i aria-hidden="true"></i>
+      <a href="#work">Work</a><a href="#about">About</a><a href="#ask">Ask</a><a href="#lab">Lab</a><a href="#contact">Contact</a>
+    </nav>
 
     <canvas id="gl" aria-hidden="true"></canvas>
 
@@ -102,6 +103,7 @@
               <h2>Watch <span class="red" id="param-count">109,386</span><br />parameters think.</h2>
               <p>Behind the robot's eye: a real network, reading handwritten digits right now, in your browser. Point at any neuron to see what it looks for.</p>
             </div>
+            <div class="net-panel">
             <div class="card pad-card">
               <h3>Draw a digit</h3>
               <div class="pad-wrap">
@@ -132,6 +134,7 @@
               <div class="stat-line"><span>Right on 1,000 unseen digits</span><b id="acc">–</b></div>
               <div class="stat-line"><span id="mode-l">Neurons off</span><b id="mode-v">0 / 128</b></div>
               <button class="btn small wide-btn" id="restore" type="button"><span>Restore</span></button>
+            </div>
             </div>
           </div>
 
@@ -228,7 +231,8 @@
         </div>
         <div class="earth-panel wrap">
           <div class="earth-step" data-step="1">
-            <p>Five satellite pictures of Doha, and clouds spoiled every one of them. Move over the pictures. For each spot the five days line up from dark to bright, and the second darkest stays. Clouds never win.</p>
+            <p class="on-wide">Five satellite pictures of Doha, and clouds spoiled every one of them. Move over the pictures. For each spot the five days line up from dark to bright, and the second darkest stays. Clouds never win.</p>
+            <p class="on-phone">Clouds spoiled all five pictures of Doha. Drag over them: every spot keeps its second darkest day, and clouds are never dark.</p>
             <ol class="earth-days" id="earth-days" aria-label="The five days at this spot, from dark to bright"></ol>
             <div class="earth-row"><button class="btn red" id="earth-clean" type="button"><span>Clean it all</span></button><p class="earth-note" id="earth-clean-say" aria-live="polite"></p></div>
           </div>

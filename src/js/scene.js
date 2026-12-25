@@ -210,7 +210,21 @@ export function createScene({ canvas, net, labelsBox, projects }) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    uScale.value = (h * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360)); fitted = null;
+  }
+  // on a phone the network has the band between the headline and the controls: as large as fits in it.
+  // The flatter the band, the more it is seen from the side.
+  let fitted = null;
+  function fitTo(top, bottom, room, W, H) { // room: how much of the width
+    const key = [top, bottom, room, W, H].join(); if (fitted?.key === key) return fitted;
+    const turn = lerp(0.4, 1.12, clamp(((bottom - top) / room - 0.45) / 0.6, 0, 1)), dir = [-Math.sin(turn), 0.24, Math.cos(turn)], p = new THREE.Vector3(); let D = 30, box = null;
+    camera.clearViewOffset(); group.rotation.set(0, 0, 0); group.updateMatrixWorld();
+    for (let i = 0; i < 6; i++) {
+      camera.position.set(dir[0] * D, dir[1] * D, dir[2] * D); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); box = [9, -9, 9, -9];
+      for (let n = 0; n < NT; n++) { p.set(P[n * 3], P[n * 3 + 1], P[n * 3 + 2]).project(camera); box = [Math.min(box[0], p.x), Math.max(box[1], p.x), Math.min(box[2], p.y), Math.max(box[3], p.y)]; }
+      D *= Math.max(((box[1] - box[0]) / 1.74) * (W / room), (box[3] - box[2]) / ((2 * (bottom - top) * 0.94) / H));
+    }
+    return (fitted = { key, pos: dir.map((v) => v * D), x: ((box[0] + box[1]) / 4) * W + 13 + (W - room) / 2, /* the digits stand to the right of it */ y: H / 2 - ((box[2] + box[3]) / 4) * H - (top + bottom) / 2 });
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
@@ -245,24 +259,25 @@ export function createScene({ canvas, net, labelsBox, projects }) {
       }
       let wx = (x * ct + z * sn) * sc + ox, wy = (y + z * lift) * sc + oy, wz = (-x * sn + z * ct) * sc;
       if (st.px > -999) { const dx = wx - px, dy = wy - py, d2 = dx * dx + dy * dy; if (d2 < R * R) { const d = Math.sqrt(d2) || 1e-3, push = (1 - d / R) ** 2 * R * 0.75; wx += (dx / d) * push; wy += (dy / d) * push; } }
-      const size = s * box.dot * unit;
+      const big = s * box.dot * unit;
       if (f < 1) {
         const e0 = clamp(f * 1.6 - j * 0.6, 0, 1), e = e0 * e0 * (3 - 2 * e0), arc = Math.sin(e * Math.PI);
         from.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
         live[i * 3] = lerp(from.x, wx, e) + arc * (j - 0.5) * 5; live[i * 3 + 1] = lerp(from.y, wy, e) + arc * Math.sin(j * 50) * 2.2; live[i * 3 + 2] = lerp(from.z, wz, e) + arc * Math.cos(j * 50) * 3;
-        const ce = clamp((f - 0.35) / 0.5, 0, 1);
+        const ce = clamp((f - 0.2) / 0.32, 0, 1); // the colour is there when the paper is
         col[i * 3] = lerp(netCol[i * 3], r, ce); col[i * 3 + 1] = lerp(netCol[i * 3 + 1], g, ce); col[i * 3 + 2] = lerp(netCol[i * 3 + 2], bl, ce);
-        size1[i] = lerp(size[i], size, e);
-      } else { live[i * 3] = wx; live[i * 3 + 1] = wy; live[i * 3 + 2] = wz; col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = bl; size1[i] = size; }
+        size1[i] = lerp(size[i], big, e);
+      } else { live[i * 3] = wx; live[i * 3 + 1] = wy; live[i * 3 + 2] = wz; col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = bl; size1[i] = big; }
     }
   }
   const STORY_D = 30;
-  function render({ t, dt, pose, netIn, mx, my, head, story }) {
+  function render({ t, dt, pose, netIn, mx, my, head, story, band }) {
     const Wc = canvas.clientWidth, Hc = canvas.clientHeight;
-    const narrow = Wc / Hc < 0.9;
+    const narrow = Wc / Hc < 0.9 || !!band;
     const fitD = narrow ? 40 : 24;
     const hp = [-0.16 * fitD, 0.07 * fitD, 0.985 * fitD], ht = [0, 0, 0];
     const np = narrow ? [-25, 2.2, 1.8] : [-19.1, 3.74, 17.2], nt = narrow ? [0, -0.8, 0] : [-2.6, 0.4, 0];
+    const fit = narrow && band ? fitTo(...band, Wc, Hc) : null; if (fit) { np.splice(0, 3, ...fit.pos); nt.fill(0); }
     const useHead = !!head;
     // both inputs in the mouse's convention: x right, y down, ±0.5
     const tx = useHead ? head.x * 0.5 : mx, ty = useHead ? -head.y * 0.5 : my;
@@ -272,6 +287,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
     camTgt.set(lerp(ht[0], nt[0], pose), lerp(ht[1], nt[1], pose), lerp(ht[2], nt[2], pose));
     const f = story ? story.f : 0;
     if (f > 0) { const e = f * f * (3 - 2 * f); camPos.lerp(from.set(0, 0, STORY_D), e); camTgt.multiplyScalar(1 - e); }
+    if (fit) { const e = pose * (1 - f * f * (3 - 2 * f)); if (e > 0.001) camera.setViewOffset(Wc, Hc, fit.x * e, fit.y * e, Wc, Hc); else if (camera.view?.enabled) camera.clearViewOffset(); } else if (camera.view?.enabled) camera.clearViewOffset();
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
     group.rotation.y = lerp(Math.sin(t * 0.25) * 0.14, 0, pose);
@@ -296,7 +312,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
     const lines = clamp(1 - f / 0.32, 0, 1);
     web.visible = active.visible = pulses.visible = lines > 0;
     lineMats.forEach((m) => { m.opacity = lines; }); uFade.value = lines;
-    uInk.value = clamp((f - 0.3) / 0.5, 0, 1);
+    uInk.value = clamp((f - 0.2) / 0.32, 0, 1);
     renderer.setClearColor(clear.copy(DARK).lerp(PAPER, story ? story.light : 0), 1);
     posAttr.needsUpdate = colAttr.needsUpdate = sizeAttr.needsUpdate = true;
     uTime.value = t;

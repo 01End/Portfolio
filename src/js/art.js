@@ -163,7 +163,7 @@ export function drawArt(ctx, kind, t, W, H) {
       ctx.beginPath(); ctx.arc(x, y, lane === 0 && u >= 0.42 ? 6 : 4.5, 0, 7); ctx.fill();
     }
     ctx.font = `${Math.round(H * 0.042)}px "JetBrains Mono Variable", monospace`; ctx.textBaseline = 'alphabetic';
-    ['real', 'suspicious', 'false'].forEach((w, i) => { ctx.fillStyle = cols[i]; ctx.fillText(w, W * 0.8, lanes[i] - 10); });
+    ['real', 'suspicious', 'false'].forEach((w, i) => { ctx.fillStyle = cols[i]; ctx.fillText(w, Math.min(W * 0.8, W - ctx.measureText(w).width - 14), lanes[i] - 10); });
   } else if (kind === 'fit') { // battery readings with outliers: least squares vs Theil-Sen
     const pts = [];
     for (let i = 0; i < 34; i++) { const x = i / 33; const out = i % 9 === 4; pts.push([x, 0.9 - 0.62 * x + (out ? 0.42 : 0.05 * Math.sin(i * 12.9898))]); }
