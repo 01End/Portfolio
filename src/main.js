@@ -103,7 +103,7 @@ const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g,
 const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? null : (location.hostname.endsWith('.github.io') ? site.askHome : '') + site.askEndpoint;
 initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
 const lab = { earth: initEarth({ reduced, endpoint: asks }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
-initRoom();
+initRoom({ reduced });
 initReveals(reduced);
 initRecruiter({ site, projects, openSheet: sheet.open, lenis, reduced });
 initScrollbar(lenis);

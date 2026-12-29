@@ -50,9 +50,6 @@
   line-height: 1.5;
   color: var(--ink-2);
 }
-.chap-lede.brief {
-  display: none;
-}
 .chap-0 .chap-lede {
   max-width: 34ch;
   margin-top: 26px;

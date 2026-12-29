@@ -23,6 +23,7 @@
     touch-action: manipulation;
   }
   .wide,
+  #ask .wide,
   .lab-earth .wide,
   .lab-sums .wide,
   .contact .wide {
@@ -351,12 +352,6 @@
     font-size: 16px;
     line-height: 1.4;
   }
-  .chap-lede.brief {
-    display: block;
-  }
-  .chap-lede.full {
-    display: none;
-  }
   .chap-big {
     margin-top: 16px;
   }
@@ -510,9 +505,9 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 40px;
-    min-height: min(64svh, 560px);
-    padding: 26px var(--gut-r) 30px var(--gut);
+    gap: 34px;
+    min-height: min(46svh, 400px);
+    padding: 24px var(--gut-r) 28px var(--gut);
     background: var(--red);
     color: #fff;
   }
@@ -539,7 +534,8 @@
     margin-top: 14px;
     font-size: 15px;
     line-height: 1.4;
-    opacity: 0.82;
+    color: inherit;
+    opacity: 0.88;
   }
   .road {
     margin-top: 84px;

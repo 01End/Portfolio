@@ -5,7 +5,7 @@
 // ------------------------------------------------------------------
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-export function initRoom() {
+export function initRoom({ reduced }) {
   const room = document.getElementById('lab'), tabs = [...document.querySelectorAll('#lab-bar [role="tab"]')];
   const panel = (t) => document.getElementById(t.getAttribute('aria-controls'));
 
@@ -14,6 +14,7 @@ export function initRoom() {
     const y = scrollY;
     tabs.forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; panel(t).hidden = !on; });
     room.dataset.tone = panel(tab).dataset.tone; room.classList.toggle('day', room.dataset.tone === 'day');
+    if (!reduced) panel(tab).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
     window.scrollTo(0, y); // they are not equally tall: the bar stays under your finger
     ScrollTrigger.refresh();
     window.dispatchEvent(new Event('roomchange'));
