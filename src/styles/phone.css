@@ -23,6 +23,7 @@
     touch-action: manipulation;
   }
   .wide,
+  #ask .wide,
   .lab-earth .wide,
   .lab-sums .wide,
   .contact .wide {
@@ -139,6 +140,11 @@
     line-height: 1.36;
     color: #d9d6d2;
   }
+  .hero-now {
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 1.36;
+  }
   .ctas {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -177,7 +183,6 @@
   }
   .hero-note::before,
   .hero-note #learn-strip,
-  .hero-note #learn-nums,
   #eye-btn,
   .scroll-cue {
     display: none;
@@ -347,12 +352,6 @@
     font-size: 16px;
     line-height: 1.4;
   }
-  .chap-lede.brief {
-    display: block;
-  }
-  .chap-lede.full {
-    display: none;
-  }
   .chap-big {
     margin-top: 16px;
   }
@@ -392,9 +391,6 @@
   .more-h {
     font-size: min(calc(var(--row) / 4.45), 88px);
     line-height: 0.92;
-  }
-  .journey .more-h {
-    font-size: min(calc(var(--row) / 6.62), 88px);
   }
   .rows {
     display: flex;
@@ -483,95 +479,57 @@
     transform: translateX(calc(var(--x, 0) * (100% / var(--w, 0.25) - 100%)));
   }
 
-  /* ---- about: four panels that slide over one another ---- */
-  #about {
-    overflow: clip;
-    padding-top: 56px;
+  /* ---- about: the cut stays, the words get smaller ---- */
+  .split {
+    padding-block: 64px 44px;
   }
-  .statement {
-    font-size: min(8.3vw, 52px);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+  .split .half {
+    padding-inline: var(--gut) 12px;
   }
-  .caps {
-    display: block;
-    margin: 64px calc(var(--gut-r) * -1) 0 calc(var(--gut) * -1);
+  .split .code {
+    padding-inline: 14px var(--gut-r);
   }
-  .capx {
-    position: sticky;
-    top: var(--top);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 40px;
-    min-height: min(64svh, 560px);
-    padding: 26px var(--gut-r) 30px var(--gut);
-    background: var(--red);
-    color: #fff;
+  .split-row .half::before {
+    left: var(--gut);
   }
-  .capx:nth-child(even) {
-    background: var(--ink);
-    color: var(--bg);
+  .split-row .code::before {
+    left: 0;
+    right: var(--gut-r);
   }
-  .capx h3 {
-    font-family: var(--f-display);
-    font-weight: var(--f-weight);
-    font-stretch: 104%;
-    font-size: min(15.4vw, 11svh, 92px);
-    line-height: 0.92;
-    letter-spacing: -0.04em;
-    text-wrap: balance;
+  .split-h {
+    font-size: min(8.4vw, 60px);
+    line-height: 0.98;
   }
-  .capx p {
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.42;
-    color: inherit;
+  .split-rows {
+    margin-top: 40px;
   }
-  .journey {
-    margin-top: 84px;
+  .split-row .half {
+    justify-content: flex-start;
+    padding-block: 14px 24px;
   }
-  .axis {
-    margin-top: 26px;
+  .split-row .code { /* level with the words on the left, not with the name above them */
+    padding-top: calc(14px + 21px + 4px);
   }
-  .axis li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 20px 0 24px;
+  .split-name {
+    font-size: 15px;
+    line-height: 1.4;
   }
-  .axis li:not(.axis-years) {
-    border-top: 0;
+  .split-say {
+    font-size: min(4.7vw, 24px);
+    text-wrap: pretty;
   }
-  .axis h3 {
-    font-size: 22px;
-    letter-spacing: -0.015em;
+  .job h3 {
+    font-size: min(9.4vw, 60px);
   }
-  .axis li.axis-years {
-    position: sticky;
-    z-index: 1;
-    top: calc(var(--top) - 1px);
-    padding: 10px 0;
-    background: var(--bg);
+  .job-built {
+    gap: 8px;
+    margin-top: 18px;
   }
-  .axis-years .axis-track {
-    grid-column: 1;
-    background: none;
-  }
-  .axis-track {
-    min-height: 6px;
-    background: linear-gradient(var(--line-2), var(--line-2)) 0 50% / 100% 1.5px no-repeat;
-  }
-  .axis-years .axis-track {
-    min-height: 20px;
-  }
-  .axis-track i {
-    top: 0;
-    height: 6px;
-    margin: 0;
-    min-width: 10px;
-  }
-  .axis-years span {
-    font-size: 14px;
+  .job-built .chip-btn {
+    padding: 0 14px;
+    border: 1.5px solid var(--line-2);
+    font-size: 15.5px;
+    text-decoration: none;
   }
 
   /* ---- ask: the question is asked where the thumb is ---- */
@@ -720,12 +678,29 @@
     min-height: 46px;
   }
 
+  /* ---- the lab ---- */
+  .lab {
+    --lab-top: calc(var(--top) + 66px);
+  }
+  .lab-bar {
+    gap: 10px;
+    align-items: stretch;
+    padding-top: calc(var(--top) + 8px);
+  }
+  .lab-bar button {
+    padding: 9px 0 0;
+    font-size: 15px;
+    line-height: 1.22;
+    vertical-align: top;
+    display: flex;
+  }
+
   /* ---- lab 1: map, question and answer on one screen ---- */
   .lab-earth {
     --em: 5.12;
     --steps: 50px;
     min-height: 0;
-    padding-block: 72px 0;
+    padding-block: 22px 0;
     overflow: clip;
   }
   .earth-head {
@@ -904,11 +879,11 @@
   /* ---- lab 2: the whole screen is the paper ---- */
   .lab-sums {
     --em: 7.45;
-    min-height: 100svh;
+    min-height: calc(100svh - var(--lab-top));
   }
   .sums-in {
-    min-height: max(100svh, 600px);
-    padding-block: calc(var(--top) + 18px) calc(var(--tab) + 10px);
+    min-height: max(calc(100svh - var(--lab-top)), 560px);
+    padding-block: 22px calc(var(--tab) + 10px);
   }
   .sums-head p {
     margin-top: 14px;
@@ -955,8 +930,8 @@
 
   /* ---- lab 3: your name ---- */
   .lab-name > .wrap {
-    min-height: 100svh;
-    padding-block: calc(var(--top) + 18px) calc(var(--tab) + 18px);
+    min-height: calc(100svh - var(--lab-top));
+    padding-block: 22px calc(var(--tab) + 18px);
   }
   .yn-top {
     display: block;
@@ -1004,7 +979,12 @@
     min-height: 100svh;
   }
   .contact > .wrap {
-    padding-top: 54svh;
+    padding-top: 48svh;
+  }
+  .contact-line {
+    margin-top: 14px;
+    font-size: 16px;
+    line-height: 1.4;
   }
   .email-line a {
     padding-block: 9px 6px;
@@ -1373,13 +1353,6 @@
   .row-title {
     font-size: 26px;
   }
-  .capx {
-    min-height: calc(100svh - var(--top) - var(--tab));
-    gap: 16px;
-  }
-  .capx h3 {
-    font-size: 21svh;
-  }
   .lab-earth {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1405,6 +1378,7 @@
     padding-top: 30svh;
   }
   .contact .wide,
+  .contact-line,
   .yn-top h2 {
     max-width: 48vw;
   }

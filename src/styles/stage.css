@@ -16,7 +16,7 @@ main {
 }
 #stage {
   position: relative;
-  height: 400vh;
+  height: 300vh;
 }
 .stage-sticky {
   position: sticky;
@@ -89,6 +89,12 @@ main {
   line-height: 1.42;
   text-wrap: pretty;
 }
+.hero-now {
+  margin-top: 6px;
+  font-size: clamp(17.5px, 1.5vw, 23px);
+  line-height: 1.42;
+  color: #b9b6bf;
+}
 .ctas {
   display: flex;
   flex-wrap: wrap;
@@ -156,11 +162,6 @@ main {
   font-size: 14.5px;
   color: #cfccd2;
 }
-.hero-note .hl-nums {
-  justify-content: flex-end;
-  margin-top: 4px;
-}
-
 .hero-more {
   display: flex;
   flex-wrap: wrap;
@@ -342,7 +343,8 @@ dialog.hl {
   opacity: 0;
   padding: calc(92px + env(safe-area-inset-top, 0px)) var(--gut-r) 0 var(--gut);
 }
-.net-ui.live .card {
+.net-ui.live .card,
+.net-ui.live #eye-btn {
   pointer-events: auto;
 }
 .net-panel {
@@ -363,6 +365,9 @@ dialog.hl {
   margin-top: 14px;
   max-width: 42ch;
   color: var(--ink-2);
+}
+#eye-btn {
+  margin: 4px 0 0 -6px; /* the words line up, not the box */
 }
 .card {
   position: absolute;
@@ -561,6 +566,7 @@ dialog.hl {
   color: var(--ink-2);
 }
 .stat-line b {
+  white-space: nowrap;
   color: var(--ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -571,6 +577,19 @@ dialog.hl {
 .wide-btn {
   width: 100%;
   margin-top: 12px;
+}
+/* the two buttons stay where they are, at the bottom: what they bring out appears above them */
+@media (min-width: 961px), (min-width: 861px) and (min-height: 481px) {
+  .out-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .out-card .acts {
+    order: 1;
+  }
+  .net-ui:not(.opened) :is(.hist-h, .eps, #restore, .stat-line:not(:has(#acc))) {
+    display: none;
+  }
 }
 .hud {
   position: absolute;

@@ -1,11 +1,17 @@
 /* ============================================================
    ASK: retrieval with every step in view
    ============================================================ */
+#ask .wide {
+  font-size: clamp(36px, 5.6vw, 100px);
+}
+#ask {
+  padding-block: clamp(84px, 8vw, 124px);
+}
 .ask-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 26px clamp(30px, 5vw, 80px);
-  margin-top: clamp(34px, 4.5vw, 70px);
+  margin-top: clamp(30px, 3.4vw, 54px);
   align-items: start;
 }
 .ask-form {
@@ -214,6 +220,11 @@
   font-size: 14px;
   color: var(--ink-3);
 }
+@media (min-width: 861px) and (min-height: 481px) { /* the best match shows why it won; the others are one line each */
+  .psg:not(:first-child) .bars {
+    display: none;
+  }
+}
 .bars .tr {
   height: 5px;
   background: var(--line);
@@ -235,7 +246,7 @@
 .drawers {
   display: grid;
   gap: 0;
-  margin-top: 50px;
+  margin-top: 40px;
   border-bottom: 1.5px solid var(--line-2);
 }
 details.drawer {

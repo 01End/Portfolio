@@ -255,7 +255,7 @@ export function initStage({ dune, reduced, story, projects }) {
     $('pred-conf').textContent = pct(f.p[top]);
     cols.forEach(({ c, i }, d) => { i.style.height = Math.max(2, f.p[d] * 100) + '%'; c.classList.toggle('top', d === top); });
     $('hud-l').textContent = source === 'test' ? `Reading test digit ${srcIdx}` : source === 'adv' ? 'Reading a sabotaged digit' : source === 'cross' ? 'Sliding between digits' : 'Reading your drawing';
-    $('hud-m').textContent = `${top}, ${pct(f.p[top])} sure, in ${ms.toFixed(2)} ms`;
+    $('hud-m').textContent = `Read in ${ms.toFixed(2)} ms`;
     if (opts.showPad !== false && source !== 'drawn') showOnPad(X);
     if (dune) dune.M.pulse = 1; // the light brightens every time the network reads something
     scene?.update(f, X, mask, { instant: source === 'cross' || source === 'drawn' || reduced });
@@ -340,9 +340,10 @@ export function initStage({ dune, reduced, story, projects }) {
 
   $('pad-clear').addEventListener('click', () => { autoplay = false; endCross(); clearPad(); padDirty = false; });
   $('pad-sample').addEventListener('click', () => { autoplay = false; endCross(); if (probe) randomTest(); });
+  const opened = (on) => netUI.classList.toggle('opened', on); // the slider, the counts and Restore: only once something was tried
   $('ko').addEventListener('click', () => {
     if (!current) return;
-    autoplay = false;
+    autoplay = false; opened(true);
     // switch off the 10 neurons that fire hardest on this input
     [...current.z1].map((v, j) => [v, j]).filter(([, j]) => mask[j]).sort((a, b) => b[0] - a[0]).slice(0, 10).forEach(([, j]) => { mask[j] = 0; });
     maskChanged();
@@ -350,7 +351,7 @@ export function initStage({ dune, reduced, story, projects }) {
   });
   $('restore').addEventListener('click', () => {
     if (!net) return;
-    autoplay = false;
+    autoplay = false; opened(false);
     mask.fill(1);
     const orig = fooled && X0 ? X0 : X;
     fooled = false; X0 = null;
@@ -360,7 +361,7 @@ export function initStage({ dune, reduced, story, projects }) {
   $('eps').addEventListener('input', (e) => { $('eps-v').textContent = Number(e.target.value).toFixed(2); });
   $('fool').addEventListener('click', () => {
     if (!current) return;
-    autoplay = false;
+    autoplay = false; opened(true);
     const eps = Number($('eps').value);
     const base = X0 || X;
     const r = pgd(net, base, mask, eps);

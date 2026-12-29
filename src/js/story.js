@@ -34,7 +34,7 @@ export function initStory({ projects, openSheet }) {
     else big.append(num);
     const more = el('button', 'btn'); more.type = 'button'; more.append(el('span', null, 'Read the full write-up'));
     more.addEventListener('click', () => openSheet(p.id));
-    text.append(el('p', 'chap-org', `${p.org.replace(' · ', ', ')}, ${p.year}`), h, el('p', 'chap-lede full', c.text), el('p', 'chap-lede brief', c.brief), big, el('p', 'chap-label', c.label), el('p', 'chap-key', c.key), more);
+    text.append(el('p', 'chap-org', `${p.org.replace(' · ', ', ')}, ${p.year}`), h, el('p', 'chap-lede', c.text), big, el('p', 'chap-label', c.label), el('p', 'chap-key', c.key), more);
     box.append(text); art.append(box); story.append(art);
     let shown = '';
     items.push({ node: art, shape: c.shape, paint(u) {
@@ -53,7 +53,7 @@ export function initStory({ projects, openSheet }) {
   }
 
   // where the drawing sits: right of the text on wide screens, above it on narrow ones
-  const SIZE = { grid: [-4.5, 4.5, -3.8, 3.8], horse: [-4.5, 3.9, -2.8, 3.8], building: [-3.1, 3.1, -3.6, 3.6], search: [-4.2, 4.2, -3.8, 4], basket: [-3.6, 3.6, -4, 3.5] }; // left, right, bottom, top
+  const SIZE = { grid: [-4.5, 4.5, -3.8, 3.8], horse: [-4.5, 3.9, -2.8, 3.8], building: [-3.1, 3.1, -3.6, 4.6], search: [-4.2, 4.2, -3.8, 4], basket: [-3.6, 3.6, -4, 3.5] }; // left, right, bottom, top
   const frame = (shape) => {
     const W = innerWidth, H = document.documentElement.clientHeight, narrow = W < 900 && W < H * 1.3, z = SIZE[shape];
     if (narrow && z) { // on a phone: as large as fits between the bar and the first of its words

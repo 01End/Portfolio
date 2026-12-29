@@ -37,11 +37,13 @@ import { initSheet } from './js/sheet.js';
 import { initCamUI } from './js/camui.js';
 import { initRecruiter } from './js/recruiter.js';
 import { cam } from './js/camera.js';
-import { initStatement } from './js/tokens.js';
+import { initSplit } from './js/split.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
 import { buildKnowledge, nameWords } from './js/knowledge.js';
 import { loadTokenizer } from './js/tokenizer.js';
+import { initRoad } from './js/road.js';
+import { initRoom } from './js/lab/room.js';
 import { initEarth } from './js/lab/earth.js';
 import { initSums } from './js/lab/sums.js';
 import { initYourName } from './js/lab/your-name.js';
@@ -60,6 +62,7 @@ initLook();
 const { lenis, scrollToHash, crossing } = initSmoothScroll(reduced);
 const sheet = initSheet({ projects, site, lenis, reduced });
 initWork({ projects, featured: featuredIds, openSheet: sheet.open, reduced });
+initRoad({ site, projects, openSheet: sheet.open });
 const story = initStory({ projects, openSheet: sheet.open });
 
 // the opening: a robot falls out of the sky that has never walked, and learns to while you watch
@@ -94,12 +97,13 @@ const eyeBtn = document.getElementById('eye-btn');
 eyeBtn.addEventListener('click', () => (cam.state === 'on' ? cam.stop() : cam.start()));
 cam.on((type) => { if (type === 'state') eyeBtn.querySelector('span').textContent = cam.state === 'on' ? 'Stop following my head' : cam.state === 'loading' ? 'Starting…' : 'Look around with my head'; });
 
-initStatement(site.statement, reduced);
+initSplit({ split: site.split, projects, openSheet: sheet.open, reduced });
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 // on Vercel the function sits next to the page; GitHub Pages asks the Vercel one; a dev server has none and quotes instead
 const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? null : (location.hostname.endsWith('.github.io') ? site.askHome : '') + site.askEndpoint;
 initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
 const lab = { earth: initEarth({ reduced, endpoint: asks }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
+initRoom({ reduced });
 initReveals(reduced);
 initRecruiter({ site, projects, openSheet: sheet.open, lenis, reduced });
 initScrollbar(lenis);

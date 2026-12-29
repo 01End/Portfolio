@@ -1,20 +1,71 @@
 /* ============================================================
-   LAB: three full screens
+   LAB: one room, three things to try, one out at a time
    ============================================================ */
+.lab {
+  --lab-top: 132px; /* the bar at the top of the room, with the page's own bar above it */
+  position: relative;
+  background: var(--bg);
+  color: var(--ink);
+}
+.lab[data-tone='red'] {
+  --bg: #e10600;
+  --ink: #fff;
+  --ink-2: rgba(255, 255, 255, 0.86);
+  --line-2: rgba(255, 255, 255, 0.45);
+  --mark: #fff;
+}
+.lab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 34px);
+  align-items: end;
+  height: var(--lab-top);
+}
+.lab-bar button {
+  position: relative;
+  padding: 14px 0 12px;
+  border: 0;
+  border-top: 1.5px solid var(--line-2);
+  background: none;
+  color: var(--ink-2);
+  font: 600 17px/1.3 var(--f-body);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.lab-bar button::before { /* the same red line as in the top bar */
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--mark, var(--hot));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease);
+}
+.lab-bar button:hover,
+.lab-bar button[aria-selected='true'] {
+  color: var(--ink);
+}
+.lab-bar button[aria-selected='true']::before {
+  transform: none;
+}
 
 /* ---- 1. teach a model to read Qatar from space --------------------- */
 .lab-earth {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: max(100svh, 860px);
-  padding-block: clamp(84px, 10vh, 120px) 26px;
+  min-height: max(calc(100svh - var(--lab-top)), 790px);
+  padding-block: clamp(18px, 3vh, 40px) 26px;
   overflow: hidden;
 }
 .earth-stage { /* never taller than the screen, so all of the model can be seen at once */
   position: absolute;
   inset: 0 0 auto;
-  height: min(100%, 100svh);
+  height: min(100%, calc(100svh - var(--lab-top)));
   touch-action: pan-y;
 }
 .earth-stage canvas {
@@ -293,7 +344,7 @@
 /* ---- 2. write the answer in the air -------------------------------- */
 .lab-sums {
   position: relative;
-  min-height: max(100svh, 720px);
+  min-height: max(calc(100svh - var(--lab-top)), 640px);
   background: #050507;
   overflow: hidden;
 }
@@ -309,8 +360,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: max(100svh, 720px);
-  padding-block: clamp(90px, 11vh, 130px) 26px;
+  min-height: max(calc(100svh - var(--lab-top)), 640px);
+  padding-block: clamp(18px, 3vh, 40px) 26px;
   pointer-events: none;
 }
 .sums-head p {
@@ -545,8 +596,8 @@
 .lab-name > .wrap {
   display: flex;
   flex-direction: column;
-  min-height: max(100svh, 760px);
-  padding-block: clamp(84px, 10vh, 120px) 24px;
+  min-height: max(calc(100svh - var(--lab-top)), 680px);
+  padding-block: clamp(18px, 3vh, 40px) 24px;
 }
 .yn-top {
   display: flex;

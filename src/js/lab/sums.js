@@ -51,8 +51,8 @@ export function initSums({ reduced }) {
   const bars = Array.from({ length: 10 }, (_, d) => { const s = document.createElement('span'), i = document.createElement('i'), b = document.createElement('b'); b.textContent = d; s.append(i, b); odds.append(s); return { s, i }; });
 
   // on phones the demo sits between the buttons and the odds, wherever those land
-  let demoTop = 0, demoH = 0; const upright = () => W < 760 || (W <= 860 && H > W * 0.77), tight = () => demoH < 84 && (upright() || H < 700); // no room for it: then only the words
-  function resize() { demoTop = head.offsetTop + head.offsetHeight + 34; demoH = odds.offsetTop - demoTop - 54; dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  let demoTop = 0, demoH = 0, demoS = 0; const upright = () => W < 760 || (W <= 860 && H > W * 0.77), tight = () => demoH < 84 && (upright() || H < 600); // no room for it: then only the words
+  function resize() { demoTop = head.offsetTop + head.offsetHeight + 34; demoH = odds.offsetTop - demoTop - 54; dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; demoS = Math.min(Math.min(W, H) * 0.5, odds.offsetTop - H * 0.29 - 44); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
 
   function look() { // let the network read what is on the canvas
     if (!net || !strokes.length) { read = null; paintOdds(); return; }
@@ -207,7 +207,7 @@ export function initSums({ reduced }) {
   function demo(dt) {
     demoT += dt;
     const [, ans] = task, path = INK[ans]?.[0]; if (!path) return;
-    const s = upright() ? clamp(demoH, 90, W * 0.5) : Math.min(W, H) * 0.5, ox = upright() ? W * 0.56 : W * 0.64, oy = upright() ? demoTop + (demoH - s) / 2 : H * 0.29; if (tight()) return;
+    const s = upright() ? clamp(demoH, 90, W * 0.5) : demoS, ox = upright() ? W * 0.56 : W * 0.64, oy = upright() ? demoTop + (demoH - s) / 2 : H * 0.29; if (tight()) return;
     const pt = (u) => { const f = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), k = f - i; const P = (j) => path[clamp(j, 0, path.length - 1)]; const c = (n) => { const [a, b, c2, d] = [P(i - 1)[n], P(i)[n], P(i + 1)[n], P(i + 2)[n]]; return 0.5 * (2 * b + (c2 - a) * k + (2 * a - 5 * b + 4 * c2 - d) * k * k + (3 * b - a - 3 * c2 + d) * k * k * k); }; return [ox + c(0) * s * 0.74, oy + c(1) * s]; };
     const u = clamp((demoT - 0.7) / 1.25, 0, 1), e = u * u * (3 - 2 * u);
     if (demoT > 0.7 && !settled) { const n = Math.max(2, Math.round(e * 60)); strokes = [Array.from({ length: n }, (_, i) => pt((i / 60)))]; look(); }
@@ -271,7 +271,7 @@ export function initSums({ reduced }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     mirror();
     const w = clamp(Math.min(W, H) * 0.05, 18, 46);
-    if (mode === 'demo' && !tight()) { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `580 ${upright() ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (!upright()) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + Math.min(W, H) * 0.25); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
+    if (mode === 'demo' && !tight()) { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `580 ${upright() ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (!upright()) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + demoS / 2); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
     if (strokes.length) { ink(strokes, '#e10600', w * 1.5, 46); ink(strokes, '#fff4ef', w * 0.55, 0); }
     if (fade) { fade.t += dt * 3.2; g.globalAlpha = Math.max(0, 1 - fade.t) * 0.7; ink(fade.strokes, '#8b8894', w * 0.55, 0); g.globalAlpha = 1; if (fade.t >= 1) fade = null; }
     if (burst) { // the answer flies apart: red when right, grey when wrong

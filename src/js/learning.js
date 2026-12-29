@@ -84,17 +84,16 @@ function createCurve(box) {
 }
 
 export function initLearning({ reduced, lenis, tap }) {
-  const note = document.getElementById('dune-note'), strip = document.getElementById('learn-strip'), nums = document.getElementById('learn-nums'), open = document.getElementById('learn-open'), here = tap === 'Tap' ? 'phone' : 'computer'; let stats = { tries: 0, gen: 0, walked: 0, live: !reduced, copies: null, curve: [] }, count = reduced ? 3 : 1, story = '';
+  const note = document.getElementById('dune-note'), strip = document.getElementById('learn-strip'), open = document.getElementById('learn-open'), here = tap === 'Tap' ? 'phone' : 'computer'; let stats = { tries: 0, gen: 0, walked: 0, live: !reduced, copies: null, curve: [] }, count = reduced ? 3 : 1, story = '';
   const ready = Float64Array.from(skills.walk);
   // the brains to watch: the newest one as it is, and copies that are being tried in this round
   const brains = () => { const l = []; if (stats.copies?.length) { for (let i = 0; i < stats.copies.length / N_W; i++) l.push(Float64Array.from(stats.copies.subarray(i * N_W, (i + 1) * N_W))); } else if (stats.live) { for (let i = 0; i < 6; i++) l.push(Float64Array.from({ length: N_W }, () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.17)); } else { l.push(ready); for (let i = 0; i < 7; i++) l.push(ready.map((v) => v + (Math.random() + Math.random() + Math.random() - 1.5) * 0.12 * (1 + i * 0.5))); } return l; };
   const stat = (v, label) => { const d = el('div'); d.append(el('b', null, v), el('span', null, label)); return d; }, now = () => stats.curve[stats.curve.length - 1] || 0;
   function say() {
-    const { live, walked, tries, gen } = stats, many1 = count > 1, s = phone.matches ? (!live ? `${many1 ? 'They' : 'It'} learned to walk by falling. ${tap} the sand to drop another.` : !walked ? `${many1 ? 'They have' : 'It has'} never walked. ${many1 ? 'They are' : 'It is'} learning now, while you watch.` : `${many1 ? 'They' : 'It'} learned to walk in ${many(walked)} tries. ${tap} the sand to drop another.`) : !live ? `Nobody animated ${count > 1 ? 'their' : 'its'} walk. ${count > 1 ? 'They' : 'It'} learned it by trying, falling and trying again. ${tap} the sand to drop another.`
+    const { live, walked } = stats, many1 = count > 1, s = phone.matches ? (!live ? `${many1 ? 'They' : 'It'} learned to walk by falling. ${tap} the sand to drop another.` : !walked ? `${many1 ? 'They have' : 'It has'} never walked. ${many1 ? 'They are' : 'It is'} learning now, while you watch.` : `${many1 ? 'They' : 'It'} learned to walk in ${many(walked)} tries. ${tap} the sand to drop another.`) : !live ? `Nobody animated ${count > 1 ? 'their' : 'its'} walk. ${count > 1 ? 'They' : 'It'} learned it by trying, falling and trying again. ${tap} the sand to drop another.`
       : !walked ? `${count > 1 ? 'These robots have' : 'This robot has'} never walked. ${count > 1 ? 'They are' : 'It is'} learning right now, on your ${here}. These are copies of ${count > 1 ? 'their' : 'its'} brain, trying.`
         : count > 1 ? `They taught themselves to walk in ${many(walked)} tries, on your ${here}. All of them share one brain.` : `It taught itself to walk in ${many(walked)} tries, just now, on your ${here}. ${tap} the sand to drop another.`;
     if (s !== story) { if (walked) note.setAttribute('aria-live', 'polite'); note.textContent = story = s; }
-    nums.hidden = !live || !gen; if (!nums.hidden) nums.replaceChildren(stat(many(gen), gen === 1 ? 'round' : 'rounds'), stat(many(tries), 'tries'), stat(metres(now()), 'in 8 seconds'));
   }
   // ---- the large view ----
   const dlg = el('dialog', 'rv hl'); dlg.setAttribute('aria-labelledby', 'hl-title'); dlg.innerHTML = '<div class="rv-in" data-lenis-prevent></div>'; const box = dlg.firstChild, head = el('header', 'rv-head'), shut = el('button', 'btn small rv-x', 'Close'), h = el('h2', null, 'How it learns to walk'); shut.type = 'button'; h.id = 'hl-title';
@@ -116,5 +115,5 @@ export function initLearning({ reduced, lenis, tap }) {
   addEventListener('resize', () => { if (dlg.open) { curve.draw(stats.curve); if (reduced) { race.draw(); drawBrain(net, race.lead); } } });
   // ---- the strip under the opening, only while it can be seen ----
   if (reduced) strip.hidden = true; else { let vis = true, prev = 0, id = 0; const go = (ms) => { id = 0; if (!vis || dlg.open || document.hidden) return; id = requestAnimationFrame(go); const dt = Math.min(0.05, (ms - prev) / 1000); prev = ms; if (!mini.on || mini.tick(dt)) mini.start(brains().slice(0, 8)); }, wake = () => { if (!id && vis && !dlg.open && !document.hidden) { prev = performance.now(); id = requestAnimationFrame(go); } }; new IntersectionObserver(([e]) => { vis = e.isIntersecting; wake(); }).observe(strip); document.addEventListener('visibilitychange', wake); dlg.addEventListener('close', wake); }
-  say(); return { tell(type, s, n) { stats = s; count = n; say(); }, quiet() { note.textContent = ''; strip.hidden = nums.hidden = true; } };
+  say(); return { tell(type, s, n) { stats = s; count = n; say(); }, quiet() { note.textContent = ''; strip.hidden = true; } };
 }

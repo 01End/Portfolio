@@ -39,19 +39,22 @@ export const site = {
   askEndpoint: '/api/ask',
   askHome: 'https://ahmedkh11.vercel.app',
 
+  // One breath under "Say hello."
+  contactLine: 'I’m looking for AI engineer roles: LLM applications and production ML. Based in Doha, with a Qatari Iqama. I speak Arabic and English.',
+
   // ---- about ----------------------------------------------------
-  // The big statement that lights up token by token as you scroll.
-  statement:
-    'I build AI that holds up in production. The model decides what it is good at deciding, code owns prices, stock and safety, and every prompt or model change re-runs the evals. When the data cannot support a model yet, I say so and collect the labels first.',
-
-  // Four tiles under the statement.
-  capabilities: [
-    { tag: 'llm apps', title: 'Tool use, not trust', text: 'Claude tool use, structured outputs, streaming, prompt caching and the Batch API, with code enforcing what the model must not decide.' },
-    { tag: 'retrieval', title: 'Arabic + English search', text: 'Hybrid retrieval: Arabic-normalised trigrams and pgvector embeddings fused with Reciprocal Rank Fusion, plus image embeddings for photo search.' },
-    { tag: 'production ml', title: 'Models with guardrails', text: 'LightGBM and XGBoost behind FastAPI, Kafka and Docker, with rules fallbacks, SHAP explanations and temporal holdouts.' },
-    { tag: 'evaluation', title: 'Evals over vibes', text: 'Evaluation suites on every prompt or model change, leak hunting, and the honesty to shelve a model the data cannot support.' },
-  ],
-
+  // The page cut in two: what a model decides, and what code owns. Every row is one project
+  // (`id` in projects.json) and opens its write-up, so each claim has to be true there.
+  split: {
+    model: 'The model decides what it’s good at.',
+    code: 'Code owns the rest.',
+    rows: [
+      { id: 'ask-tailix', model: 'Works out what the pet needs', code: 'Sets every price, checks the stock' },
+      { id: 'tailix-extraction', model: 'Reads a photo of a vaccine booklet', code: 'Checks every field before it’s stored' },
+      { id: 'alarm-intelligence', model: 'Sorts real alarms from false ones', code: 'Takes over when the model isn’t sure' },
+      { id: 'tailix-photo-search', model: 'Finds the product in a photo', code: 'Decides when a costlier model is worth it' },
+    ],
+  },
   // Paragraphs the assistant searches (not shown as-is on the page).
   about: [
     { title: 'About', text: 'I’m Ahmed Khaled Kamal, an AI engineer in Doha, Qatar (Qatari Iqama holder). I build LLM applications and production machine learning: assistants with tool use, hybrid retrieval in Arabic and English, and models served behind real APIs. I speak Arabic natively and English fluently.' },
@@ -61,12 +64,16 @@ export const site = {
   ],
 
   // ---- journey (timeline) ----------------------------------------
-  // tag: 'education' | 'work' | 'cert'
+  // tag: 'education' | 'work' | 'cert'. Work comes first and large, with the projects
+  // whose `org` starts with the same word as `place`. A note in (brackets) after a
+  // work title moves to the line below it. `line` is what the page says about a job;
+  // `note` is the longer version, for the assistant.
   timeline: [
     {
       period: 'Nov 2026 — now',
       title: 'AI Engineer (part-time)',
       place: 'Tailix · Doha',
+      line: 'The AI in a pet marketplace app, and the service it runs on.',
       note: 'Ask Tailix assistant, hybrid and photo search, LLM extraction, and the AI service behind them.',
       tag: 'work',
     },
@@ -74,6 +81,7 @@ export const site = {
       period: 'Apr 2026 — now',
       title: 'AI/ML Trainee',
       place: 'Mekdam Software · Doha',
+      line: 'Joined as a machine learning engineer intern. Models and pipelines for horses, buildings, alarms and impounded cars.',
       note: 'Joined as a machine learning engineer intern. Horse recovery prediction, alarm intelligence, fire and smoke detection, smart vehicle impound platform.',
       tag: 'work',
     },
@@ -99,6 +107,9 @@ export const site = {
       tag: 'cert',
     },
   ],
+
+  // the last line under the jobs
+  tools: 'Python, Java, SQL, Claude API, pgvector, LightGBM, FastAPI, Spring Boot, Kafka, Docker, Cloud Run',
 
   // ---- skills ---------------------------------------------------
   skillGroups: [
