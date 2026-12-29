@@ -39,19 +39,21 @@ export const site = {
   askEndpoint: '/api/ask',
   askHome: 'https://ahmedkh11.vercel.app',
 
+  // One breath under "Say hello."
+  contactLine: 'I’m looking for AI engineer roles: LLM applications and production ML. Based in Doha, with a Qatari Iqama. I speak Arabic and English.',
+
   // ---- about ----------------------------------------------------
-  // The big statement that lights up token by token as you scroll.
+  // The big statement that lights up token by token as you scroll. Keep it to three short lines.
   statement:
-    'I build AI that holds up in production. The model decides what it is good at deciding, code owns prices, stock and safety, and every prompt or model change re-runs the evals. When the data cannot support a model yet, I say so and collect the labels first.',
+    'I build AI that holds up in production. The model decides what it’s good at. Code owns prices, stock and safety.',
 
-  // Four tiles under the statement.
+  // Four tiles under the statement: the claim in one breath, then the tools behind it.
   capabilities: [
-    { tag: 'llm apps', title: 'Tool use, not trust', text: 'Claude tool use, structured outputs, streaming, prompt caching and the Batch API, with code enforcing what the model must not decide.' },
-    { tag: 'retrieval', title: 'Arabic + English search', text: 'Hybrid retrieval: Arabic-normalised trigrams and pgvector embeddings fused with Reciprocal Rank Fusion, plus image embeddings for photo search.' },
-    { tag: 'production ml', title: 'Models with guardrails', text: 'LightGBM and XGBoost behind FastAPI, Kafka and Docker, with rules fallbacks, SHAP explanations and temporal holdouts.' },
-    { tag: 'evaluation', title: 'Evals over vibes', text: 'Evaluation suites on every prompt or model change, leak hunting, and the honesty to shelve a model the data cannot support.' },
+    { title: 'Tool use, not trust', text: 'The model picks the tool. Code enforces what the model must not decide.', tools: 'Claude API, structured outputs, streaming, prompt caching, Batch API' },
+    { title: 'Arabic + English search', text: 'One search for the spelling, one for the meaning, merged into one list.', tools: 'Arabic-normalised trigrams, pgvector, Reciprocal Rank Fusion, image embeddings' },
+    { title: 'Models with guardrails', text: 'Served behind real APIs, explained to the people who use them, with rules to fall back on.', tools: 'LightGBM, XGBoost, SHAP, FastAPI, Kafka, Docker' },
+    { title: 'Evals over vibes', text: 'Every prompt or model change re-runs the tests. If the data can’t support a model, I shelve it.', tools: 'Evaluation suites, leak hunting, temporal holdouts' },
   ],
-
   // Paragraphs the assistant searches (not shown as-is on the page).
   about: [
     { title: 'About', text: 'I’m Ahmed Khaled Kamal, an AI engineer in Doha, Qatar (Qatari Iqama holder). I build LLM applications and production machine learning: assistants with tool use, hybrid retrieval in Arabic and English, and models served behind real APIs. I speak Arabic natively and English fluently.' },
@@ -61,7 +63,9 @@ export const site = {
   ],
 
   // ---- journey (timeline) ----------------------------------------
-  // tag: 'education' | 'work' | 'cert'
+  // tag: 'education' | 'work' | 'cert'. Work comes first and large, with the projects
+  // whose `org` starts with the same word as `place`. A note in (brackets) after a
+  // work title moves to the line below it.
   timeline: [
     {
       period: 'Nov 2026 — now',

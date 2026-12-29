@@ -8,10 +8,12 @@ A portfolio where the models are the spectacle. The digit network, the robots th
 - **The work, drawn by the network.** Its 986 neurons let go and draw the four main projects from each project's own numbers (`src/js/shapes.js`, `src/data/chapters.js`). The other projects are a list. Every project opens a full write-up with metrics and an architecture diagram, linkable as `/#work/<id>`.
 - **On a phone** it is laid out again for one hand (`src/styles/phone.css`, up to 860 px wide, or a phone on its side): the sections sit in a bar at the bottom, the name is painted into the desert so the robots stand in front of it and the camera follows them, the other projects are cards to swipe through, every lab step fits one screen, and write-ups come up as sheets you pull down to close (`src/js/drawer.js`), with their diagrams standing upright. It can be added to the home screen.
 - **Two looks.** The half-circle in the nav switches between light (dark for the models, light for the work) and all dark. The choice is remembered.
-- **About** and **Ask**: a statement read token by token, experience on one time axis, and retrieval-augmented answers with the whole pipeline visible, including the assistant's own 30-question test with its misses listed.
+- **About** and **Ask**: a statement read token by token, every job with the projects built there one click away (`src/js/road.js`), and retrieval-augmented answers with the whole pipeline visible, including the assistant's own 30-question test with its misses listed.
 - **The 30-second view:** the "Open to work" button opens a sheet for recruiters, with **Copy as text** for an ATS note. Link straight to it with `/#recruiter`.
 
 ### The lab
+
+One room with three things to try, one out at a time (`src/js/lab/room.js`). The ones that are not out load nothing and draw nothing.
 
 | | What it is | Where |
 |---|---|---|
@@ -40,12 +42,12 @@ npm run verify   # engines vs Python, physics, vision unit tests, diagram facts,
 
 | File | Controls |
 |---|---|
-| `src/data/site.js` | Name, title, tagline, statement, capability tiles, about paragraphs (searched by the assistant), skills, socials, email, CV, timeline, accent colour, `askEndpoint` |
+| `src/data/site.js` | Name, title, tagline, statement, capability tiles (`text` is the claim, `tools` what is behind it), the line under "Say hello" (`contactLine`), about paragraphs (searched by the assistant), skills, socials, email, CV, timeline, accent colour, `askEndpoint` |
 | `src/data/projects.json` | Every project write-up and the assistant's project passages (edit in `/admin.html`) |
 | `src/data/chapters.js` | Which four projects the network draws, the shape, and the words beside it |
 | `src/data/eval.js` | The assistant's test questions and the passages that answer them |
 
-- **Timeline:** the journey section stays hidden while `timeline` contains `[placeholders]`. Fill in real entries and it appears, and the assistant can answer questions about it.
+- **Timeline:** `work` entries come first and large, each with the projects whose `org` starts with the same word as its `place`; the rest is a short list below. The jobs that run until `now` are also named in the opening. The section stays hidden while `timeline` contains `[placeholders]`. Fill in real entries and it appears, and the assistant can answer questions about it.
 - **Links:** socials with `url: '#'` are hidden.
 - **CV:** drop the PDF in `public/cv/` and set `cvUrl: 'cv/Ahmed-Khaled-CV.pdf'`. The button appears by itself.
 - **Projects:** `short` is the project's headline and `org` sits above it (e.g. `Tailix`, `Mekdam project`). `metrics` is a list of `{ k, v, l }` (short label, value, description): the first one shows in the list, all of them in the write-up. The chapters for Horse Recovery and Fire & Smoke count between the two values of a metric (`8.6% → 44%`), so the drawing always matches the data. Real numbers only; a project without them uses `proof`, a list of concrete facts shown as bullets under the result. `category` is `llm`, `ml` or `cv`. `art` picks the animated cover of the write-up (`chat`, `fusion`, `photo`, `fields`, `boxes`, `stream`, `fit`, `curves`, `clusters`, and the older `hourglass`, `chunks`, `grid`, `wave`, `calendar`); an uploaded screenshot replaces it. A project's **Code** button only appears when `github` points at a repository, not your profile.

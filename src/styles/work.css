@@ -10,10 +10,10 @@
 }
 .chap {
   position: relative;
-  height: 175vh;
+  height: 145vh;
 }
 .chap-0 {
-  height: 115vh;
+  height: 105vh;
 }
 .chap-in {
   position: sticky;
@@ -95,7 +95,7 @@
 }
 @media (max-width: 899px) {
   .chap {
-    height: 165vh;
+    height: 145vh;
   }
   .chap-in {
     align-items: flex-end;
@@ -539,11 +539,11 @@
 /* ---- about -------------------------------------------------------- */
 .statement {
   position: relative;
-  font-size: clamp(27px, 3.9vw, 66px);
-  line-height: 1.14;
-  letter-spacing: -0.025em;
+  font-size: clamp(32px, 5vw, 86px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   font-weight: 600;
-  max-width: 25em;
+  max-width: 21em;
 }
 .statement .t {
   opacity: 0.22;
@@ -576,64 +576,90 @@
 }
 .capx p {
   margin-top: 8px;
-  font-size: 16px;
-  color: var(--ink-2);
-}
-.journey {
-  margin-top: clamp(70px, 9vw, 130px);
-}
-.axis {
-  margin-top: 30px;
-}
-.axis li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: 40px;
-  align-items: center;
-  padding: 18px 0;
-  border-top: 1.5px solid var(--line);
-}
-.axis h3 {
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 1.25;
-}
-.axis-place,
-.axis-note {
-  font-size: 15.5px;
+  font-size: 17px;
   line-height: 1.45;
   color: var(--ink-2);
 }
-.axis-note {
+.capx .capx-tools {
+  margin-top: 14px;
+  font-size: 14.5px;
   color: var(--ink-3);
 }
-.axis-track {
-  position: relative;
-  align-self: stretch;
-  min-height: 26px;
+/* experience: jobs large, with what was built there beside them; study and training small */
+.road {
+  margin-top: clamp(80px, 10vw, 150px);
 }
-.axis-track i {
-  position: absolute;
-  top: 50%;
-  height: 18px;
-  margin-top: -9px;
-  min-width: 18px;
-  background: var(--ink);
+.jobs {
+  margin-top: clamp(26px, 3vw, 44px);
 }
-.axis-work .axis-track i {
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px clamp(30px, 5vw, 80px);
+  padding: clamp(26px, 3vw, 44px) 0 clamp(30px, 3.6vw, 54px);
+  border-top: 1.5px solid var(--line-2);
+}
+.job h3 {
+  font-family: var(--f-display);
+  font-weight: var(--f-weight);
+  font-stretch: 104%;
+  font-size: clamp(30px, 3vw, 52px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.job-place {
+  margin-top: 12px;
+  font-size: 17px;
+}
+.job.now .job-place::before { /* still there */
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 10px;
+  border-radius: 50%;
   background: var(--red);
+  vertical-align: 0.06em;
 }
-.axis li.axis-years {
-  padding: 0 0 8px;
-  border: 0;
+.job-note {
+  max-width: 46ch;
+  font-size: 17px;
+  color: var(--ink-2);
 }
-.axis-years .axis-track {
-  grid-column: 2;
+.job-built {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin-top: 14px;
 }
-.axis-years span {
-  position: absolute;
-  bottom: 0;
-  font-size: 15px;
+.job-built .chip-btn {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.past {
+  border-top: 1.5px solid var(--line-2);
+}
+.past li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 2px clamp(30px, 5vw, 80px);
+  padding: 16px 0;
+  border-bottom: 1.5px solid var(--line);
+}
+.past h3 {
+  grid-row: span 2;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.past p,
+.past span {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.past span {
   color: var(--ink-3);
 }
 @media (max-width: 1000px) {
@@ -646,19 +672,9 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
-  .axis li {
+  .job,
+  .past li {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .axis-years .axis-track {
-    grid-column: 1;
-  }
-  .axis-track {
-    min-height: 14px;
-  }
-  .axis-track i {
-    height: 10px;
-    margin-top: -5px;
   }
 }
 
@@ -679,6 +695,13 @@
 }
 .no-gl .contact {
   background: var(--bg);
+}
+.contact-line {
+  max-width: 40em;
+  margin-top: 22px;
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.45;
+  color: var(--ink-2);
 }
 .email-line {
   display: flex;
@@ -711,4 +734,28 @@
   padding-block: 20px calc(22px + env(safe-area-inset-bottom, 0px));
   font-size: 14.5px;
   color: var(--ink-3);
+}
+.credits {
+  max-width: 84ch;
+}
+.credits summary {
+  width: max-content;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.credits summary::-webkit-details-marker {
+  display: none;
+}
+.credits[open] {
+  flex-basis: 100%;
+}
+.credits p {
+  margin-top: 10px;
+}
+.credits p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

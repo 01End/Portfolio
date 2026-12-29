@@ -360,9 +360,22 @@ details.how summary::-webkit-details-marker {
   transform-origin: left;
   transition: transform 0.35s var(--ease);
 }
-.nav-links a:hover::after,
-.nav-links a[aria-current]::after {
+.nav-links a:hover::after {
   transform: none;
+}
+/* where you are: a faint line, drawn over in red as you read on (--read: chrome.js) */
+.nav-links a[aria-current]::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 2px;
+  background: var(--line-2);
+}
+.nav-links a[aria-current]::after {
+  transform: scaleX(max(0.12, var(--read, 1)));
+  transition-duration: 0.15s;
 }
 .look-btn {
   width: 40px;

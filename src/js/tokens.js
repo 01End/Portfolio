@@ -8,7 +8,12 @@ export function initStatement(text, reduced) {
   function build() {
     box.textContent = '';
     const all = document.createElement('span'); all.className = 'sr-only'; all.textContent = text; box.append(all);
-    spans = pieces(text).map((p) => { const s = document.createElement('span'); s.className = 't'; s.textContent = p.text; s.setAttribute('aria-hidden', 'true'); box.append(s); return s; });
+    const parts = pieces(text);
+    spans = parts.map((p, i) => {
+      const s = document.createElement('span'); s.className = 't'; s.textContent = p.text; s.setAttribute('aria-hidden', 'true'); box.append(s);
+      if (/[.!?]$/.test(p.text) && i < parts.length - 1) box.append(document.createElement('br')); // every sentence on a line of its own
+      return s;
+    });
     lit = -1; update();
   }
   function update() {

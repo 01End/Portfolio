@@ -214,6 +214,11 @@
   font-size: 14px;
   color: var(--ink-3);
 }
+@media (min-width: 861px) and (min-height: 481px) { /* the best match shows why it won; the others are one line each */
+  .psg:not(:first-child) .bars {
+    display: none;
+  }
+}
 .bars .tr {
   height: 5px;
   background: var(--line);
@@ -235,7 +240,7 @@
 .drawers {
   display: grid;
   gap: 0;
-  margin-top: 50px;
+  margin-top: 40px;
   border-bottom: 1.5px solid var(--line-2);
 }
 details.drawer {

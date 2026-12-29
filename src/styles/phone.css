@@ -139,6 +139,11 @@
     line-height: 1.36;
     color: #d9d6d2;
   }
+  .hero-now {
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 1.36;
+  }
   .ctas {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -177,7 +182,6 @@
   }
   .hero-note::before,
   .hero-note #learn-strip,
-  .hero-note #learn-nums,
   #eye-btn,
   .scroll-cue {
     display: none;
@@ -393,7 +397,7 @@
     font-size: min(calc(var(--row) / 4.45), 88px);
     line-height: 0.92;
   }
-  .journey .more-h {
+  .road .more-h {
     font-size: min(calc(var(--row) / 6.62), 88px);
   }
   .rows {
@@ -488,6 +492,9 @@
     overflow: clip;
     padding-top: 56px;
   }
+  .statement br {
+    display: none;
+  }
   .statement {
     font-size: min(8.3vw, 52px);
     line-height: 1.1;
@@ -528,50 +535,30 @@
     line-height: 1.42;
     color: inherit;
   }
-  .journey {
+  .capx .capx-tools {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    opacity: 0.82;
+  }
+  .road {
     margin-top: 84px;
   }
-  .axis {
-    margin-top: 26px;
+  .job h3 {
+    font-size: min(10.4vw, 64px);
   }
-  .axis li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 20px 0 24px;
+  .job {
+    gap: 16px;
   }
-  .axis li:not(.axis-years) {
-    border-top: 0;
+  .job-built {
+    gap: 8px;
+    margin-top: 18px;
   }
-  .axis h3 {
-    font-size: 22px;
-    letter-spacing: -0.015em;
-  }
-  .axis li.axis-years {
-    position: sticky;
-    z-index: 1;
-    top: calc(var(--top) - 1px);
-    padding: 10px 0;
-    background: var(--bg);
-  }
-  .axis-years .axis-track {
-    grid-column: 1;
-    background: none;
-  }
-  .axis-track {
-    min-height: 6px;
-    background: linear-gradient(var(--line-2), var(--line-2)) 0 50% / 100% 1.5px no-repeat;
-  }
-  .axis-years .axis-track {
-    min-height: 20px;
-  }
-  .axis-track i {
-    top: 0;
-    height: 6px;
-    margin: 0;
-    min-width: 10px;
-  }
-  .axis-years span {
-    font-size: 14px;
+  .job-built .chip-btn {
+    padding: 0 14px;
+    border: 1.5px solid var(--line-2);
+    font-size: 15.5px;
+    text-decoration: none;
   }
 
   /* ---- ask: the question is asked where the thumb is ---- */
@@ -720,12 +707,29 @@
     min-height: 46px;
   }
 
+  /* ---- the lab ---- */
+  .lab {
+    --lab-top: calc(var(--top) + 66px);
+  }
+  .lab-bar {
+    gap: 10px;
+    align-items: stretch;
+    padding-top: calc(var(--top) + 8px);
+  }
+  .lab-bar button {
+    padding: 9px 0 0;
+    font-size: 15px;
+    line-height: 1.22;
+    vertical-align: top;
+    display: flex;
+  }
+
   /* ---- lab 1: map, question and answer on one screen ---- */
   .lab-earth {
     --em: 5.12;
     --steps: 50px;
     min-height: 0;
-    padding-block: 72px 0;
+    padding-block: 22px 0;
     overflow: clip;
   }
   .earth-head {
@@ -904,11 +908,11 @@
   /* ---- lab 2: the whole screen is the paper ---- */
   .lab-sums {
     --em: 7.45;
-    min-height: 100svh;
+    min-height: calc(100svh - var(--lab-top));
   }
   .sums-in {
-    min-height: max(100svh, 600px);
-    padding-block: calc(var(--top) + 18px) calc(var(--tab) + 10px);
+    min-height: max(calc(100svh - var(--lab-top)), 560px);
+    padding-block: 22px calc(var(--tab) + 10px);
   }
   .sums-head p {
     margin-top: 14px;
@@ -955,8 +959,8 @@
 
   /* ---- lab 3: your name ---- */
   .lab-name > .wrap {
-    min-height: 100svh;
-    padding-block: calc(var(--top) + 18px) calc(var(--tab) + 18px);
+    min-height: calc(100svh - var(--lab-top));
+    padding-block: 22px calc(var(--tab) + 18px);
   }
   .yn-top {
     display: block;
@@ -1004,7 +1008,12 @@
     min-height: 100svh;
   }
   .contact > .wrap {
-    padding-top: 54svh;
+    padding-top: 48svh;
+  }
+  .contact-line {
+    margin-top: 14px;
+    font-size: 16px;
+    line-height: 1.4;
   }
   .email-line a {
     padding-block: 9px 6px;
@@ -1405,6 +1414,7 @@
     padding-top: 30svh;
   }
   .contact .wide,
+  .contact-line,
   .yn-top h2 {
     max-width: 48vw;
   }

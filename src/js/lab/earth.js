@@ -25,7 +25,7 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const ASKS = ['Where are the farms?', 'How much city lies within 2 km of the sea?', 'Where would you build a solar farm?', 'Which desert is farthest from the sea?'];
 
 export function initEarth({ reduced, endpoint }) {
-  const sec = $('lab'), stage = $('earth-stage'), over = $('earth-o'), g = over.getContext('2d'), say = $('earth-teach-say');
+  const sec = $('earth'), stage = $('earth-stage'), over = $('earth-o'), g = over.getContext('2d'), say = $('earth-teach-say');
   let cv = $('earth-c'), gl = null, flat = false, W = 0, H = 0, dpr = 1, quality = 1, visible = false, raf = 0, last = 0, ready = false, loading = null, dirty = true;
   let step = 0, V = null, look = { x: 0, y: 0 }, slow = 0;
 

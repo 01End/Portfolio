@@ -81,6 +81,7 @@
             <div class="hero-say">
               <h1 id="hero-h1"></h1>
               <p class="tagline" id="tagline"></p>
+              <p class="hero-now" id="hero-now"></p>
               <div class="ctas" id="hero-ctas">
                 <a class="btn white" href="#work"><span>See my work</span></a>
                 <a class="btn" href="#network"><span>Look inside a robot</span></a>
@@ -89,10 +90,8 @@
             <div class="hero-note">
               <canvas id="learn-strip" aria-hidden="true"></canvas>
               <p id="dune-note"></p>
-              <div class="hl-nums" id="learn-nums" hidden></div>
               <div class="hero-more">
                 <button class="btn quiet" id="learn-open" type="button" aria-haspopup="dialog"><span>How it learns</span></button>
-                <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
               </div>
             </div>
           </div>
@@ -102,6 +101,7 @@
             <div class="net-head" id="network">
               <h2>Watch <span class="red" id="param-count">109,386</span><br />parameters think.</h2>
               <p>Behind the robot's eye: a real network, reading handwritten digits right now, in your browser. Point at any neuron to see what it looks for.</p>
+              <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
             </div>
             <div class="net-panel">
             <div class="card pad-card">
@@ -172,9 +172,10 @@
           <p class="statement" id="statement"></p>
           <p class="ctx" id="ctx-n"></p>
           <div class="caps" id="caps"></div>
-          <div class="journey" id="journey" hidden>
+          <div class="road" id="road" hidden>
             <h2 class="more-h">The road so far</h2>
-            <ol class="axis" id="journey-list"></ol>
+            <ol class="jobs" id="jobs"></ol>
+            <ol class="past" id="past"></ol>
           </div>
         </div>
       </section>
@@ -215,8 +216,16 @@
         </div>
       </section>
 
-      <!-- LAB 1: clean satellite pictures, teach a model to read them, then ask it -->
-      <section class="lab-earth day" id="lab" data-tone="day" aria-label="Lab: teach a model to read Qatar from space">
+      <!-- LAB: three things to try, one at a time (lab/room.js) -->
+      <div class="lab day" id="lab" data-tone="day">
+      <div class="lab-bar wrap" id="lab-bar" role="tablist" aria-label="Lab: three things to try">
+        <button type="button" role="tab" id="tab-earth" aria-controls="earth" aria-selected="true">Read Doha from space</button>
+        <button type="button" role="tab" id="tab-sums" aria-controls="sums" aria-selected="false" tabindex="-1">Write in the air</button>
+        <button type="button" role="tab" id="tab-your-name" aria-controls="your-name" aria-selected="false" tabindex="-1">Your name in Arabic</button>
+      </div>
+
+      <!-- 1: clean satellite pictures, teach a model to read them, then ask it -->
+      <section class="lab-earth day" id="earth" data-tone="day" role="tabpanel" aria-labelledby="tab-earth">
         <div class="earth-head wrap">
           <h2 class="wide"><span class="ln">It has never</span><span class="ln">seen Qatar.</span></h2>
           <ol class="earth-steps" id="earth-steps">
@@ -255,8 +264,8 @@
         </div>
       </section>
 
-      <!-- LAB 2: write the answer in the air -->
-      <section class="lab-sums" id="sums" data-tone="dark" aria-label="Lab: write the answer in the air">
+      <!-- 2: write the answer in the air -->
+      <section class="lab-sums" id="sums" data-tone="dark" role="tabpanel" aria-labelledby="tab-sums" hidden>
         <canvas id="sum-c" aria-label="Write your answer here"></canvas>
         <div class="sums-in wrap">
           <div class="sums-head">
@@ -301,8 +310,8 @@
         </div>
       </section>
 
-      <!-- LAB 3: your name in Arabic -->
-      <section class="lab-name" id="your-name" data-tone="red" aria-label="Lab: your name in Arabic">
+      <!-- 3: your name in Arabic -->
+      <section class="lab-name" id="your-name" data-tone="red" role="tabpanel" aria-labelledby="tab-your-name" hidden>
         <div class="wrap">
           <div class="yn-top">
             <h2>Your name, in Arabic.</h2>
@@ -324,13 +333,16 @@
         </div>
       </section>
 
+      </div>
+
       <!-- CONTACT: the neurons come back to say hello -->
       <section class="contact" id="contact" data-tone="scene">
         <div class="wrap">
           <h2 class="wide"><span class="ln">Say hello.</span></h2>
+          <p class="contact-line" id="contact-line"></p>
           <div class="email-line" id="email-line"></div>
           <div class="contact-row" id="contact-row"></div>
-          <footer class="foot"><span id="foot-l"></span><span>Every model on this page except the language model runs live in your browser. Project results come from the work itself. The robots have the body of a <a href="./model/robot-license.txt">Unitree G1</a>. The words you fly through come from <a href="https://github.com/commonsense/conceptnet-numberbatch" target="_blank" rel="noopener">ConceptNet Numberbatch</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>). The map in the lab contains modified Copernicus Sentinel data 2023 and 2024, and is checked against <a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover 2021</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</span></footer>
+          <footer class="foot"><span id="foot-l"></span><details class="credits"><summary>Data and credits</summary><p>Every model on this page except the language model runs live in your browser. Project results come from the work itself. The robots have the body of a <a href="./model/robot-license.txt">Unitree G1</a>. The words you fly through come from <a href="https://github.com/commonsense/conceptnet-numberbatch" target="_blank" rel="noopener">ConceptNet Numberbatch</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>). The map in the lab contains modified Copernicus Sentinel data 2023 and 2024, and is checked against <a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover 2021</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p></details></footer>
         </div>
       </section>
     </main>
