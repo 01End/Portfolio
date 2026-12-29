@@ -392,9 +392,6 @@
     font-size: min(calc(var(--row) / 4.45), 88px);
     line-height: 0.92;
   }
-  .road .more-h {
-    font-size: min(calc(var(--row) / 6.62), 88px);
-  }
   .rows {
     display: flex;
     gap: 12px;
@@ -482,69 +479,47 @@
     transform: translateX(calc(var(--x, 0) * (100% / var(--w, 0.25) - 100%)));
   }
 
-  /* ---- about: four panels that slide over one another ---- */
-  #about {
-    overflow: clip;
-    padding-top: 56px;
+  /* ---- about: the cut stays, the words get smaller ---- */
+  .split {
+    padding-block: 64px 44px;
   }
-  .statement br {
-    display: none;
+  .split .half {
+    padding-inline: var(--gut) 12px;
   }
-  .statement {
-    font-size: min(8.3vw, 52px);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+  .split .code {
+    padding-inline: 14px var(--gut-r);
   }
-  .caps {
-    display: block;
-    margin: 64px calc(var(--gut-r) * -1) 0 calc(var(--gut) * -1);
+  .split-row .half::before {
+    left: var(--gut);
   }
-  .capx {
-    position: sticky;
-    top: var(--top);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 34px;
-    min-height: min(46svh, 400px);
-    padding: 24px var(--gut-r) 28px var(--gut);
-    background: var(--red);
-    color: #fff;
+  .split-row .code::before {
+    left: 0;
+    right: var(--gut-r);
   }
-  .capx:nth-child(even) {
-    background: var(--ink);
-    color: var(--bg);
+  .split-h {
+    font-size: min(8.4vw, 60px);
+    line-height: 0.98;
   }
-  .capx h3 {
-    font-family: var(--f-display);
-    font-weight: var(--f-weight);
-    font-stretch: 104%;
-    font-size: min(15.4vw, 11svh, 92px);
-    line-height: 0.92;
-    letter-spacing: -0.04em;
-    text-wrap: balance;
+  .split-rows {
+    margin-top: 40px;
   }
-  .capx p {
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.42;
-    color: inherit;
+  .split-row .half {
+    justify-content: flex-start;
+    padding-block: 14px 24px;
   }
-  .capx .capx-tools {
-    margin-top: 14px;
+  .split-row .code { /* level with the words on the left, not with the name above them */
+    padding-top: calc(14px + 21px + 4px);
+  }
+  .split-name {
     font-size: 15px;
     line-height: 1.4;
-    color: inherit;
-    opacity: 0.88;
   }
-  .road {
-    margin-top: 84px;
+  .split-say {
+    font-size: min(4.7vw, 24px);
+    text-wrap: pretty;
   }
   .job h3 {
-    font-size: min(10.4vw, 64px);
-  }
-  .job {
-    gap: 16px;
+    font-size: min(9.4vw, 60px);
   }
   .job-built {
     gap: 8px;
@@ -1377,13 +1352,6 @@
   }
   .row-title {
     font-size: 26px;
-  }
-  .capx {
-    min-height: calc(100svh - var(--top) - var(--tab));
-    gap: 16px;
-  }
-  .capx h3 {
-    font-size: 21svh;
   }
   .lab-earth {
     display: grid;

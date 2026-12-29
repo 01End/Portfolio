@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
 // Fills the static parts of the page from src/data/site.js, so content
-// edits never touch layout code: hero text, about, contact. The timeline is
+// edits never touch layout code: hero text and contact. About is split.js and
 // road.js.
 // ------------------------------------------------------------------
 import { realTimeline, isNow } from './road.js';
@@ -25,9 +25,6 @@ export function renderContent(site) {
   $('hero-now').hidden = !now.length;
   $('status').textContent = cap(site.status);
   if (site.cvUrl) $('hero-ctas').append(cv('Download CV'));
-
-  // about
-  (site.capabilities || []).forEach((c) => { const d = el('div', 'capx'); const say = el('div'); say.append(el('p', null, c.text)); if (c.tools) say.append(el('p', 'capx-tools', c.tools)); d.append(el('h3', null, c.title), say); $('caps').append(d); });
 
   // contact
   $('contact-line').textContent = site.contactLine || '';

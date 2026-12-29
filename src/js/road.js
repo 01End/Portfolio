@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------
-// Experience: every job large, with what was built there one click away,
-// then study and training as a short list. Hidden while the timeline in
+// Experience: the jobs next to each other, with what was built there one
+// click away, then study, training and tools as a short list. Hidden while the timeline in
 // site.js still holds [placeholders].
 // ------------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
@@ -17,6 +17,7 @@ export const isNow = (t) => /now|present/i.test(t.period);
 export function initRoad({ site, projects, openSheet }) {
   const all = realTimeline(site), jobs = all.filter((t) => t.tag === 'work'), past = all.filter((t) => t.tag !== 'work');
   $('road').hidden = !all.length;
+  $('road-h').textContent = jobs.length && jobs.every(isNow) ? 'Right now' : 'The road so far';
 
   jobs.forEach((t) => {
     const [, title, aside] = t.title.match(/^(.*?)(?:\s*\((.+)\))?$/);
@@ -24,7 +25,7 @@ export function initRoad({ site, projects, openSheet }) {
     const time = [aside, when(t.period)].filter(Boolean).join(', ');
     role.append(el('h3', null, title), el('p', 'job-place', `${t.place.replace(' · ', ', ')}. ${cap(time)}.`));
     if (isNow(t)) li.classList.add('now');
-    if (t.note) did.append(el('p', 'job-note', t.note));
+    if (t.line || t.note) did.append(el('p', 'job-note', t.line || t.note));
     const built = projects.filter((p) => p.org && first(p.org) === first(t.place));
     if (built.length) {
       const list = el('ul', 'job-built'); list.setAttribute('aria-label', `Projects at ${t.place.split(' · ')[0]}`);
@@ -42,4 +43,5 @@ export function initRoad({ site, projects, openSheet }) {
     li.append(el('h3', null, t.title), el('p', null, [t.place, t.note].filter(Boolean).join('. ').replace(/\.$/, '')), el('span', null, when(t.period)));
     $('past').append(li);
   });
+  if (site.tools) { const li = el('li'); li.append(el('h3', null, 'Tools'), el('p', 'wide-p', `${site.tools}.`)); $('past').append(li); }
 }

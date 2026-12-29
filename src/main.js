@@ -37,7 +37,7 @@ import { initSheet } from './js/sheet.js';
 import { initCamUI } from './js/camui.js';
 import { initRecruiter } from './js/recruiter.js';
 import { cam } from './js/camera.js';
-import { initStatement } from './js/tokens.js';
+import { initSplit } from './js/split.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
 import { buildKnowledge, nameWords } from './js/knowledge.js';
@@ -97,7 +97,7 @@ const eyeBtn = document.getElementById('eye-btn');
 eyeBtn.addEventListener('click', () => (cam.state === 'on' ? cam.stop() : cam.start()));
 cam.on((type) => { if (type === 'state') eyeBtn.querySelector('span').textContent = cam.state === 'on' ? 'Stop following my head' : cam.state === 'loading' ? 'Starting…' : 'Look around with my head'; });
 
-initStatement(site.statement, reduced);
+initSplit({ split: site.split, projects, openSheet: sheet.open, reduced });
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 // on Vercel the function sits next to the page; GitHub Pages asks the Vercel one; a dev server has none and quotes instead
 const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? null : (location.hostname.endsWith('.github.io') ? site.askHome : '') + site.askEndpoint;

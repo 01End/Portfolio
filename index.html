@@ -166,17 +166,16 @@
       </section>
       <div class="peek" id="peek" aria-hidden="true"><canvas id="peek-c" width="640" height="400"></canvas><img id="peek-img" alt="" hidden /></div>
 
-      <!-- ABOUT -->
-      <section class="sec day" id="about" data-tone="day">
+      <!-- ABOUT: the model's half and code's half (split.js), then the jobs (road.js) -->
+      <section class="day split" id="about" data-tone="day">
+        <h2 class="split-h"><span class="half" id="split-m"></span> <span class="half code" id="split-c"></span></h2>
+        <ul class="split-rows" id="split-rows"></ul>
+      </section>
+      <section class="sec day road" id="road" data-tone="day" hidden>
         <div class="wrap">
-          <p class="statement" id="statement"></p>
-          <p class="ctx" id="ctx-n"></p>
-          <div class="caps" id="caps"></div>
-          <div class="road" id="road" hidden>
-            <h2 class="more-h">The road so far</h2>
-            <ol class="jobs" id="jobs"></ol>
-            <ol class="past" id="past"></ol>
-          </div>
+          <h2 class="more-h" id="road-h"></h2>
+          <ol class="jobs" id="jobs"></ol>
+          <ol class="past" id="past"></ol>
         </div>
       </section>
 

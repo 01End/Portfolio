@@ -100,7 +100,7 @@
     "hue": 4,
     "art": "fusion",
     "year": "2026",
-    "tagline": "Arabic-normalised trigrams and pgvector, fused with Reciprocal Rank Fusion",
+    "tagline": "Finds the product when shoppers type Gulf Arabic, misspell it or only describe it",
     "description": "The product search behind the Tailix app, rebuilt as hybrid retrieval.",
     "problem": "Shoppers type in Gulf Arabic, misspell product names, or describe what they want instead of naming it. Keyword search misses all three, and pure semantic search misses exact brand and product names.",
     "approach": "Rebuilt product search as hybrid retrieval. Trigram matching over Arabic-normalised text catches spelling variants and typos; pgvector semantic search catches descriptive queries; Reciprocal Rank Fusion merges the two ranked lists without having to calibrate their scores against each other.",

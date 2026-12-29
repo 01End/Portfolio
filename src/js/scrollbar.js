@@ -117,8 +117,6 @@ export function initScrollbar(lenis) {
     paint();
   });
 
-  // page height changes after pins/images settle — re-measure a few times
-  measure();
-  paint();
-  [200, 600, 1500].forEach((t) => setTimeout(() => { measure(); paint(); }, t));
+  // the page grows and shrinks: fonts and images settle, a lab is picked, a drawer opens
+  new ResizeObserver(() => { measure(); paint(); }).observe(document.body);
 }

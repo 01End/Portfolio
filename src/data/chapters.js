@@ -1,4 +1,5 @@
-// The four projects the neurons draw, in order. Facts come from
+// The three projects the neurons draw, in order (shapes.js has a fourth picture ready, `search`,
+// for tailix-search: the page leaves it out because Ask runs that very search live). Facts come from
 // projects.json (matched by id); this holds only the telling in one breath, a
 // short key to the picture, and which shape goes with it. The rest is in the write-up. Remove a project there and its chapter goes too.
 export const chapters = [
@@ -17,14 +18,6 @@ export const chapters = [
     label: 'precision, after I traced a diverging training run to its cause',
     text: 'The detector has to say which floor is burning, without crying wolf at every noisy frame.',
     key: 'Red is a detection. Blinking ones are wrong.',
-  },
-  {
-    id: 'tailix-search',
-    shape: 'search',
-    steps: ['One typed word', 'Two rankings', 'One list'],
-    label: 'spelling and meaning, merged with Reciprocal Rank Fusion',
-    text: 'One search matches the letters, the other matches the meaning.',
-    key: 'The word is قطه, “cat”. Red is what both lists found. An illustration, ranked with the real formula.',
   },
   {
     id: 'ask-tailix',
