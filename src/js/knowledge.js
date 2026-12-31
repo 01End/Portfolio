@@ -11,13 +11,6 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 const isPlaceholder = (s) => /\[[^\]]*\]/.test(String(s || ''));
 const realUrl = (u) => typeof u === 'string' && /^https?:\/\//.test(u);
 
-// Facts about the model on the page. Keep in sync with public/model/digits.json
-// (scripts/train_digits.py prints them) if the network is retrained.
-const MODEL_FACTS = {
-  params: 109386,
-  testAccuracy: '97.29%',
-};
-
 export const nameWords = (site) => [site.firstName, site.lastName].map((w) => String(w).toLowerCase());
 
 export function buildKnowledge(site, projects) {
@@ -42,7 +35,7 @@ export function buildKnowledge(site, projects) {
   const real = timeline.filter((t) => ![t.title, t.place, t.period, t.note].some(isPlaceholder));
   if (real.length) {
     const verb = { education: 'Studied for a', work: 'Works as', cert: 'Completed' };
-    real.forEach((t, i) => add(`t-${i + 1}`, t.tag === 'work' ? 'experience' : 'education', `${t.title}, ${t.place}`, `${verb[t.tag] || ''} ${t.title} at ${t.place} (${t.period}, ${t.tag}). ${t.note || ''}`));
+    real.forEach((t, i) => add(`t-${i + 1}`, t.tag === 'work' ? 'experience' : 'education', `${t.title}, ${t.place.replace(' · ', ', ')}`, `${verb[t.tag] || ''} ${t.title} at ${t.place.replace(' · ', ', ')}, ${t.period.replace(' — ', ' to ')}. ${t.note || ''}`));
   } else {
     add('experience', 'placeholder', 'Work history', 'Work history, education and certificates have not been published on the portfolio yet.');
   }
@@ -54,17 +47,14 @@ export function buildKnowledge(site, projects) {
     `Built with ${(p.tech || []).join(', ')}.`,
   ].filter(Boolean).join(' '), { project: p.id }));
 
-  add('m-digits', 'model', 'The digit model in the lab', `The handwritten digit model on the site's lab page is a multilayer perceptron, 784 to 128 to 64 to 10, with ${MODEL_FACTS.params.toLocaleString('en-US')} parameters and ReLU activations, trained with Keras on MNIST with plus or minus 2 pixel shift augmentation. It reaches ${MODEL_FACTS.testAccuracy} accuracy on the 10,000 MNIST test images and runs on an inference engine ${first} wrote from scratch in JavaScript, verified to match the Python logits.`);
-  add('m-robot', 'model', 'The walking robots in the lab', `The humanoid robots that fall into the desert on the site's lab page teach themselves to walk in the browser. A blank neural network of 806 weights controls ten motors in a physics simulation of a Unitree G1, and an evolution strategy keeps the variations that walk further. Landing and getting up after a fall were animated beforehand, and the arms swing by reflex. Every click drops one more, and all of them share the same brain. They carry the name AK Industries and ${first}'s logo, and scrolling goes in through the eye of one of them, where the digit network is.`);
-  add('m-words', 'model', 'The words you fly through in the lab', `On the lab page, pressing a link in the top bar travels through a space of 972 real words in English and Arabic, placed by their word embeddings (ConceptNet Numberbatch, 300 numbers a word), so that words with similar meanings lie close together. The word for the section lights up with its nearest neighbours and their cosine similarity: lab and مختبر score 0.92.`);
-  add('m-earth', 'model', 'The satellite map in the lab', `The lab teaches a model to read Doha from space, from data cleaning to a language model. Five Sentinel-2 satellite pictures spoiled by clouds are cleaned by keeping the second darkest day at every spot. A classifier that starts with no knowledge picks the squares it is least sure about and asks the visitor what they are, which is active learning. After about six answers it agrees with the European Space Agency's land cover map on 90% of 18,816 squares. A language model then turns a question into a search over that map.`);
-  add('m-names', 'model', 'The Arabic name speller in the lab', `The lab spells any name in Arabic with a character-level transformer of 380,064 parameters, trained in JAX and run by an engine written in JavaScript. On 249 names it had never seen it spells 45% exactly as listed and 76% within one letter.`);
-  add('m-assistant', 'model', 'How this assistant works', `The assistant in the corner of this site shows every step it takes. Its search is hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question. When nothing in the portfolio looks like the question, the model is not asked. It can also open a project or go to a section when told to.`);
+  add('m-assistant', 'site', 'How this assistant works', `The small eye in the corner of this site is an assistant, and it can say how it found an answer. Its search is hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question. When nothing in the portfolio looks like the question, the model is not asked. It can also open a project or go to a section when told to.`);
+  add('m-eyes', 'site', 'How this site is made', `Every eye on this website is alive: the falcon and the other animals blink, follow your finger or cursor, and reflect what the project behind them does. ${first} built the site from scratch in plain JavaScript. The skin, feathers and metal were rendered once in Blender from code; the lids, the pupil, the cornea and the reflection are drawn live in a WebGL2 shader.`);
+  add('m-stare', 'site', 'The staring contest', `The staring contest is a game on the second page of this site: you against a falcon, and the first to blink loses. A pretrained face landmark model (MediaPipe) watches your eyelids through the camera, in your browser, and the video never leaves your device. The countdown learns what open eyes look like for you, so glasses and narrow eyes do not count as a blink. It can be played without a camera too.`);
   return P;
 }
 
 // ---------- text processing ----------
-const STOP = new Set('a an the and or of to in on for with by is are was were be been being it its this that these those as at from into what which who whom how does do did has have had he his him i im me my you your can could would should about any there their them they than then also not no yes so if but all more most such only own same very will just'.split(' '));
+const STOP = new Set('a an the and or of to in on for with by is are was were be been being it its this that these those as at from into what which who whom how does do did has have had he his him i im me my you your can could would should about any there their them they than then also not no yes so if but all more most such only own same very will just where when why'.split(' '));
 function stem(w) {
   if (w.length <= 3) return w;
   if (w.endsWith('sses')) return w.slice(0, -2);
