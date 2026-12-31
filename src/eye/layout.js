@@ -2,7 +2,7 @@
 import { EYES } from './eyes.js';
 
 // which side goes dark for the words: direction, where it is black, where it is fully lit (0 to 1 along that direction, y up)
-export const FADE = { wide: [1, 0, 0.0, 0.56], tall: [0, 1, 0.3, 0.6], end: [0, 1, 0.4, 0.74], wideScene: [1, 0, 0.26, 0.6], tallScene: [0, 1, 0.36, 0.62] };
+export const FADE = { wide: [1, 0, 0.0, 0.56], tall: [0, 1, 0.3, 0.6], end: [0, 1, 0.4, 0.74], wideScene: [1, 0, 0.42, 0.66], tallScene: [0, 1, 0.36, 0.62] };
 
 export function place(name, W, H, tall) {
   const E = EYES[name];

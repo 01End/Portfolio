@@ -11,6 +11,7 @@ import './styles/site.css';
 import './styles/lab.css';
 import { createStage } from './eye/stage.js';
 import { living, clamp, mix, ease } from './eye/living.js';
+import { createPace } from './eye/pace.js';
 import { EYES } from './eye/eyes.js';
 import { place, FADE } from './eye/layout.js';
 import { BlinkWatch, verdict, taunt } from './eye/stare.js';
@@ -20,19 +21,19 @@ const calm = q.get('motion') === '0' || matchMedia('(prefers-reduced-motion: red
 const canvas = $('stage'), you = $('you'), yours = $('you-eye').getContext('2d'); let stage = null; try { stage = createStage(canvas); } catch { /* no WebGL */ } if (!stage) root.classList.add('flat');
 const now = () => performance.now() / 1000, coarse = matchMedia('(pointer: coarse)').matches, wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
-let state = 'ready', W = 1, H = 1, FH = 1, tall = false, duel = 0, duelGoal = 0, quality = 1; // duel: 0 the falcon alone, 1 face to face
+const pace = createPace(() => measure()); let state = 'ready', W = 1, H = 1, FH = 1, tall = false, duel = 0, duelGoal = 0; // duel: 0 the falcon alone, 1 face to face
 const show = (s) => { state = s; document.body.dataset.state = s; for (const id of ['ready', 'wait', 'play', 'over']) $(id).hidden = id !== (s === 'count' ? 'wait' : s); };
-function measure() { W = root.clientWidth; H = innerHeight; FH = Math.max(H, canvas.clientHeight || H); tall = W < H * 1.02; root.classList.toggle('tall', tall); stage?.resize(W, FH, Math.min(devicePixelRatio || 1, 2) * quality); const d = ringSize(); root.style.setProperty('--you', `${d}px`); }
+function measure() { W = root.clientWidth; H = innerHeight; FH = Math.max(H, canvas.clientHeight || H); tall = W < H * 1.02; root.classList.toggle('tall', tall); stage?.resize(W, FH, Math.min(devicePixelRatio || 1, 2) * pace.quality); const d = ringSize(); root.style.setProperty('--you', `${d}px`); }
 const ringSize = () => (tall ? Math.min(W * 0.6, H * 0.31) : Math.min(W * 0.34, H * 0.58));
 const against = () => { const d = ringSize(), half = d / (2 * EYES.falcon.size); return tall ? { cx: W / 2, cy: H * 0.095 + d * 0.5 + 24, half } : { cx: W * 0.27, cy: H * 0.45, half }; };
 addEventListener('resize', measure); measure();
 
 // ---------- the falcon ----------
 const bird = living('falcon', { calm, seed: 3 }), hand = { x: 0, y: 0, at: -9 }; addEventListener('pointermove', (e) => { hand.x = e.clientX; hand.y = e.clientY; hand.at = now(); }, { passive: true });
-const mood = { near: 0, flash: 0, pupil: 1, shake: 0, face: [0, 0] }; let last = now(), slow = 0, frames = 0;
+const mood = { near: 0, flash: 0, pupil: 1, shake: 0, face: [0, 0] }; let last = now();
 function frame() {
   requestAnimationFrame(frame); if (!stage || document.hidden) return; const t = now(), dt = Math.min(0.05, t - last), real = t - last; last = t;
-  if (real < 0.3) { frames++; if (real > 0.03) slow++; if (frames === 50) { if (slow > 30 && quality > 0.45) { quality *= 0.78; measure(); } frames = slow = 0; } }
+  pace.tick(real);
   duel += (duelGoal - duel) * (calm ? 1 : Math.min(1, dt * 4.5)); const L0 = place('falcon', W, H, tall), L1 = against(), k = ease(duel), f = FADE[tall ? 'tall' : 'wide'], push = 1 + 0.34 * mood.near;
   const L = { cx: mix(L0.cx, L1.cx, k), cy: mix(L0.cy, L1.cy, k), half: L0.half * Math.pow(L1.half / L0.half, k) * push }, sh = mood.shake * 0.006;
   const target = state === 'play' || state === 'count' ? (tall ? [mood.face[0], -0.30 + mood.face[1]] : [0.36 + mood.face[0], mood.face[1]]) : t - hand.at < 2.5 ? [(hand.x - L.cx) / Math.max(W, H) * 1.5, -(hand.y - L.cy) / Math.max(W, H) * 1.5] : [0, 0];

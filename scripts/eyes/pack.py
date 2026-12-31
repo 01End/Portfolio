@@ -25,7 +25,7 @@ def build(n,pre=''):
     a=E(''); C=a['Combined']; S=C.shape[0]; U=S/12; u=lambda k:int(round(U*k)); T=np.zeros((u(18),u(18),3),'f')
     def put(x,y,s,im): s=u(s); im=rs(im,s); T[u(y):u(y)+s,u(x):u(x)+s]=np.clip(im if im.ndim==3 else im[...,None],0,1)
     T[:S,:S]=enc(C[...,:3]); al=C[...,3]; k=int(round(S*.2)); put(12,6,6,1-al[k:S-k,k:S-k] if n in K else np.zeros((8,8)))
-    if has('_shut') and n in ('falcon','lens'): put(12,0,6,enc(E('_shut')['Combined'][...,:3]))
+    if has('_shut') and n=='falcon': put(12,0,6,enc(E('_shut')['Combined'][...,:3]))
     if n in K: im,h=IR.make(K[n],N=1536); put(0,12,6,im**(1/2.2))
     if has('_shade'):
         s=E('_shade')['Combined']; L=lum(s); m=rs((1-al[k:S-k,k:S-k]),L.shape[0]); m=np.clip(m,0,1)*(m>.6); g=gaussian_filter(L*m,3)/np.maximum(gaussian_filter(m,3),1e-3); g2=gaussian_filter(L*m,30)/np.maximum(gaussian_filter(m,30),1e-4); L=np.where(gaussian_filter(m,3)>.4,g,g2); put(6,12,3,enc(L))
@@ -38,5 +38,5 @@ if __name__=='__main__':
     for n in names:
         T,c=build(n,pre); im=Image.fromarray((T*255+.5).astype('uint8'))
         if c: J[n]=c
-        for s,q in sizes: im.resize((s,s),Image.LANCZOS).save('%s/%s-%d.webp'%(out,n,s),quality=q,method=6); print(n,s,os.path.getsize('%s/%s-%d.webp'%(out,n,s))//1024,'KB')
+        for s,q in sizes: im.resize((s,s),Image.LANCZOS).save('%s/%s-%d.webp'%(out,n,s),quality=q+(14 if n in ('lens','headlight','siren','button') else 0),method=6); print(n,s,os.path.getsize('%s/%s-%d.webp'%(out,n,s))//1024,'KB')
     json.dump(J,open(out+'/curves.json','w'))

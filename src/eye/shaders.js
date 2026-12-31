@@ -111,12 +111,16 @@ vec3 cap(vec3 ro,vec3 rd,float rad,float Rc,float z,float side,vec3 tint,float f
   float f=(f0+.5*pow(1.-sat(dot(-rd,Ng)),4.))*k; vec3 c=mirror(P,reflect(rd,Ng))*tint*f*T; c+=T*f*vec3(.30,.42,.75)*.10*smoothstep(.2,.9,reflect(rd,Ng).y); T*=1.-f; return c; }
 void main(){
   vec2 q=at(); vec3 ro,rd; ray(q,ro,rd); vec3 X=ro+rd*((ro.z+1.12)/-rd.z); float r=length(X.xy); vec3 col=lit(plate(q),warm(q));
-  // nine blades
-  float L=uLid; float th=atan(X.y,X.x)+L*1.1,seg=6.2831853/9.,a=mod(th,seg)-seg*.5; float rho=mix(.40,.012,L),e=r*cos(a)/cos(seg*.5); float px=fwidth(e)*1.2;
-  if(r<.80){ float an=-L*1.1+.0; vec2 qr=mat2(cos(an),-sin(an),sin(an),cos(an))*q; vec3 bl=shutp(qr); float inb=smoothstep(-px,px,e-rho); float glow=exp(-r*r*9.); vec3 deep=vec3(.05,.012,.006)*glow*(.6+.4*sin(uTime*7.)*sin(uTime*3.1)); float ed=smoothstep(.64,.74,r); vec3 mid=mix(deep,bl*(.8+.2*cos(a*9.)),inb); mid*=mix(1.,.45,(1.-smoothstep(rho,rho+.10,e))*inb); col=mix(mid,col,ed); }
+  // nine blades of dark metal, each turned a little further into the light than the last
+  float L=uLid,sg=6.2831853/9.,th=atan(X.y,X.x)+L*1.3,rho=mix(.42,.015,L); float a=mod(th,sg)-sg*.5,e=r*cos(a)/cos(sg*.5),px=fwidth(r)*1.3;
+  if(r<.80){
+    float sw=1.05*sat((r-rho)/(.86-rho)),t2=th-sw,i=floor(t2/sg),b2=t2-(i+.5)*sg,ai=(i+.5)*sg-L*1.3+sw*.5; vec2 d=vec2(cos(ai),sin(ai)); float edge=(sg*.5-abs(b2))*r;
+    vec3 bl=vec3(.016,.017,.020)+vec3(.13,.17,.26)*pow(sat(dot(d,vec2(-.62,.78))),2.5)*uLight.x+vec3(.24,.10,.035)*pow(sat(dot(d,vec2(.93,-.36))),3.)*uLight.y; bl*=.72+.28*sat(b2/sg+.5); bl*=1.-.62*exp(-edge/.018)*step(b2,0.); bl+=vec3(.10,.11,.13)*exp(-edge/.006)*step(0.,b2); bl*=1.+.05*sin(b2*220.);
+    vec3 deep=vec3(.22,.045,.016)*exp(-r*r*7.)*(.75+.25*sin(uTime*7.)*sin(uTime*3.1)); // a glow from the chip, far inside
+    float in_=smoothstep(-px,px,e-rho); vec3 mid=mix(deep,bl*mix(1.,.55,1.-smoothstep(rho,rho+.05,e)),in_); mid+=in_*vec3(.10,.11,.13)*exp(-(e-rho)/.008); mid*=1.-.75*smoothstep(.52,.70,r); col=mix(mid,col,smoothstep(.66,.74,r)); }
   mat3 M=look(uGaze*.55); vec3 pv=vec3(0.,0.,-.4); vec3 r0=transpose(M)*(ro-pv)+pv,r1=transpose(M)*rd; float T=1.; vec3 g=vec3(0.);
-  g+=cap(r0,r1,1.10,1.55,.17,1.,vec3(1.,.90,.84),.20,T); g+=cap(r0,r1,.86,1.25,-.46,1.,vec3(.22,1.,.60),.032,T); g+=cap(r0,r1,1.00,2.3,-.52,-1.,vec3(.50,.36,1.),.055,T); g+=cap(r0,r1,.72,1.5,-1.02,-1.,vec3(.75,.30,1.),.05,T);
-  done((col*mix(1.,T,step(r,1.2))+g)*vig(q)*dark());
+  g+=cap(r0,r1,1.10,1.55,.17,1.,vec3(1.,.90,.84),.17,T); g+=cap(r0,r1,.86,1.25,-.46,1.,vec3(.22,1.,.60),.030,T); g+=cap(r0,r1,1.00,2.3,-.52,-1.,vec3(.50,.36,1.),.016,T); g+=cap(r0,r1,.72,1.5,-1.02,-1.,vec3(.75,.30,1.),.014,T);
+  done((col*mix(1.,T,step(r,1.2))+g*(1.-.62*L))*vig(q)*dark());
 }`;
 
 // ---------- a headlight, an alarm light, a toy's button eye ----------

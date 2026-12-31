@@ -53,7 +53,7 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <div id="boot"><svg width="0" height="0" aria-hidden="true"><circle /><circle pathLength="100" stroke-dasharray="0 100" /></svg><p>Tap to skip</p></div>
+    <div id="boot"><svg width="2" height="2" viewBox="0 0 2 2" aria-hidden="true"><circle /><circle pathLength="100" stroke-dasharray="0 100" /></svg><p>Tap to skip</p></div>
     <script>
       (function () { var w = innerWidth, h = innerHeight, r = Math.min(w * 0.3, h * 0.24, 210), c = document.querySelectorAll('#boot circle'); c[0].setAttribute('r', r); c[1].setAttribute('r', r); c[1].setAttribute('transform', 'rotate(-90)'); })();
     </script>

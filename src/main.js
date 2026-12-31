@@ -16,6 +16,7 @@ import { buildIndex, buildKnowledge, nameWords } from './js/knowledge.js';
 import { createStage } from './eye/stage.js';
 import { EYES } from './eye/eyes.js';
 import { living, clamp, mix, ease } from './eye/living.js';
+import { createPace } from './eye/pace.js';
 import { place, tilePlace, mirrored, scenePlace, FADE } from './eye/layout.js';
 import { initInside } from './site/inside.js';
 import { initRecruiter } from './site/recruiter.js';
@@ -39,8 +40,8 @@ LINES.forEach((l) => { const li = document.createElement('li'), b = document.cre
 
 // ---------- sizes ----------
 const secs = [...document.querySelectorAll('.s')], tiles = [...document.querySelectorAll('[data-tile]')];
-let W = 1, H = 1, FH = 1, tall = false, tops = [], boxes = [], quality = 1; // H: the part always on screen on a phone; FH: with the bars away
-const maxDpr = () => Math.min(devicePixelRatio || 1, 2) * quality;
+let W = 1, H = 1, FH = 1, tall = false, tops = [], boxes = []; // H: the part always on screen on a phone; FH: with the bars away
+const pace = createPace(() => stage.resize(W, FH, maxDpr())), maxDpr = () => Math.min(devicePixelRatio || 1, 2) * pace.quality;
 function measure() {
   W = root.clientWidth; H = secs[0].offsetHeight; FH = Math.max(H, canvas.clientHeight || innerHeight); tall = W < H * 1.02; root.classList.toggle('tall', tall);
   tops = secs.map((s) => s.offsetTop); const wall = secs[4].getBoundingClientRect(); boxes = tiles.map((t) => { const r = t.getBoundingClientRect(); return { x: r.left - wall.left, y: r.top - wall.top, w: r.width, h: r.height }; });
@@ -70,7 +71,7 @@ const light = [1, 1], par = [0, 0];
 
 // ---------- drawing ----------
 const full = () => ({ x: 0, y: 0, w: W, h: FH }), lerpRect = (a, b, k) => ({ x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), w: mix(a.w, b.w, k), h: mix(a.h, b.h, k) });
-function opts(e, L, extra) { return { cx: L.cx, cy: L.cy, half: L.half, gaze: e.gaze, lid: e.lid, pupil: e.pupil, gain: EYES[e.name].expo || 1, light: EYES[e.name].lamp ? [light[0], light[1] * e.lamp] : light, par: [par[0] + e.gaze[0] * 0.03, par[1] + e.gaze[1] * 0.03], expo: 1.16, sceneWidth: 640, spin: !calm, ...extra }; }
+function opts(e, L, extra) { return { cx: L.cx, cy: L.cy, half: L.half, gaze: e.gaze, lid: e.lid, pupil: e.pupil, gain: EYES[e.name].expo || 1, light: EYES[e.name].lamp ? [light[0], light[1] * e.lamp] : light, par: [par[0] + e.gaze[0] * 0.03, par[1] + e.gaze[1] * 0.03], expo: 1.16, sceneWidth: coarse ? 480 : 640, sceneFps: coarse ? 20 : 30, spin: !calm, ...extra }; }
 // between two screens the animal blinks first, then the screen itself, for a moment
 const lidAt = (t) => (t < 0.5 ? ease((t - 0.1) / 0.28) : 1 - ease((t - 0.6) / 0.28)), shutAt = (t) => (t < 0.5 ? ease((t - 0.3) / 0.17) : 1 - ease((t - 0.53) / 0.17));
 
@@ -113,11 +114,11 @@ function drawDive(t, dt) {
   if (a > 0) stage.flat(EYES[name].scene, r, { cx: rx + par[0] * 260 * a, cy: ry - par[1] * 260 * a - dive.up, w: m.w * h * (1 + 0.012 * Math.sin(t * 0.4)), alpha: a, fade: [f1[0], f1[1], mix(-1, f1[2], a), mix(-0.6, f1[3], a)], expo: 1.25 * dive.shade, shut: dive.next, sceneTime: calm ? 5.4 : t - dive.t0, sceneWidth: Math.min(1200, Math.round(F.w * stage.dpr / 300) * 300) }, t);
 }
 
-let last = now(), slow = 0, frames = 0, idle = 0, lastS = -1;
+let last = now(), idle = 0, lastS = -1;
 function frame() {
   requestAnimationFrame(frame); if (!stage || document.hidden) return; const t = now(), dt = Math.min(0.05, t - last); if (calm && !dirty && lastS === scrollY && !gsap.globalTimeline.getChildren(false).some((x) => x.isActive())) return;
-  if (!calm && t - hand.at > 6 && lastS === scrollY && dive.k === 0 && !intro.on && (idle ^= 1)) return; // half the pace while nobody moves
-  dirty = false; lastS = scrollY; const real = t - last; last = t; tune(real);
+  const resting = !calm && t - hand.at > 6 && lastS === scrollY && dive.k === 0 && !intro.on; if (resting && (idle ^= 1)) return; // half the pace while nobody moves
+  dirty = false; lastS = scrollY; const real = t - last; last = t; if (resting || intro.on) pace.pause(); else pace.tick(real);
   const hx = hand.seen ? clamp(hand.x / W * 2 - 1, -1, 1) : 0, hy = hand.seen ? clamp(1 - hand.y / FH * 2, -1, 1) : 0, w = Math.min(1, dt * 3.5); light[0] += (1 - hx * 0.42 - light[0]) * w; light[1] += (1 + hx * 0.42 - light[1]) * w; par[0] += (hx * 0.022 - par[0]) * w; par[1] += (hy * 0.018 - par[1]) * w; if (calm) { light[0] = light[1] = 1; par[0] = par[1] = 0; }
   const s = spot(), i = Math.min(4, Math.floor(s)), k = s - i; stage.clear();
   if (intro.on) drawIntro(t, dt);
@@ -128,9 +129,6 @@ function frame() {
   }
   for (let j = 0; j < secs.length; j++) { const d = Math.abs(s - j), o = intro.on ? 1 : 1 - ease((d - 0.03) / 0.2); if (secs[j].o !== o) { secs[j].o = o; secs[j].style.setProperty('--o', o.toFixed(3)); } }
 }
-// a slow phone gets fewer pixels, not fewer frames
-function tune(real) { if (intro.on || real > 0.3) return; frames++; if (real > 0.026) slow++; if (frames === 50) { if (slow > 30 && quality > 0.45) { quality *= 0.78; stage.resize(W, FH, maxDpr()); } frames = slow = 0; } }
-
 // ---------- moving about ----------
 function blinkTo(fn) { // every jump on this page is a blink
   if (calm || !stage) { fn(); dirty = true; return; } gsap.killTweensOf(jump); gsap.timeline().to(jump, { k: 1, duration: 0.13, ease: 'power2.in' }).add(fn).to(jump, { k: 0, duration: 0.34, ease: 'power2.out' }, '+=0.05');
@@ -141,7 +139,7 @@ document.addEventListener('click', (e) => { const a = e.target.closest('a[href^=
 // one notch of a wheel, one flick on a trackpad or one key is one screen. The page moves there slowly enough to see the blink.
 const ride = { on: false, y: 0 };
 function step(d) {
-  const i = clamp(Math.round(spot()) + d, 0, secs.length - 1); if (ride.on || jump.k > 0.02 || Math.abs(tops[i] - scrollY) < 4) return; if (calm) { jumpTo(tops[i]); return; }
+  const i = clamp(Math.round(spot()) + d, 0, secs.length - 1); if (ride.on || Math.abs(tops[i] - scrollY) < 4) return; if (calm) { jumpTo(tops[i]); return; }
   ride.on = true; ride.y = scrollY; root.style.scrollSnapType = 'none'; gsap.to(ride, { y: tops[i], duration: 1.15, ease: 'sine.inOut', onUpdate: () => jumpTo(ride.y), onComplete: () => { root.style.scrollSnapType = ''; ride.on = false; } });
 }
 let pull = 0, wheelAt = -9, wheelSize = 0, spent = false;
@@ -180,7 +178,7 @@ const deep = /^#(work\/.+|recruiter|contact|wall|ask|ask-tailix|endurance-recove
 function arrive() { // wherever the link pointed
   const h = location.hash; root.classList.add('up'); if (!deep) return; const m = h.match(/^#work\/(.+)$/); if (m) { inside.open(decodeURIComponent(m[1])); return; } if (h === '#ask') { ask.open(); return; } const n = document.getElementById(h.slice(1)); if (n?.classList.contains('s')) jumpTo(n.offsetTop);
 }
-function later() { if (!stage) return; (async () => { for (const n of ['cat', 'horse', 'lens']) await stage.load(n, big).catch(() => {}); for (const n of ['headlight', 'siren', 'camel', 'button', 'dog']) await stage.load(n, rest).catch(() => {}); dirty = true; })(); ['eye', 'lens', 'thing', 'scene'].forEach((p, i) => setTimeout(() => { try { stage.warm(p); } catch { /* shown when used */ } }, 300 + i * 160)); }
+function later() { if (!stage) return; (async () => { for (const n of ['cat', 'horse', 'lens', 'headlight', 'siren', 'camel', 'button', 'dog']) { await stage.load(n, n in { cat: 1, horse: 1, lens: 1 } ? big : rest).catch(() => {}); dirty = true; } })(); ['eye', 'lens', 'thing', 'scene'].forEach((p, i) => setTimeout(() => { try { stage.warm(p); } catch { /* shown when used */ } }, 300 + i * 160)); }
 const rise = (d = 0) => { if (calm) return; gsap.fromTo('.hero h1 span', { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.75, ease: 'power3.out', stagger: 0.075, delay: d, clearProps: 'all' }); gsap.fromTo('.hero .say > p, .hero .do, .hero .cue, header.top > *, .ask-open', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.06, delay: d + 0.28, clearProps: 'all' }); };
 
 async function open() {
@@ -197,7 +195,7 @@ async function open() {
   // the circle was the ring around an eye
   const r = ring(), svg = boot.querySelector('svg'), dark = boot.querySelector('circle'); boot.style.background = 'none'; tip.style.animation = 'none'; tip.style.opacity = 1;
   const tl = gsap.timeline({ onComplete: end }); dark.style.opacity = 0;
-  tl.to(arc, { attr: { 'stroke-width': r * 0.2 }, duration: 0.62, ease: 'power3.inOut' }, 0).to(svg, { scaleX: 1.04, scaleY: 0.96, y: r * 0.047, transformOrigin: '0 0', duration: 0.62, ease: 'power3.inOut' }, 0).to(intro, { expo: 1, duration: 1.0, ease: 'power1.in' }, 0.38).to(svg, { opacity: 0, duration: 0.55, ease: 'power1.inOut' }, 0.62)
+  tl.to(arc, { strokeWidth: r * 0.2, duration: 0.62, ease: 'power3.inOut' }, 0).to(svg, { scaleX: 1.04, scaleY: 0.96, y: r * 0.047, transformOrigin: '0 0', duration: 0.62, ease: 'power3.inOut' }, 0).to(intro, { expo: 1, duration: 1.0, ease: 'power1.in' }, 0.38).to(svg, { opacity: 0, duration: 0.55, ease: 'power1.inOut' }, 0.62)
     .to(intro, { lid: 0.62, duration: 0.42, ease: 'power2.out' }, 1.52).to(intro, { lid: 0.72, duration: 0.18 }, 1.98).to(intro, { lid: 0, duration: 0.3, ease: 'power3.out' }, 2.18).to(intro, { pupil: 1, duration: 0.7 }, 2.2)
     .set(intro, { gx: -0.42, gy: 0.05 }, 2.62).set(intro, { gx: 0.36, gy: 0.02 }, 3.02).set(intro, { gx: 0, gy: 0 }, 3.4).add(() => eyes.falcon.blink(now()), 3.62).to(tip, { opacity: 0, duration: 0.3 }, 3.4)
     .to(intro, { cam: 1, duration: 1.0, ease: 'power3.inOut' }, 3.72).add(() => { root.classList.add('up'); rise(0.1); }, 4.05);
@@ -205,4 +203,4 @@ async function open() {
   ['pointerdown', 'keydown', 'wheel'].forEach((n) => addEventListener(n, cut, { once: true, passive: true })); if (skip) cut();
 }
 open();
-if (import.meta.env.DEV || q.has('debug')) window.__site = { stage, intro, dive, jump, eyes, spot, goTo, inside, ask, get quality() { return quality; } };
+if (import.meta.env.DEV || q.has('debug')) window.__site = { stage, intro, dive, jump, eyes, spot, goTo, inside, ask, get quality() { return pace.quality; } };
