@@ -66,6 +66,13 @@ main {
 .hero-ui button {
   pointer-events: auto;
 }
+/* everything but the name is gone first: the name flies past the camera (name.js) */
+.hero-ui .tagline,
+.hero-ui .hero-now,
+.hero-ui .ctas,
+.hero-ui .hero-note {
+  filter: opacity(var(--rest, 1));
+}
 .hero-ui.off a,
 .hero-ui.off button {
   pointer-events: none;

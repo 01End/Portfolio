@@ -35,6 +35,45 @@
 .ask-form input::placeholder {
   color: var(--ink-3);
 }
+.ask-form {
+  position: relative;
+}
+.ask-form.flying input {
+  color: transparent;
+}
+/* the question's tokens in the air (flight.js) */
+.flight {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 0;
+  pointer-events: none;
+}
+.tk {
+  --on: 0;
+  position: absolute;
+  top: 0;
+  margin: -0.78em 0 0 -5px;
+  padding: 0.02em 5px;
+  line-height: 1.5;
+  white-space: pre;
+  color: #fff;
+  background: rgb(225 6 0 / var(--on));
+  will-change: transform;
+}
+.tk.b {
+  background: rgb(78 78 90 / var(--on));
+}
+.node.node.hold i {
+  border-color: var(--line-2);
+  background: var(--bg);
+}
+.node.node.hold::after {
+  background: var(--line-2) !important;
+}
+.node.node.hold span {
+  opacity: 0;
+}
 .send {
   flex: none;
   width: 64px;

@@ -31,7 +31,7 @@ export function initWork({ projects, featured, openSheet, reduced }) {
     const pic = el('span', 'row-pic'); pic.setAttribute('aria-hidden', 'true');
     if (cover) { const im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = cover; pic.append(im); } else { const c = el('canvas'); c.width = 640; c.height = 560; pic.append(c); covers.push({ c, art, li, near: false, drawn: false }); }
     b.append(pic, el('span', 'row-title', p.short || p.title), el('span', 'row-line', p.tagline), el('span', 'row-kpi', kpi), el('span', 'row-org', `${p.org ? `${p.org.replace(' · ', ', ')}, ` : ''}${p.year}`));
-    b.addEventListener('click', () => { hide(); openSheet(p.id); });
+    b.addEventListener('click', () => { const seen = peek.classList.contains('on') ? peek.getBoundingClientRect() : null; hide(); openSheet(p.id, seen); });
     b.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse') return;
       img.hidden = !cover; cv.hidden = !!cover; if (cover) img.src = cover;

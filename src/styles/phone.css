@@ -339,6 +339,9 @@
     align-items: flex-end;
     padding: var(--top) var(--gut-r) calc(var(--tab) + 18px) var(--gut);
   }
+  .chap-0 .chap-in {
+    padding-bottom: calc(var(--tab) + 22px);
+  }
   .chap-org {
     margin-bottom: 6px;
     font-size: 15px;
@@ -480,6 +483,15 @@
   }
 
   /* ---- about: the cut stays, the words get smaller ---- */
+  .cut {
+    height: 190vh;
+  }
+  .cut-half p {
+    font-size: min(23vw, 30svh);
+    line-height: 0.88;
+    white-space: normal;
+    width: min-content;
+  }
   .split {
     padding-block: 64px 44px;
   }

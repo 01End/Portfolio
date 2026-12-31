@@ -5,7 +5,7 @@
 // each chapter's big number in step with its picture.
 // ------------------------------------------------------------------
 import { chapters } from '../data/chapters.js';
-import { readRange, HELLO_W } from './shapes.js';
+import { readRange, HELLO_W, WORD_W } from './shapes.js';
 import { look } from './look.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -16,7 +16,7 @@ export const featuredIds = chapters.map((c) => c.id);
 
 export function initStory({ projects, openSheet }) {
   const story = document.getElementById('story'), contact = document.getElementById('contact'), stage = document.getElementById('stage');
-  const items = [{ node: document.getElementById('story-intro'), shape: 'grid' }];
+  const items = [{ node: document.getElementById('story-intro'), shape: 'word' }];
 
   chapters.forEach((c) => {
     const p = projects.find((q) => q.id === c.id);
@@ -62,6 +62,9 @@ export function initStory({ projects, openSheet }) {
     }
     const s = Math.min((W * 0.52) / 9.6, (H * 0.8) / 9.4);
     const o = { x: W * 0.7, y: H * 0.52, s, dot: s * 0.128 };
+    if (shape === 'word') { // from edge to edge
+      o.s = (narrow ? W * 0.9 : Math.min(W * 0.9, H * 2.1)) / WORD_W; o.dot = o.s * (narrow ? 0.17 : 0.118); o.x = W / 2; o.y = H * (narrow ? 0.37 : 0.44);
+    }
     if (shape === 'hello') { // the greeting: right-aligned above "Say hello.", clear of the nav
       o.s = (narrow ? W * 0.86 : Math.min(W * 0.52, H * 0.86)) / HELLO_W; o.dot = o.s * 0.115;
       o.x = narrow ? W * 0.5 : W * 0.955 - (HELLO_W * o.s) / 2; o.y = narrow ? H * 0.29 : H * 0.34;

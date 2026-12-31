@@ -6,17 +6,40 @@
 import { renderFlow } from './flow.js';
 import { drawArt, ARTS } from './art.js';
 import { drawer, phone } from './drawer.js';
+import gsap from 'gsap';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function initSheet({ projects, site, lenis, reduced }) {
+export function initSheet({ projects, site, lenis, reduced, calm = reduced }) {
   const base = import.meta.env.BASE_URL;
   const profile = (site.socials.find((s) => s.short === 'gh') || {}).url;
   const dlg = el('dialog', 'sheet day');
   dlg.setAttribute('aria-labelledby', 'sheet-title');
   document.body.append(dlg);
   const shut = drawer(dlg, { still: reduced });
-  let flow = null, art = null, raf = 0, from = null;
+  let flow = null, art = null, raf = 0, from = null, flying = null, spot = [innerWidth / 2, innerHeight / 2];
+  window.addEventListener('pointerdown', (e) => { spot = [e.clientX, e.clientY]; }, { capture: true, passive: true });
+
+  // The cover comes from where you pressed: out of the picture that follows the pointer over the list, or out of the
+  // point itself, and lands in the write-up while that opens behind it. Both draw the same moment, so nobody sees the swap.
+  function fly(source) {
+    const vis = dlg.querySelector('.sheet-art'), box = dlg.querySelector('.sheet-in');
+    if (calm || phone.matches || !vis || !HTMLElement.prototype.showPopover) return false;
+    dlg.classList.add('flown');
+    const to = vis.getBoundingClientRect(), s = source?.width > 20 ? source : { left: spot[0] - 32, top: spot[1] - 20, width: 64, height: 40 }, still = vis.querySelector('img');
+    const c = still ? still.cloneNode() : el('canvas'); c.className = 'cover'; c.setAttribute('aria-hidden', 'true'); if (!still) { c.width = 720; c.height = 450; }
+    c.popover = 'manual'; document.body.append(c); c.showPopover();
+    const paint = () => { if (art && !still) drawArt(c.getContext('2d'), art.kind, performance.now() / 1000, c.width, c.height); };
+    vis.style.visibility = 'hidden'; paint();
+    const land = () => { flying = null; vis.style.visibility = ''; c.remove(); dlg.classList.remove('flown'); gsap.set([dlg, ...box.querySelectorAll('.sheet-head h2, .sheet-tag, .sheet-nums > div, .sheet-text > section, .sheet-in > section, .sheet-links, .sheet-nav')], { clearProps: 'clipPath,transform,opacity' }); };
+    const tl = gsap.timeline({ onUpdate: paint, onComplete: land });
+    tl.fromTo(dlg, { clipPath: 'inset(0% 0% 0% 100%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.75, ease: 'power4.inOut' }, 0)
+      .fromTo(c, { left: s.left, top: s.top, width: s.width, height: s.height }, { left: to.left, top: to.top, width: to.width, height: to.height, duration: 0.95, ease: 'power3.inOut' }, 0)
+      .from(box.querySelectorAll('.sheet-head h2, .sheet-tag'), { y: 70, opacity: 0, duration: 0.8, ease: 'power4.out', stagger: 0.08 }, 0.45)
+      .from(box.querySelectorAll('.sheet-nums > div, .sheet-text > section, .sheet-in > section, .sheet-links, .sheet-nav'), { y: 44, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.05 }, 0.62);
+    flying = () => { tl.kill(); land(); };
+    return true;
+  }
 
   function build(p, i) {
     const kind = ARTS.includes(p.art) ? p.art : ARTS[i % ARTS.length];
@@ -52,7 +75,8 @@ export function initSheet({ projects, site, lenis, reduced }) {
   }
   function loop(now) { raf = 0; if (!dlg.open || !art || reduced) return; drawArt(art.c.getContext('2d'), art.kind, now / 1000, art.c.width, art.c.height); raf = requestAnimationFrame(loop); }
 
-  function open(id) {
+  function open(id, source) {
+    flying?.();
     const i = projects.findIndex((p) => p.id === id);
     if (i < 0) return;
     const fresh = !dlg.open;
@@ -60,11 +84,11 @@ export function initSheet({ projects, site, lenis, reduced }) {
     const close = build(projects[i], i);
     if (fresh) { dlg.showModal(); lenis?.stop(); }
     close.focus({ preventScroll: true });
-    dlg.scrollTop = 0;
+    dlg.scrollTop = 0; if (fresh) fly(source);
     history.replaceState(null, '', `#work/${id}`);
     if (!raf) raf = requestAnimationFrame(loop);
   }
-  dlg.addEventListener('close', () => { flow?.play(false); lenis?.start(); dlg.replaceChildren(); if (location.hash.startsWith('#work/')) history.replaceState(null, '', location.pathname + location.search); from?.focus?.({ preventScroll: true }); });
+  dlg.addEventListener('close', () => { flying?.(); flow?.play(false); lenis?.start(); dlg.replaceChildren(); if (location.hash.startsWith('#work/')) history.replaceState(null, '', location.pathname + location.search); from?.focus?.({ preventScroll: true }); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); });
   const read = () => { const m = location.hash.match(/^#work\/(.+)$/); if (m) open(decodeURIComponent(m[1])); };
   window.addEventListener('hashchange', read);

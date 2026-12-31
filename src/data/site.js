@@ -46,6 +46,7 @@ export const site = {
   // The page cut in two: what a model decides, and what code owns. Every row is one project
   // (`id` in projects.json) and opens its write-up, so each claim has to be true there.
   split: {
+    question: 'Who decides?', // fills the screen on the way in, and is cut in half (cut.js)
     model: 'The model decides what it’s good at.',
     code: 'Code owns the rest.',
     rows: [

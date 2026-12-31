@@ -542,8 +542,20 @@ dialog.rv[open] {
     opacity: 0;
   }
 }
-.still dialog[open] {
+.still dialog[open],
+dialog.flown[open] {
   animation: none;
+}
+.cover { /* a project's picture on its way into the write-up (sheet.js) */
+  position: fixed;
+  inset: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: cover;
+  background: #050507;
+  pointer-events: none;
 }
 .sheet-in,
 .rv-in {

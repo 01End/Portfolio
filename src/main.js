@@ -38,6 +38,8 @@ import { initCamUI } from './js/camui.js';
 import { initRecruiter } from './js/recruiter.js';
 import { cam } from './js/camera.js';
 import { initSplit } from './js/split.js';
+import { initCut } from './js/cut.js';
+import { initName } from './js/name.js';
 import { initAsk } from './js/ask.js';
 import { initReveals } from './js/reveals.js';
 import { buildKnowledge, nameWords } from './js/knowledge.js';
@@ -52,6 +54,8 @@ import { initYourName } from './js/lab/your-name.js';
 // the static version (no moonrise, no smooth scroll, no reveals).
 const reduced = new URLSearchParams(location.search).get('motion') === '0';
 document.documentElement.classList.toggle('still', reduced);
+// the big scenes (the cut, the letters, the tokens, the flying covers) also stand down for a system that asks for less motion
+const calm = reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The sticky stage changes page height after load; always open at the top.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -60,7 +64,7 @@ window.scrollTo(0, 0);
 renderContent(site);
 initLook();
 const { lenis, scrollToHash, crossing } = initSmoothScroll(reduced);
-const sheet = initSheet({ projects, site, lenis, reduced });
+const sheet = initSheet({ projects, site, lenis, reduced, calm });
 initWork({ projects, featured: featuredIds, openSheet: sheet.open, reduced });
 initRoad({ site, projects, openSheet: sheet.open });
 const story = initStory({ projects, openSheet: sheet.open });
@@ -88,7 +92,7 @@ const dune = createDune({
 });
 const noDune = () => { document.documentElement.classList.add('no-dune'); learning.quiet(); };
 if (!dune) noDune();
-initStage({ dune, reduced, story, projects });
+initStage({ dune, reduced, story, projects, letters: initName({ calm }) });
 initNav({ story });
 
 // raising your hand on camera scrolls to the questions
@@ -97,11 +101,12 @@ const eyeBtn = document.getElementById('eye-btn');
 eyeBtn.addEventListener('click', () => (cam.state === 'on' ? cam.stop() : cam.start()));
 cam.on((type) => { if (type === 'state') eyeBtn.querySelector('span').textContent = cam.state === 'on' ? 'Stop following my head' : cam.state === 'loading' ? 'Starting…' : 'Look around with my head'; });
 
-initSplit({ split: site.split, projects, openSheet: sheet.open, reduced });
+initSplit({ split: site.split, projects, openSheet: sheet.open });
+initCut({ question: site.split.question, calm });
 const name = `${site.firstName} ${site.lastName}`.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 // on Vercel the function sits next to the page; GitHub Pages asks the Vercel one; a dev server has none and quotes instead
 const asks = !site.askEndpoint || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? null : (location.hostname.endsWith('.github.io') ? site.askHome : '') + site.askEndpoint;
-initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, ignore: nameWords(site) });
+initAsk({ passages: buildKnowledge(site, projects), evalSet, name, endpoint: asks, reduced, calm, ignore: nameWords(site) });
 const lab = { earth: initEarth({ reduced, endpoint: asks }), sums: initSums({ reduced }), name: initYourName({ reduced }) };
 initRoom({ reduced });
 initReveals(reduced);

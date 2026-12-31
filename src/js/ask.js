@@ -7,6 +7,8 @@
 // ------------------------------------------------------------------
 import { phone } from './drawer.js';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { createFlight } from './flight.js';
 import { buildIndex, runEval, buildPrompt, excerpt, MIN_COS } from './knowledge.js';
 import { countTokens, loadTokenizer } from './tokenizer.js';
 
@@ -16,7 +18,8 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 const fmtMs = (ms) => (ms < 0.1 ? '<0.1\u00a0ms' : ms < 1000 ? ms.toFixed(ms < 10 ? 1 : 0) + '\u00a0ms' : (ms / 1000).toFixed(2) + '\u00a0s');
 const STEPS = [['tok', 'Tokenize'], ['search', 'Search'], ['rank', 'Rank'], ['prompt', 'Prompt'], ['gen', 'Answer'], ['verify', 'Verify']];
 
-export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [] }) {
+export function initAsk({ passages, evalSet, name, endpoint, reduced, calm = reduced, ignore = [] }) {
+  const flight = createFlight({ calm });
   const index = buildIndex(passages, { ignore });
   const pipe = $('pipe');
   STEPS.forEach(([k, label]) => { const n = el('div', 'node'); n.dataset.k = k; n.append(el('i'), el('b', null, label), el('span', null, '')); pipe.append(n); });
@@ -43,7 +46,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
       bar('Meaning', r.cs[i], maxC, 'c');
       card.append(top, bars);
       box.append(card);
-      if (!reduced) gsap.from(card, { y: 30, opacity: 0, duration: 0.6, delay: rank * 0.08, ease: 'power3.out' });
+      if (!calm && phone.matches) gsap.from(card, { y: 30, opacity: 0, duration: 0.6, delay: rank * 0.08, ease: 'power3.out' });
     });
   }
   // the same citations however the model writes them: 【a】 and [a, b] become [a][b], and one that follows the full stop moves in front of it
@@ -84,7 +87,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     return { cites, bad, uncited };
   }
 
-  let lastPrompt = '';
+  let lastPrompt = '', lastQ = '';
   function prepare(q) {
     STEPS.forEach(([k]) => setNode(k, '', ''));
     const t0 = performance.now();
@@ -95,7 +98,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     setNode('rank', 'on', r.evidence.ok ? `Top ${r.top.length}` : 'Weak evidence');
     const top = r.top.map((i) => passages[i]);
     const prompt = buildPrompt(name, q, top);
-    lastPrompt = prompt;
+    lastPrompt = prompt; lastQ = q;
     setNode('prompt', 'on', `${countTokens(prompt)} tokens`);
     $('prompt-pre').textContent = prompt;
     $('prompt-sum').textContent = `The exact prompt, about ${countTokens(prompt)} tokens`;
@@ -126,8 +129,9 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     ctl?.abort();
     const a = prepare(q);
     $('checks').replaceChildren();
-    if (!endpoint) { extractive(a, 'These are the best-matching sentences, word for word. No language model wrote them, so nothing here is invented.'); return; }
-    if (!a.r.evidence.ok) { extractive(a, 'Nothing in the portfolio matches, so no model call was made.'); return; }
+    if (!endpoint) { extractive(a, 'These are the best-matching sentences, word for word. No language model wrote them, so nothing here is invented.'); flight.play({ all: true }); return; }
+    if (!a.r.evidence.ok) { extractive(a, 'Nothing in the portfolio matches, so no model call was made.'); flight.play({ all: true }); return; }
+    flight.play({ all: false });
     const my = (ctl = new AbortController());
     pipe.classList.add('run');
     $('ask-go').disabled = true;
@@ -177,6 +181,8 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
     setNode('gen', '', 'Press the arrow');
     $('answer').replaceChildren(el('span', 'wait', 'The search already ran for this question. Press the arrow to get the answer, with citations you can check.'));
   } else ask($('ask-q').value);
+  // it plays when it is first seen, not while nobody is looking
+  if (!calm) { flight.arm(); let asked = false; $('ask-form').addEventListener('submit', () => { asked = true; }, { capture: true }); ScrollTrigger.create({ trigger: '#ask-form', start: 'top 66%', once: true, onEnter: () => { if (!asked) flight.play({ all: true }); } }); }
 
   // the assistant's own test set, run on every page load
   const ev = runEval(index, evalSet);
@@ -187,6 +193,7 @@ export function initAsk({ passages, evalSet, name, endpoint, reduced, ignore = [
 
   loadTokenizer().then(() => {
     if (!lastPrompt) return;
+    node('tok').querySelector('span').textContent = `${countTokens(lastQ)} tokens`;
     $('prompt-sum').textContent = `The exact prompt, about ${countTokens(lastPrompt)} tokens`;
     node('prompt').querySelector('span').textContent = `${countTokens(lastPrompt)} tokens`;
   });

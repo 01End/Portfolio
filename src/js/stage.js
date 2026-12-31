@@ -21,7 +21,7 @@ const $ = (id) => document.getElementById(id);
 
 const DIVE = 0.47; // the share of the stage spent flying into the robot's eye
 
-export function initStage({ dune, reduced, story, projects }) {
+export function initStage({ dune, reduced, story, projects, letters }) {
   const stage = $('stage'), view = $('stage-view'), canvas = $('gl');
   // on a phone: the part of the screen that is left for the network, from the headline down to the controls
   let band = null; const clearBand = () => { const h = $('network'), p = document.querySelector('.net-panel'); band = !phone.matches ? null : sideways() ? [h.offsetTop + h.offsetHeight + 4, p.offsetTop + p.offsetHeight - 8, p.offsetLeft] : [h.offsetTop + h.offsetHeight + 6, p.offsetTop - 6, innerWidth]; }; new ResizeObserver(clearBand).observe($('net-ui')); new ResizeObserver(clearBand).observe(document.querySelector('.net-panel')); document.fonts?.ready.then(clearBand);
@@ -43,10 +43,11 @@ export function initStage({ dune, reduced, story, projects }) {
   };
   function applyUI(p) {
     const heroOut = smooth(0.01, 0.13, p), netIn = smooth(DIVE + 0.01, 0.57, p);
-    heroUI.style.opacity = String(1 - heroOut); if (dune) dune.M.out = 1 - heroOut;
-    heroUI.style.transform = `translateY(${heroOut * 60}px)`;
+    const flying = letters?.active; // the name goes past the camera letter by letter; without letters it all slides away
+    heroUI.style.opacity = String(1 - (flying ? smooth(0.1, 0.16, p) : heroOut)); if (dune) dune.M.out = 1 - heroOut;
+    heroUI.style.transform = flying ? '' : `translateY(${heroOut * 60}px)`; if (flying) { letters.dive(clamp(p / 0.16, 0, 1)); heroUI.style.setProperty('--rest', (1 - smooth(0.015, 0.085, p)).toFixed(3)); }
     heroUI.classList.toggle('off', heroOut > 0.4);
-    heroUI.style.visibility = heroOut > 0.98 ? 'hidden' : '';
+    heroUI.style.visibility = p > 0.165 ? 'hidden' : '';
     cue.style.opacity = String(1 - heroOut);
     // the controls bow out before the neurons leave and the background turns
     const leave = smooth(0.84, 0.91, p), on = netIn * (1 - leave);

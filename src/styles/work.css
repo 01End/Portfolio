@@ -13,7 +13,18 @@
   height: 130vh;
 }
 .chap-0 {
-  height: 86vh;
+  height: 125vh;
+}
+.chap-0 .chap-in {
+  align-items: flex-end;
+  padding-bottom: calc(clamp(30px, 6vh, 64px) + env(safe-area-inset-bottom, 0px));
+}
+html:not(.no-gl) .work-h { /* the neurons write it (shapes.js) */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 .chap-in {
   position: sticky;
@@ -91,11 +102,8 @@
   pointer-events: auto;
 }
 @media (max-width: 899px) {
-  .chap {
+  .chap:not(.chap-0) {
     height: 135vh;
-  }
-  .chap-0 {
-    height: 105vh;
   }
   .chap-in {
     align-items: flex-end;
@@ -216,6 +224,12 @@
   text-align: right;
 }
 @media (hover: hover) {
+  .rows:has(.row:hover) .row:not(:hover) {
+    opacity: 0.32;
+  }
+  .row {
+    transition: opacity 0.25s;
+  }
   .row:hover::before {
     transform: none;
   }
@@ -537,9 +551,63 @@
 }
 
 /* ---- about -------------------------------------------------------- */
-/* the page cut in two. --in: how far the red half has come in from the right */
+/* the way in: a question the size of the screen, cut in half (cut.js) */
+.cut {
+  position: relative;
+  height: 210vh;
+}
+.cut-view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+}
+.cut-half {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.cut-half.l {
+  clip-path: inset(0 50% 0 0);
+}
+.cut-half.r {
+  clip-path: inset(0 0 0 50%);
+}
+.cut-half.w {
+  --shut: 50%;
+  clip-path: inset(0 var(--shut) 0 50%);
+  background: var(--red);
+  color: #fff;
+}
+.cut-half p {
+  font-family: var(--f-display);
+  font-weight: 640;
+  font-stretch: 104%;
+  font-size: min(15.6vw, 46vh);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  text-align: center;
+  white-space: nowrap;
+  will-change: transform;
+}
+.cut-half p div {
+  will-change: transform;
+}
+.cut-blade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--red);
+  transform-origin: top;
+}
+
+/* the page cut in two */
 .split {
-  --in: 1;
   --half: max(var(--gut), calc((100vw - 1520px) / 2 + var(--gut)));
   position: relative;
   overflow: clip;
@@ -552,10 +620,6 @@
   z-index: -1;
   inset: 0 0 0 50%;
   background: var(--red);
-}
-.split::before,
-.split .code {
-  transform: translateX(calc((1 - var(--in)) * 50vw));
 }
 .split-h,
 .split-row {

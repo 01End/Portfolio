@@ -69,6 +69,32 @@ function grid(activity) {
   } };
 }
 
+// ---- 1b. the first thing they do with their freedom: write, right across the screen ---
+export const WORD_W = 10;
+function word(text, activity) {
+  const o = blank(), half = Math.ceil(text.length / 2);
+  // every line is stretched to the full width, so a word in two rows is a block
+  const paint = (rows) => (g, S) => {
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let y = S * 0.06;
+    rows.forEach((r) => { g.font = '800 100px "Archivo Variable"'; const px = (92 * S) / g.measureText(r).width; g.font = `800 ${px}px "Archivo Variable"`; const m = g.measureText(r); y += m.actualBoundingBoxAscent; g.fillText(r, S / 2, y); y += m.actualBoundingBoxDescent + S * 0.045; });
+  };
+  let sets = null;
+  const build = () => { sets = [[text], [text.slice(0, half), text.slice(half)]].map((rows) => {
+    const pts = byColumn(halftone(paint(rows), N, 11, 6)), xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), my = (Math.min(...ys) + Math.max(...ys)) / 2, k = WORD_W / (x1 - x0);
+    return pts.map((p) => ({ x: (p.x - (x0 + x1) / 2) * k, y: (p.y - my) * k }));
+  }); };
+  build();
+  document.fonts?.load('800 100px "Archivo Variable"', text).then(build).catch(() => {});
+  return { ...o, update(u, t) {
+    const a = activity(), pts = sets[innerWidth < 900 && innerWidth < innerHeight * 1.3 ? 1 : 0];
+    for (let i = 0; i < N; i++) {
+      const p = pts[i], v = a[i], w = Math.sin(p.x * 0.9 - t * 1.5);
+      o.x[i] = p.x; o.y[i] = p.y + 0.035 * w; o.z[i] = 0.3 * w;
+      o.c[i] = v > 0.35 ? RED : INK; o.s[i] = 0.92 + 0.3 * Math.min(1, v);
+    }
+  } };
+}
+
 // ---- 2. the horse: it runs with the gait it learned in the lab ---------
 function horse(range) {
   const o = blank(), dots = horseDots(N).sort((a, b) => a.r - b.r), xy = new Float64Array(N * 2);
@@ -221,6 +247,7 @@ export function createShapes({ projects, activity }) {
   const metric = (id, key) => { const p = projects.find((q) => q.id === id); const m = (p?.metrics || []).find((x) => x.k === key); return readRange(m?.v); };
   return {
     grid: grid(activity),
+    word: word('WORK', activity),
     horse: horse(metric('endurance-recovery', 'at-risk caught')),
     building: building(metric('fire-smoke', 'precision')),
     search: search(),

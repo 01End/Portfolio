@@ -5,7 +5,7 @@
 // ------------------------------------------------------------------
 import { look } from './look.js';
 
-const LINKS = { work: ['work', 'more'], about: ['about', 'road'], ask: ['ask'], lab: ['lab', 'earth', 'sums', 'your-name'], contact: ['contact'] };
+const LINKS = { work: ['work', 'more'], about: ['cut', 'about', 'road'], ask: ['ask'], lab: ['lab', 'earth', 'sums', 'your-name'], contact: ['contact'] };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function initNav({ story }) {
@@ -25,9 +25,9 @@ export function initNav({ story }) {
     const end = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
     const cur = end ? 'contact' : Object.keys(LINKS).find((k) => LINKS[k].includes(under.id)) || '';
     if (cur !== here) { here = cur; links.forEach((a) => { if (a.hash === `#${cur}`) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
-    if (cur) { const r = LINKS[cur].map((id) => document.getElementById(id).getBoundingClientRect()), top = r[0].top; nav.style.setProperty('--read', (end ? 1 : clamp((34 - top) / Math.max(1, Math.max(...r.map((q) => q.bottom)) - top), 0, 1)).toFixed(3)); }
+    if (cur) { const r = LINKS[cur].map((id) => document.getElementById(id)).filter((n) => !n.hidden).map((n) => n.getBoundingClientRect()), top = r[0].top; nav.style.setProperty('--read', (end ? 1 : clamp((34 - top) / Math.max(1, Math.max(...r.map((q) => q.bottom)) - top), 0, 1)).toFixed(3)); }
     const beside = at(innerHeight * clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight), 0.03, 0.97)); // the section the scrollbar's thumb is over
-    document.documentElement.classList.toggle('over-red', beside?.id === 'about' || beside?.dataset.tone === 'red');
+    document.documentElement.classList.toggle('over-red', ['cut', 'about'].includes(beside?.id) || beside?.dataset.tone === 'red');
     if (tabs.offsetParent !== null || tabs.offsetHeight) line(end);
   }
   // the red line grows while you are on the way to the work, stays under the section you are in, and

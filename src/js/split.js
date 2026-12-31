@@ -1,14 +1,11 @@
 // ------------------------------------------------------------------
 // About: the page is cut in two. On the left what the model decides, on the
 // right, in red, what code owns; every row is one project and opens its
-// write-up. The red half slides in as the section is reached (--in, 0 to 1:
-// work.css). Without motion, or without scripts for it, it is simply there.
+// write-up. The question that is cut in two just above it is cut.js.
 // ------------------------------------------------------------------
-import gsap from 'gsap';
-
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-export function initSplit({ split, projects, openSheet, reduced }) {
+export function initSplit({ split, projects, openSheet }) {
   const sec = document.getElementById('about'), rows = document.getElementById('split-rows');
   document.getElementById('split-m').textContent = split.model;
   document.getElementById('split-c').textContent = split.code;
@@ -20,5 +17,4 @@ export function initSplit({ split, projects, openSheet, reduced }) {
     c.append(el('span', 'sr-only', '. Code: '), el('span', 'split-say', r.code));
     b.append(m, c); b.addEventListener('click', () => openSheet(p.id)); li.append(b); rows.append(li);
   });
-  if (!reduced) gsap.fromTo(sec, { '--in': 0 }, { '--in': 1, ease: 'power2.out', scrollTrigger: { trigger: sec, start: 'top 80%', end: 'top 12%', scrub: true } });
 }
