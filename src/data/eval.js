@@ -1,12 +1,12 @@
 // ============================================================
-//  ASSISTANT EVAL SET — questions a recruiter might ask, each
-//  labelled with the passage id(s) that answer it. The site runs
-//  all of them against three retrievers on every page load and
-//  publishes the misses. Ids come from src/js/knowledge.js:
-//    profile, about-N, contact, s-<skill group>, p-<project id>,
-//    t-N (timeline, once filled in) / experience, m-digits, m-assistant
-//  A trailing * matches by prefix. Add a question whenever you
-//  add content; do not tune questions to make the score go up.
+//  ASSISTANT TEST SET: questions a recruiter might ask, each
+//  labelled with the passage id(s) that answer it. `npm run
+//  verify` runs them against the search the site really uses.
+//  Ids come from src/js/knowledge.js: profile, about-N, contact,
+//  s-<skill group>, p-<project id>, t-N (timeline), m-assistant,
+//  m-eyes, m-stare. A trailing * matches by prefix. Add a question
+//  whenever you add content; do not tune questions to make the
+//  score go up.
 // ============================================================
 
 export const evalSet = [
@@ -20,7 +20,7 @@ export const evalSet = [
   ['Has he done computer vision?', ['p-fire-smoke', 'p-tailix-photo-search', 's-machine-learning']],
   ['Has Ahmed worked with horse racing data?', ['p-endurance-recovery']],
   ['What was the ROC-AUC of the risk classifier?', ['p-endurance-recovery']],
-  ['How does he avoid data leakage?', ['p-customer-value', 'p-endurance-recovery', 'about-4']],
+  ['How does he avoid data leakage?', ['p-endurance-recovery', 'about-4']],
   ['Has he used Kafka in production?', ['p-alarm-intelligence', 's-backend-mlops']],
   ['How does he explain model predictions to users?', ['p-alarm-intelligence']],
   ['What does he work on at Mekdam?', ['about-3', 't-2']],
@@ -30,7 +30,8 @@ export const evalSet = [
   ['What did he study, and where?', ['t-4']],
   ['Which vector databases has he used?', ['s-ai-llms', 's-code-data', 'p-tailix-search']],
   ['Does he know Java?', ['s-code-data', 'p-ask-tailix', 'about-2']],
-  ['How many parameters does the digit model have?', ['m-digits']],
+  ['How were the animal eyes made?', ['m-eyes']],
+  ['Does the staring contest record my video?', ['m-stare']],
   ["How does this site's search work?", ['m-assistant']],
   ['Is he looking for a job?', ['profile']],
   ['How can I contact him?', ['contact']],

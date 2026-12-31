@@ -1,253 +1,37 @@
 <!doctype html>
-<html lang="en" data-look="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>The lab: robots and networks, by Ahmed Khaled</title>
-    <meta name="description" content="Robots that teach themselves to walk, a neural network you can look inside, a satellite map you train yourself, and a small transformer that spells names in Arabic. All of it runs in your browser." />
-    <meta property="og:title" content="The lab, by Ahmed Khaled" />
-    <meta property="og:description" content="Robots that teach themselves to walk, in your browser, while you watch." />
+    <title>Don’t blink. A staring contest with a falcon</title>
+    <meta name="description" content="You against a falcon. Your camera watches your eyes, on your own device. The first to blink loses. Made by Ahmed Khaled, AI engineer in Doha." />
+    <meta property="og:title" content="Don’t blink." />
+    <meta property="og:description" content="A staring contest with a falcon. The first to blink loses." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://01end.github.io/Portfolio/lab.html" />
-    <meta property="og:site_name" content="Ahmed Khaled, AI Engineer" />
     <meta property="og:image" content="https://01end.github.io/Portfolio/og-lab.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="The lab, by Ahmed Khaled" />
-    <meta name="twitter:description" content="Robots that teach themselves to walk, in your browser, while you watch." />
     <meta name="twitter:image" content="https://01end.github.io/Portfolio/og-lab.jpg" />
     <link rel="canonical" href="https://01end.github.io/Portfolio/lab.html" />
-    <meta name="theme-color" content="#0b1230" />
+    <meta name="theme-color" content="#0b0a09" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="site.webmanifest" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Ahmed Khaled" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <script>
-      try { if (localStorage.getItem('look') === 'dark') document.documentElement.dataset.look = 'dark'; } catch (e) {}
-    </script>
+    <style>html { background: #0b0a09; }</style>
     <script type="module" src="/src/lab.js"></script>
   </head>
-  <body>
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-      <symbol id="ak-logo" viewBox="0 0 164 100"><path fill="currentColor" d="M0 100L100 0H122V42L164 0V31.11L145.11 50L164 68.89V100L122 58V100H100V31.11L31.11 100Z" /><circle cx="79.82" cy="79.82" r="15.18" fill="#ff5a1f" /></symbol>
-    </svg>
-    <a class="skip-link" href="#lab">Skip to the experiments</a>
-
-    <header class="nav" id="nav">
-      <div class="nav-in">
-        <a class="logo" href="./" aria-label="Ahmed Khaled, home"><svg aria-hidden="true"><use href="#ak-logo" /></svg></a>
-        <nav class="links" aria-label="Primary"><a href="./">Home</a><a href="#top">Robots</a><a href="#network">Network</a><a href="#lab">Experiments</a></nav>
-        <button class="look-btn" type="button" data-look-switch><i aria-hidden="true"></i></button>
-        <a class="hire" href="./#ask">Ask<span class="on-wide">&nbsp;about me</span></a>
-      </div>
-    </header>
-
-    <!-- the network's own canvas, fixed behind the page -->
-    <canvas id="gl" aria-hidden="true"></canvas>
-
-    <main id="top">
-      <!-- STAGE: robots in a desert shaped by the network's own loss; scrolling flies into the eye of one of them, where the network is -->
-      <section id="stage" data-tone="scene" aria-label="Introduction and live neural network">
-        <div class="stage-sticky" id="stage-view">
-          <canvas id="dune" aria-hidden="true"></canvas>
-          <div class="vignette" id="vignette"></div>
-
-          <div class="hero-ui" id="hero-ui">
-            <div class="hero-say">
-              <h1 id="hero-h1">The lab</h1>
-              <p class="tagline" id="tagline">Things I build after hours. These robots teach themselves to walk, in your browser, while you watch.</p>
-              <div class="ctas" id="hero-ctas">
-                <a class="btn red" href="#network"><span>Look inside a robot</span></a>
-                <a class="btn" href="#lab"><span>More experiments</span></a>
-              </div>
-            </div>
-            <div class="hero-note">
-              <canvas id="learn-strip" aria-hidden="true"></canvas>
-              <p id="dune-note"></p>
-              <div class="hero-more">
-                <button class="btn quiet" id="learn-open" type="button" aria-haspopup="dialog"><span>How it learns</span></button>
-              </div>
-            </div>
-          </div>
-
-          <div class="net-ui" id="net-ui">
-            <p class="no-gl-msg">The 3D network needs WebGL. The controls still run the model.</p>
-            <div class="net-head" id="network">
-              <h2>Watch <span class="red" id="param-count">109,386</span><br />parameters think.</h2>
-              <p>A real network, reading handwriting live in your browser. Point at any neuron to see what it looks for.</p>
-              <button class="btn quiet" id="eye-btn" type="button" title="Uses your camera to follow your head. Frames stay in your browser."><span>Look around with my head</span></button>
-            </div>
-            <div class="net-panel">
-            <div class="card pad-card">
-              <h3>Draw a digit</h3>
-              <div class="pad-wrap">
-                <canvas id="pad" width="280" height="280" aria-label="What the network sees. Draw a digit here to change it."></canvas>
-                <canvas id="pad-why" width="28" height="28" aria-hidden="true"></canvas>
-              </div>
-              <p class="why-key" id="why-key">Orange: ink here makes it <b id="why-d">more sure</b>. Blue: less sure.</p>
-              <div class="pad-tools">
-                <button class="btn small" id="pad-clear" type="button"><span>Clear</span></button>
-                <button class="btn small" id="pad-sample" type="button"><span>Next<span class="wide-only"> digit</span></span></button>
-                <button class="btn small" id="why-btn" type="button" aria-pressed="false"><span>Why?</span></button>
-              </div>
-              <div class="neurons" id="neurons-box">
-                <h3>Neurons firing hardest</h3>
-                <div class="nrow" id="nrow"></div>
-              </div>
-            </div>
-            <div class="card out-card">
-              <div class="pred"><b id="pred">–</b><span><em id="pred-conf">–</em>sure</span></div>
-              <div class="hist" id="hist"></div>
-              <p class="hist-h" id="hist-h">Pick a digit to slide your input into a real one.</p>
-              <div class="cross" id="cross" hidden><canvas id="cross-c" aria-hidden="true"></canvas><span id="cross-t"></span></div>
-              <div class="acts">
-                <button class="btn small" id="ko" type="button"><span>Break it</span></button>
-                <button class="btn small red" id="fool" type="button"><span>Fool it</span></button>
-              </div>
-              <div class="eps"><label for="eps">Attack strength</label><input id="eps" type="range" min="0.02" max="0.3" step="0.01" value="0.1" /><span id="eps-v">0.10</span></div>
-              <div class="stat-line"><span>Right on 1,000 unseen digits</span><b id="acc">–</b></div>
-              <div class="stat-line"><span id="mode-l">Neurons off</span><b id="mode-v">0 / 128</b></div>
-              <button class="btn small wide-btn" id="restore" type="button"><span>Restore</span></button>
-            </div>
-            </div>
-          </div>
-
-          <div class="labels" id="labels" aria-hidden="true"></div>
-          <div class="flash" id="flash"></div>
-          <div class="glitch" id="glitch" aria-live="polite"><span id="glitch-t"></span></div>
-          <p class="hud" aria-hidden="true"><i></i><span id="hud-l">Loading the network</span><span id="hud-m"></span></p>
-          <div class="scroll-cue" id="scroll-cue" aria-hidden="true"><i></i></div>
-        </div>
-      </section>
-
-      <!-- LAB: three things to try, one at a time (lab/room.js) -->
-      <div class="lab day" id="lab" data-tone="day">
-      <div class="lab-bar wrap" id="lab-bar" role="tablist" aria-label="Lab: three things to try">
-        <button type="button" role="tab" id="tab-earth" aria-controls="earth" aria-selected="true">Read Doha from space</button>
-        <button type="button" role="tab" id="tab-sums" aria-controls="sums" aria-selected="false" tabindex="-1">Write in the air</button>
-        <button type="button" role="tab" id="tab-your-name" aria-controls="your-name" aria-selected="false" tabindex="-1">Your name in Arabic</button>
-      </div>
-
-      <!-- 1: clean satellite pictures, teach a model to read them, then ask it -->
-      <section class="lab-earth day" id="earth" data-tone="day" role="tabpanel" aria-labelledby="tab-earth">
-        <div class="earth-head wrap">
-          <h2 class="wide"><span class="ln">It has never</span><span class="ln">seen Qatar.</span></h2>
-          <ol class="earth-steps" id="earth-steps">
-            <li><button type="button" data-step="1">Clean</button></li>
-            <li><button type="button" data-step="2">Teach</button></li>
-            <li><button type="button" data-step="3">Ask</button></li>
-          </ol>
-        </div>
-        <div class="earth-stage" id="earth-stage">
-          <canvas id="earth-c" role="img" aria-label="A model of Doha and the land around it, built from satellite pictures"></canvas>
-          <canvas id="earth-o" aria-hidden="true"></canvas>
-        </div>
-        <div class="earth-panel wrap">
-          <div class="earth-step" data-step="1">
-            <p class="on-wide">Five satellite pictures of Doha, and clouds spoiled every one of them. Move over the pictures. For each spot the five days line up from dark to bright, and the second darkest stays. Clouds never win.</p>
-            <p class="on-phone">Clouds spoiled all five pictures of Doha. Drag over them: every spot keeps its second darkest day, and clouds are never dark.</p>
-            <ol class="earth-days" id="earth-days" aria-label="The five days at this spot, from dark to bright"></ol>
-            <div class="earth-row"><button class="btn red" id="earth-clean" type="button"><span>Clean it all</span></button><p class="earth-note" id="earth-clean-say" aria-live="polite"></p></div>
-          </div>
-          <div class="earth-step" data-step="2" hidden>
-            <p id="earth-teach-say" aria-live="polite"></p>
-            <div class="earth-q">
-              <div class="earth-close"><img id="earth-close" alt="" width="200" height="200" /><i aria-hidden="true"></i></div>
-              <div class="earth-kinds" id="earth-kinds" role="group" aria-label="What is in the square?"></div>
-            </div>
-            <div class="earth-score"><b id="earth-score">0%</b><p id="earth-score-say"></p></div>
-            <div class="earth-row"><button class="btn red" id="earth-next" type="button" hidden><span>Ask your map</span></button><button class="btn" id="earth-auto" type="button"><span>Answer for me</span></button><button class="btn quiet" id="earth-forget" type="button" hidden><span>Reset</span></button></div>
-          </div>
-          <div class="earth-step" data-step="3" hidden>
-            <p>Now ask your map. A language model turns the question into a search and never sees the map. The numbers come from what you taught.</p>
-            <form class="earth-form" id="earth-form"><label class="sr-only" for="earth-in">Ask your map</label><input id="earth-in" maxlength="160" autocomplete="off" placeholder="Where are the farms?" /><button class="btn red" type="submit"><span>Ask</span></button></form>
-            <div class="earth-chips" id="earth-chips"></div>
-            <div class="earth-answer" id="earth-answer" aria-live="polite"></div>
-          </div>
-          <details class="how"><summary>How it works</summary><p id="earth-how"></p></details>
-        </div>
-      </section>
-
-      <!-- 2: write the answer in the air -->
-      <section class="lab-sums" id="sums" data-tone="dark" role="tabpanel" aria-labelledby="tab-sums" hidden>
-        <canvas id="sum-c" aria-label="Write your answer here"></canvas>
-        <div class="sums-in wrap">
-          <div class="sums-head">
-            <h2 class="wide"><span class="ln">Write the answer</span><span class="ln">in the air.</span></h2>
-            <p id="sum-lede">Quick sums against the clock. Write each answer as big as you like with your mouse or finger, or turn on your camera and write it in the air: thumb and finger together is ink, apart is not. The network from the top of this page is the judge.</p>
-            <div class="sums-btns">
-              <button class="btn red" id="sum-go" type="button"><span>Start</span></button>
-              <button class="btn" id="sum-cam" type="button"><span>Use my camera</span></button>
-            </div>
-          </div>
-          <div class="sums-play" id="sum-play" hidden>
-            <p class="sum-q" id="sum-q" aria-live="polite"></p>
-            <div class="sum-side">
-              <div class="sum-meta"><span><b id="sum-score">0</b> right</span><span class="left"><b id="sum-time">45</b> left</span></div>
-              <div class="sum-tools">
-                <button class="btn" id="sum-clear" type="button"><span>Clear</span></button>
-                <button class="btn" id="sum-again" type="button"><span>Start over</span></button>
-                <button class="btn" id="sum-end" type="button"><span>End game</span></button>
-              </div>
-            </div>
-          </div>
-          <div class="sums-coach" id="sum-coach" hidden>
-            <canvas id="coach-c" aria-hidden="true"></canvas>
-            <div>
-              <p class="coach-n" id="coach-n"></p>
-              <h3 id="coach-t" aria-live="polite"></h3>
-              <p class="coach-p" id="coach-p"></p>
-              <div class="sums-btns">
-                <button class="btn" id="coach-skip" type="button"><span>Skip the lesson</span></button>
-                <button class="btn" id="coach-stop" type="button"><span>Stop the camera</span></button>
-              </div>
-            </div>
-          </div>
-          <button class="air-go" id="air-go" type="button" hidden>Start</button>
-          <div class="sum-odds" id="sum-odds" aria-hidden="true"></div>
-          <ul class="sum-legend" id="sum-legend" aria-label="How to write in the air">
-            <li><canvas data-hand="pinch"></canvas>Fingers together: write</li>
-            <li><canvas data-hand="apart"></canvas>Fingers apart: move</li>
-            <li><canvas data-hand="open"></canvas>Open hand, still: clear</li>
-          </ul>
-          <p class="sum-note" id="sum-note"></p>
-        </div>
-      </section>
-
-      <!-- 3: your name in Arabic -->
-      <section class="lab-name" id="your-name" data-tone="red" role="tabpanel" aria-labelledby="tab-your-name" hidden>
-        <div class="wrap">
-          <div class="yn-top">
-            <h2>Your name, in Arabic.</h2>
-            <form class="yn-form" id="yn-form"><label class="sr-only" for="yn-in">Your name in English letters</label><input id="yn-in" value="" placeholder="Type your name" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" /></form>
-          </div>
-          <div class="yn-stage" id="yn-stage">
-            <div class="yn-latin" id="yn-latin" aria-hidden="true"></div>
-            <canvas class="yn-arcs" id="yn-arcs" aria-hidden="true"></canvas>
-            <p class="yn-ar" id="yn-ar" dir="rtl" lang="ar" aria-live="polite"></p>
-          </div>
-          <div class="yn-foot">
-            <div><div class="yn-alts" id="yn-alts"></div><p id="yn-tax"></p></div>
-            <div class="yn-btns">
-              <div class="yn-hands" id="yn-hands" role="group" aria-label="Lettering style"></div>
-              <button class="btn" id="yn-save" type="button"><span>Save as an image</span></button>
-            </div>
-          </div>
-          <details class="how"><summary>How it spells</summary><p id="yn-how"></p></details>
-        </div>
-      </section>
-
-      </div>
-
-      <footer class="lab-foot">
-        <p class="big">Back to work.</p>
-        <div class="ctas"><a class="btn solid" href="./#work"><span>See my work</span></a><a class="btn" href="./#contact"><span>Write to me</span></a></div>
-        <details class="credits"><summary>Data and credits</summary><p>Every model on this page except the language model runs live in your browser. Project results come from the work itself. The robots have the body of a <a href="./model/robot-license.txt">Unitree G1</a>. The words you fly through come from <a href="https://github.com/commonsense/conceptnet-numberbatch" target="_blank" rel="noopener">ConceptNet Numberbatch</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>). The map in the lab contains modified Copernicus Sentinel data 2023 and 2024, and is checked against <a href="https://esa-worldcover.org" target="_blank" rel="noopener">ESA WorldCover 2021</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p></details>
-      </footer>
+  <body class="stare" data-state="ready">
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div class="you" id="you" aria-hidden="true"><canvas id="you-eye" width="560" height="560"></canvas><b id="you-word">you</b></div>
+    <header class="top"><a class="name" href="./">Ahmed Khaled</a><nav aria-label="Primary"><a href="./">Back to the site</a></nav></header>
+    <main>
+      <section class="panel" id="ready"><h1 id="ready-h">Don’t blink.</h1><p id="ready-p">You against the falcon. The first to blink loses. Your camera watches your eyes, and the video never leaves your device.</p><div class="do"><button class="btn gold" type="button" id="start">Start with the camera</button><button class="btn" type="button" id="hold-start">Play without it</button></div><p class="small" id="best"></p></section>
+      <section class="panel mid" id="wait" hidden><p class="big" id="wait-t" role="status"></p><p class="small" id="wait-s"></p></section>
+      <section class="panel mid" id="play" hidden><p class="clock" id="clock">0.0</p><p class="taunt" id="taunt"></p></section>
+      <button class="hold" id="hold" type="button" hidden><span>Hold here. Let go when you blink.</span></button>
+      <section class="panel" id="over" hidden><h2 id="over-h"></h2><p id="over-p" role="status"></p><div class="do"><button class="btn gold" type="button" id="again">Again</button><button class="btn" type="button" id="share">Dare a friend</button></div><p class="small"><a href="./">See what else he builds</a></p></section>
     </main>
   </body>
 </html>

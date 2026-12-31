@@ -8,18 +8,12 @@ export const site = {
   firstName: 'AHMED',
   lastName: 'KHALED',
   title: 'AI Engineer',
-  tagline:
-    'I’m an AI engineer in Doha. I build assistants, search and tools on top of language models, in Arabic and English.',
   location: 'Doha, Qatar · UTC+3',
-  status: 'open to work', // shown in the nav pill
+  status: 'open to work', // shown in the 30-second version
   lookingFor: 'AI engineer roles: LLM applications and production ML', // the assistant uses this
   // shown in the 30-second recruiter view (from the About text below)
   languages: 'Arabic (native) · English (fluent)',
   workAuth: 'Qatari Iqama holder',
-
-  // ---- theme ----------------------------------------------------
-  // Change the accent once here and the whole site follows.
-  accent: '#ff5a1f',
 
   // ---- contact --------------------------------------------------
   email: 'ahmedkhaledd.dev@gmail.com',
@@ -32,15 +26,19 @@ export const site = {
   // to 'cv/Ahmed-Khaled-CV.pdf' — the button appears automatically.
   cvUrl: null,
 
+  // Your WhatsApp number with the country code, like '+974 5555 5555'. A button appears by itself.
+  whatsapp: null,
+
+  // A short clip that starts close on your eye and pulls back to your face, like 'eyes/me.mp4' (put it in
+  // public/eyes). It plays on the last screen, behind "You have my attention."
+  eyeVideo: null,
+
   // ---- live assistant ("Ask me") ---------------------------------
   // Where answers come from: api/ask.js, which runs next to the site on Vercel (see README). The copy of the
   // site on GitHub Pages has no functions, so it asks the one at `askHome`. Set askEndpoint to null to turn
   // live answers off; the assistant then quotes the best-matching passage.
   askEndpoint: '/api/ask',
   askHome: 'https://ahmedkh11.vercel.app',
-
-  // One breath under "Your turn."
-  contactLine: 'I’m looking for AI engineer roles: LLM applications and production ML. Based in Doha, with a Qatari Iqama. I speak Arabic and English.',
 
   // ---- about ----------------------------------------------------
   // Paragraphs the assistant searches (not shown as-is on the page).
@@ -52,10 +50,8 @@ export const site = {
   ],
 
   // ---- journey (timeline) ----------------------------------------
-  // tag: 'education' | 'work' | 'cert'. Work comes first and large, with the projects
-  // whose `org` starts with the same word as `place`. A note in (brackets) after a
-  // work title moves to the line below it. `line` is what the page says about a job;
-  // `note` is the longer version, for the assistant.
+  // tag: 'education' | 'work' | 'cert'. The 30-second version shows work and education:
+  // `line` is what it says about a job; `note` is the longer version, for the assistant.
   timeline: [
     {
       period: 'Nov 2026 — now',
@@ -96,9 +92,6 @@ export const site = {
     },
   ],
 
-  // the last line under the jobs
-  tools: 'Python, Java, SQL, Claude API, pgvector, LightGBM, FastAPI, Spring Boot, Kafka, Docker, Cloud Run',
-
   // ---- skills ---------------------------------------------------
   skillGroups: [
     {
@@ -129,5 +122,4 @@ export const site = {
     },
   ],
 
-  footerNote: 'designed & built from scratch',
 };
