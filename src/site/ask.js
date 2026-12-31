@@ -36,8 +36,9 @@ export function initAsk({ index, passages, projects, name, endpoint, bubble, cal
     if (q) ask(q);
   }
   function shut() {
-    if (!isOpen) return; isOpen = false; box.inert = true; box.classList.remove('on'); btn.setAttribute('aria-expanded', 'false'); ctl?.abort(); turn++;
-    bubble.close(() => btn.classList.remove('away')); btn.focus({ preventScroll: true });
+    if (!isOpen) return; isOpen = false; box.classList.remove('on'); btn.setAttribute('aria-expanded', 'false'); ctl?.abort(); turn++;
+    const back = box.contains(document.activeElement) || document.activeElement === document.body;
+    bubble.close(() => { btn.classList.remove('away'); if (back && !isOpen) btn.focus({ preventScroll: true }); }); box.inert = true; // it cannot take the focus while it is hidden
   }
   btn.addEventListener('click', () => open()); $('ask-shut').addEventListener('click', shut);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen && !document.querySelector('dialog[open]')) shut(); });
@@ -96,7 +97,7 @@ export function initAsk({ index, passages, projects, name, endpoint, bubble, cal
       if (!text.trim()) throw new Error('empty');
       text = tidy(text); answer(text, ids); line.className = ''; told(`${res.headers.get('x-answered-by') || 'live model'}, ${ms(performance.now() - t0)}`);
       const named = [...text.matchAll(/\[([a-z0-9-]+)\]/g)].map((m) => m[1]), bad = named.filter((c) => !ids.includes(c)).length, bare = text.split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 12 && !/\[[a-z0-9-]+\]/.test(s)).length;
-      await step('check', bad ? `${bad} sources it was not given` : bare ? `${bare} sentence${bare > 1 ? 's' : ''} without a source` : `${named.length} source${named.length === 1 ? '' : 's'}, all real`, bad || bare ? 'no' : '');
+      await step('check', bad ? `${bad} source${bad > 1 ? 's' : ''} it was not given` : bare ? `${bare} sentence${bare > 1 ? 's' : ''} without a source` : `${named.length} source${named.length === 1 ? '' : 's'}, all real`, bad || bare ? 'no' : '');
       const p = top.find((x) => x.project && named.includes(x.id)); if (p && mine()) after(`Open ${short(p)}`, () => openSheet(p.project)); close();
     } catch (e) {
       if (e.name === 'AbortError' || !mine()) return; line.className = 'no'; told(e.status === 429 ? 'too many questions just now' : 'the live model did not answer');

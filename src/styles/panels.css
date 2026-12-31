@@ -460,6 +460,11 @@ dialog.flown[open] {
   border-color: var(--ink);
 }
 @media (max-width: 860px), (max-width: 960px) and (max-height: 480px) {
+  :root {
+    --top: calc(64px + env(safe-area-inset-top, 0px));
+    --tab: env(safe-area-inset-bottom, 0px);
+    --row: calc(100vw - var(--gut) - var(--gut-r));
+  }
   /* ---- sheets that come up from the bottom (drawer.js) ---- */
   dialog.sheet,
   dialog.rv,

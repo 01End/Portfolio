@@ -458,6 +458,7 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 38px; border: 0; bo
   .hero-in { padding: 20px 40px; } .hero-in h1 { font-size: 30svh; } .hero-in h1 > span { display: inline; } .hero-now { display: none; }
   .hero-side { grid-template-columns: 1fr auto; } .hero-side .ctas { grid-column: 2; }
   .tagline { font-size: 17px; }
+  .end-in { padding: 26px 48px; }
   .big { font-size: 9vw; }
   .book { height: auto; } .book-view { position: relative; height: auto; } .booklet { padding-block: 20px; } .book-r { padding-bottom: 40px; }
   .ink-row, .field { height: 46px; } .hand { font-size: 28px; } .hand.ar { font-size: 26px; }

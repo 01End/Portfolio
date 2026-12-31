@@ -64,7 +64,7 @@ export function initBubble({ calm, isPhone }) {
       for (let i = 0; i < N; i++) {
         const a = d[(i + N - 1) % N], b = d[(i + 1) % N];
         let to = Math.sin(t * 1.1 + (i / N) * Math.PI * 4) * breath + Math.sin(t * 0.7 - (i / N) * Math.PI * 6) * breath * 0.6 + ny[i] * swing;
-        if (S.open < 0.02) { const far = Math.hypot(px[i] - mx, py[i] - my); if (far < reach) { const n = (1 - far / reach) ** 2; to += (inside ? 1 : -1) * n * (12 + 46 * size); } }
+        if (S.open < 0.02) { const far = Math.hypot(px[i] - mx, py[i] - my); if (far < reach) { const n = (1 - far / reach) ** 2; to += (inside ? 1 : -0.4) * n * (12 + 46 * size); } }
         f[i] = (to - d[i]) * 190 + (a + b - 2 * d[i]) * 620 - v[i] * 14;
       }
       for (let i = 0; i < N; i++) { v[i] += (f[i] * dt) / 2; d[i] += (v[i] * dt) / 2; }
@@ -87,7 +87,7 @@ export function initBubble({ calm, isPhone }) {
     if (S.in >= 1 || k > 0) {
       const W0 = hero.r - hero.l, H0 = hero.b - hero.t, z0 = Math.min(w / W0, h / H0), gone = k > 0.97 || u > 0;
       say.style.transform = k > 0 ? `translate(${((o.l + o.r) / 2 - (hero.l + hero.r) / 2).toFixed(1)}px,${((o.t + o.b) / 2 - (hero.t + hero.b) / 2).toFixed(1)}px) scale(${z0.toFixed(4)})` : '';
-      say.style.opacity = String(clamp((z0 - 0.3) / 0.3)); say.style.visibility = gone ? 'hidden' : '';
+      say.style.opacity = k > 0 ? String(clamp((z0 - 0.3) / 0.3)) : '1'; // at the very top the name stays when its message leaves to answer you say.style.visibility = gone ? 'hidden' : '';
     }
     const now = S.open > 0 ? 'panel' : u > 0.35 ? 'end' : k > 0.86 ? 'dock' : 'hero';
     if (now !== shown) { shown = now; btn.classList.toggle('on', now === 'dock' || now === 'panel'); end.classList.toggle('on', now === 'end' || u > 0.35); svg.classList.toggle('top', now === 'panel'); }
@@ -95,8 +95,9 @@ export function initBubble({ calm, isPhone }) {
   let held = null;
   const panelBox = () => { const r = panel.getBoundingClientRect(); return (held = r.width ? box(r.left, r.top, r.width, r.height, Math.min(38, W * 0.08), 7) : held || dock); };
 
-  if (calm) { // nothing moves: the shapes are plain boxes (site.css) and the bubble is always there
-    btn.classList.add('on'); end.classList.add('on');
+  if (calm) { // nothing moves: the shapes are plain boxes (site.css), and the bubble is there between the first message and the last
+    end.classList.add('on');
+    const see = () => btn.classList.toggle('on', scrollY > innerHeight * 0.5 && end.getBoundingClientRect().top > innerHeight * 0.6); see(); window.addEventListener('scroll', see, { passive: true });
     return { open(done) { done?.(); }, close(done) { done?.(); }, start(done) { done?.(); }, wag() {}, wake() {}, nudge() {}, get ready() { return true; } };
   }
   measure(); lastY = scrollY;

@@ -75,6 +75,7 @@ if (!calm) {
   }));
 }
 sheet.read(); // …/#work/<id> opens that write-up
+if (/^#(network|earth|sums|your-name)$/.test(location.hash)) location.replace(`./lab.html${location.hash}`); // these moved
 if (location.hash === '#ask') setTimeout(() => ask.open(), calm ? 0 : 2400); // the lab sends you here
 if (/^#(work|find|book|tests|more|about|contact)$/.test(location.hash)) setTimeout(() => goTo(location.hash.slice(1)), 60);
 window.addEventListener('load', () => ScrollTrigger.refresh());
