@@ -1,0 +1,114 @@
+/* The front page's look over the lab: round where a model is, square where code is, a message for whatever talks. */
+:root {
+  --hard: #0b1230;
+  --on-hard: #eaf3ff;
+  --round: clamp(44px, 9vw, 150px);
+}
+body {
+  letter-spacing: -0.008em;
+  font-variation-settings: 'ROND' 0;
+}
+.wide,
+.big {
+  font-family: var(--f-display);
+  font-weight: 620;
+  letter-spacing: -0.052em;
+}
+.nav-in .hire {
+  display: flex;
+  align-items: center;
+}
+.nav-in > *:not(.hire) {
+  background: #ffffff;
+  color: var(--navy);
+}
+.nav-in .hire {
+  background: var(--red);
+  color: var(--navy);
+}
+.btn.quiet {
+  border-color: transparent;
+  padding-inline: 6px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--red);
+}
+.btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.btn[aria-pressed='true']:not(.quiet) {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-red);
+}
+
+/* ---- the desert ---- */
+.hero-ui h1 {
+  font-weight: 640;
+  letter-spacing: -0.058em;
+  font-variation-settings: 'ROND' 100;
+}
+.hero-ui .btn.red {
+  background: var(--red);
+  border-color: var(--red);
+}
+.net-ui .card {
+  border-radius: 0; /* the network's controls are code */
+}
+.net-head h2 {
+  font-weight: 620;
+  letter-spacing: -0.05em;
+}
+
+/* ---- the way out ---- */
+.lab-foot {
+  position: relative;
+  padding: clamp(70px, 12vh, 140px) var(--gut-r) calc(28px + env(safe-area-inset-bottom, 0px)) var(--gut);
+  background: #ffffff;
+  color: var(--navy);
+}
+[data-look='dark'] .lab-foot {
+  background: #1d2a58;
+  color: #eaf3ff;
+}
+.lab-foot .big {
+  font-size: min(15vw, 30svh);
+  line-height: 0.86;
+  font-variation-settings: 'ROND' 100;
+}
+.lab-foot .ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: clamp(28px, 6vh, 60px);
+}
+.lab-foot .credits {
+  max-width: 74ch;
+  margin-top: clamp(40px, 9vh, 90px);
+  font-size: 15.5px;
+}
+.lab-foot summary {
+  cursor: pointer;
+  font-weight: 560;
+}
+.lab-foot .credits p {
+  margin-top: 10px;
+}
+.lab-foot .credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 860px), (max-width: 960px) and (max-height: 480px) {
+  .lab-foot .big {
+    font-size: min(23vw, 30svh);
+  }
+  .links a[href='./'],
+  .links a[href='#top'] {
+    display: none;
+  }
+  .ctas .btn {
+    min-width: 0;
+  }
+}

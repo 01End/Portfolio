@@ -3,9 +3,10 @@
 // the skeleton that robot-sim.js moves, lit by the moon, the sky, the sand under it
 // and whatever burns nearby. Each robot also draws itself once from where the moon
 // is, so that it throws a shadow over the sand, the others and itself.
-// Behind the dark glass there is a steel skull with two red eyes, and on the plates
+// Behind the dark glass there is a steel skull with two burning eyes, and on the plates
 // the maker's name and logo: AK Industries.
 // ------------------------------------------------------------------
+import { GRADE } from './grade.js';
 import data from '../data/robot.json';
 import { CAM, aim, mesh, program } from './dust.js';
 
@@ -31,6 +32,7 @@ const FS = `#version 300 es
 precision highp float; precision highp int;
 in vec3 w,N,L,G; in vec3 k; in float Z; uniform highp float side; uniform sampler2D paint; uniform mat3 skullM; uniform vec3 peek; uniform float unit,part0; uniform vec3 eye; uniform vec4 lens; uniform vec3 sun; uniform float moon,expo,t; uniform vec2 dusk,R; uniform vec4 glow[4]; uniform vec4 lamp; uniform vec4 life; // dusk: moonlight reaching feet and head past the dunes; life: how visible, how much it has learned, dust on it, how bright its light is
 uniform vec4 root; out vec4 o;
+${GRADE}
 ${SHADE}
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
@@ -104,14 +106,14 @@ void main(){
   if(glass>.5&&edge<0.) col+=inside(see0,into,reach,life.w)*smoothstep(0.,-.0065,edge);
   float fg=1.-exp(-pow(Z*.036,2.2)); col=mix(col,vec3(.030,.033,.040),fg);
   col*=expo; col=min(col*(1.+col*.16)/(1.+col),1.); col=mix(col,col*col*(3.-2.*col)*1.25,.55); col=pow(max(col,0.),vec3(1./2.2)); vec2 q=gl_FragCoord.xy/R-.5; col*=1.-dot(q,q)*.45; col+=(hash(gl_FragCoord.xy+fract(t)*61.)-.5)/190.;
-  o=vec4(min(col,1.),1.)*life.x;
+  o=vec4(grade(min(col,1.)),1.)*life.x;
 }`;
 // what the eyes throw into the lens of the camera
 const GVS = `#version 300 es
 precision highp float; in vec4 a; in float k; ${CAM}
 out float c; void main(){ float z; gl_Position=see(a.xyz,z); gl_Position.z-=.004*z; float px=lens.z*lens.x/max(z,.1)*a.w; gl_PointSize=clamp(px,3.,220.); c=k*min(1.,px*px/9.)*air(z); if(z<.3||k<=0.) gl_Position=vec4(9.,9.,9.,1.); }`;
 const GFS = `#version 300 es
-precision highp float; in float c; out vec4 o; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=length(p), e=max(0.,1.-r); o=vec4((vec3(1.,.07,.03)*(e*e*e*.55+.010/(r*r+.012)*e)+vec3(1.,.75,.65)*exp(-r*r*140.)*.8)*c,0.); }`;
+precision highp float; in float c; out vec4 o; void main(){ vec2 p=gl_PointCoord*2.-1.; float r=length(p), e=max(0.,1.-r); o=vec4((vec3(1.,.30,.08)*(e*e*e*.55+.010/(r*r+.012)*e)+vec3(1.,.75,.65)*exp(-r*r*140.)*.8)*c,0.); }`;
 const DVS = `${HEAD}
 uniform float scale; uniform vec3 sa,sb,sun,at; void main(){ vec3 q=bend(p*scale)-at; gl_Position=vec4(dot(q,sa)/${(1.32 * S).toFixed(3)},dot(q,sb)/${(1.32 * S).toFixed(3)},-dot(q,sun)/${(1.32 * S).toFixed(3)},1.); }`;
 const DFS = `#version 300 es
@@ -148,7 +150,7 @@ export function joints(q, act, { lean = 0, sway = 0, turn = 0 } = {}) {
 // what is stencilled on them: the logo over the name, the numbers 01 to 08, and what is engraved round the eyes. Red channel: white paint; green: the red dot
 async function stencil(logo) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 2048; c.height = 1024; x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 1024);
-  const svg = await fetch(logo).then((r) => r.text()).catch(() => ''), d = svg.match(/ d="([^"]+)"/)?.[1], o = svg.match(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/), face = (px, w = 700) => `${w} ${px}px "Archivo Variable", Arial, sans-serif`;
+  const svg = await fetch(logo).then((r) => r.text()).catch(() => ''), d = svg.match(/ d="([^"]+)"/)?.[1], o = svg.match(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/), face = (px, w = 700) => `${w} ${px}px "Google Sans Flex Variable", Arial, sans-serif`;
   await document.fonts?.load(face(80), 'AK').catch(() => {});
   if (d) { x.save(); x.translate(640 - 82 * 5.4, 44); x.scale(5.4, 5.4); x.fillStyle = '#f00'; x.fill(new Path2D(d)); if (o) { x.fillStyle = '#0f0'; x.beginPath(); x.arc(+o[1], +o[2], +o[3], 0, 7); x.fill(); } x.restore(); }
   const fit = (text, cx, cy, px, wide, w) => { x.font = face(px, w); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#f00'; if ('letterSpacing' in x) { x.letterSpacing = '0px'; const n0 = x.measureText(text).width; x.letterSpacing = `${Math.max(0, (wide - n0) / text.length)}px`; } x.fillText(text, cx, cy); };

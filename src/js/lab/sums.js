@@ -223,7 +223,7 @@ export function initSums({ reduced }) {
     const words = !head.hidden || !coach.hidden, m = picture(), cols = upright() ? 48 : 88, rows = Math.round((cols * m.h) / m.w); if (vs.width !== cols || vs.height !== rows) { vs.width = cols; vs.height = rows; }
     vg.save(); vg.translate(cols, 0); vg.scale(-1, 1); vg.drawImage(v, 0, 0, cols, rows); vg.restore();
     const d = vg.getImageData(0, 0, cols, rows).data, c = m.w / cols;
-    g.fillStyle = 'rgba(238,235,228,.24)'; g.beginPath();
+    g.fillStyle = 'rgba(234,243,255,.24)'; g.beginPath();
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const o = (y * cols + x) * 4, l = (0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]) / 255, X = m.x + (x + 0.5) * c, Y = m.y + (y + 0.5) * c;
       const e = Math.min(1, Math.min(x, cols - 1 - x) / 9) * (words ? clamp((X / W - 0.4) / 0.14, 0, 1) : 1), r = l * l * c * 0.46 * (upright() ? (words ? 0.55 : 1) : e); // the picture fades out at its sides and under the text
@@ -240,16 +240,16 @@ export function initSums({ reduced }) {
     const P = hand.lm.map((p) => place(p, m)), size = palmSize(hand.lm), writing = pen.down;
     g.lineCap = g.lineJoin = 'round'; g.lineWidth = clamp(size * 0.024, 1.5, 4);
     BONES.forEach((f, n) => { g.strokeStyle = n > 3 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.3)'; g.beginPath(); f.forEach((k, i) => (i ? g.lineTo(...P[k]) : g.moveTo(...P[k]))); g.stroke(); });
-    g.fillStyle = writing ? '#ff3b2f' : '#fff'; for (const k of [4, 8]) { g.beginPath(); g.arc(...P[k], clamp(size * 0.05, 3, 9), 0, 7); g.fill(); }
-    if (pen.palm > 0 && (strokes.length || (mode === 'learn' && step === 2))) { ring(g, ...heart(hand.lm, m), clamp(size * 0.42, 22, 90), pen.palm, '#ff3b2f', 5); return; }
-    const [x, y] = place(pen, m); g.strokeStyle = g.fillStyle = writing ? '#ff3b2f' : '#fff'; g.lineWidth = 3;
+    g.fillStyle = writing ? '#ff5a1f' : '#fff'; for (const k of [4, 8]) { g.beginPath(); g.arc(...P[k], clamp(size * 0.05, 3, 9), 0, 7); g.fill(); }
+    if (pen.palm > 0 && (strokes.length || (mode === 'learn' && step === 2))) { ring(g, ...heart(hand.lm, m), clamp(size * 0.42, 22, 90), pen.palm, '#ff5a1f', 5); return; }
+    const [x, y] = place(pen, m); g.strokeStyle = g.fillStyle = writing ? '#ff5a1f' : '#fff'; g.lineWidth = 3;
     g.beginPath(); g.arc(x, y, writing ? 8 : 9 + 17 * (1 - pen.close), 0, 7); if (writing) g.fill(); else g.stroke();
   }
   // what it reads and is about to take, next to the ink
   function drawReading() {
     if (!waiting || !read || !strokes.length) return;
     const [, y0, x1] = extent(strokes), r = upright() ? 24 : 32, x = Math.min(W - r - 14, x1 + r + 26), y = Math.max(r + 14, y0 + r * 0.3);
-    ring(g, x, y, r, waiting, '#fff', 4); g.fillStyle = '#fff'; g.font = `600 ${Math.round(r * 1.05)}px "Archivo Variable"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(read.top, x, y + 2);
+    ring(g, x, y, r, waiting, '#fff', 4); g.fillStyle = '#fff'; g.font = `600 ${Math.round(r * 1.05)}px "Google Sans Flex Variable"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(read.top, x, y + 2);
   }
   function drawLesson() {
     if (mode !== 'learn' || step > 2) return;
@@ -259,7 +259,7 @@ export function initSums({ reduced }) {
   const icons = [...sec.querySelectorAll('[data-hand]')];
   function drawIcons() { for (const c of icons) { const k = Math.min(2, devicePixelRatio || 1), n = c.clientWidth || 46; c.width = c.height = n * k; const q = c.getContext('2d'); q.setTransform(k, 0, 0, k, 0, 0); const a = c.dataset.hand; drawFigure(q, a, a, 0, n * (a === 'open' ? 0.36 : 0.34), n * (a === 'pinch' ? 0.48 : 0.42), n * 0.46, { writing: a === 'pinch' }); } }
   function ink(list, color, width, glow, k = 0, cx = 0, cy = 0) {
-    g.strokeStyle = color; g.lineCap = g.lineJoin = 'round'; g.lineWidth = width; g.shadowColor = '#ff2a14'; g.shadowBlur = glow;
+    g.strokeStyle = color; g.lineCap = g.lineJoin = 'round'; g.lineWidth = width; g.shadowColor = '#ff5a1f'; g.shadowBlur = glow;
     for (const s of list) {
       g.beginPath();
       s.forEach(([x, y], i) => { const X = x + (x - cx) * k, Y = y + (y - cy) * k; if (!i) { g.moveTo(X, Y); g.lineTo(X + 0.1, Y); } else { const [a, b] = s[i - 1], A = a + (a - cx) * k, B = b + (b - cy) * k; g.quadraticCurveTo(A, B, (A + X) / 2, (B + Y) / 2); if (i === s.length - 1) g.lineTo(X, Y); } });
@@ -271,13 +271,13 @@ export function initSums({ reduced }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     mirror();
     const w = clamp(Math.min(W, H) * 0.05, 18, 46);
-    if (mode === 'demo' && !tight()) { g.fillStyle = 'rgba(238,235,228,.9)'; g.font = `580 ${upright() ? 44 : clamp(W * 0.06, 50, 104)}px "Archivo Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (!upright()) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + demoS / 2); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
-    if (strokes.length) { ink(strokes, '#e10600', w * 1.5, 46); ink(strokes, '#fff4ef', w * 0.55, 0); }
-    if (fade) { fade.t += dt * 3.2; g.globalAlpha = Math.max(0, 1 - fade.t) * 0.7; ink(fade.strokes, '#8b8894', w * 0.55, 0); g.globalAlpha = 1; if (fade.t >= 1) fade = null; }
+    if (mode === 'demo' && !tight()) { g.fillStyle = 'rgba(234,243,255,.9)'; g.font = `580 ${upright() ? 44 : clamp(W * 0.06, 50, 104)}px "Google Sans Flex Variable"`; g.textAlign = 'right'; g.textBaseline = 'middle'; if (!upright()) g.fillText(`${task[0]} =`, W * 0.62, H * 0.29 + demoS / 2); else { g.textAlign = 'left'; g.fillText(`${task[0]} =`, 20, demoTop + demoH / 2); } }
+    if (strokes.length) { ink(strokes, '#ff5a1f', w * 1.5, 46); ink(strokes, '#fff4ef', w * 0.55, 0); }
+    if (fade) { fade.t += dt * 3.2; g.globalAlpha = Math.max(0, 1 - fade.t) * 0.7; ink(fade.strokes, '#8797c4', w * 0.55, 0); g.globalAlpha = 1; if (fade.t >= 1) fade = null; }
     if (burst) { // the answer flies apart: red when right, grey when wrong
       burst.t += dt * (reduced ? 4 : 1.9);
       const k = 1 - (1 - Math.min(1, burst.t)) ** 3; let cx = 0, cy = 0, n = 0; for (const s of burst.strokes) for (const [x, y] of s) { cx += x; cy += y; n++; } cx /= n || 1; cy /= n || 1;
-      g.globalAlpha = 1 - k; ink(burst.strokes, burst.right ? '#ff3b2f' : '#8b8894', w * (0.55 + k * 1.6), 0, k * (burst.right ? 0.55 : -0.25), cx, cy); g.globalAlpha = 1;
+      g.globalAlpha = 1 - k; ink(burst.strokes, burst.right ? '#ff5a1f' : '#8797c4', w * (0.55 + k * 1.6), 0, k * (burst.right ? 0.55 : -0.25), cx, cy); g.globalAlpha = 1;
       if (burst.t >= 1) burst = null;
     }
     drawReading(); drawHand(); drawLesson();

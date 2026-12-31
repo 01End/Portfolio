@@ -1,5 +1,5 @@
 {
-  "name": "Ahmed Khaled — AI Engineer",
+  "name": "Ahmed Khaled, AI Engineer",
   "short_name": "Ahmed Khaled",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -9,6 +9,6 @@
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#050507",
-  "theme_color": "#050507"
+  "background_color": "#BFDDFF",
+  "theme_color": "#BFDDFF"
 }

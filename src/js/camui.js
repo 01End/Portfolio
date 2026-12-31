@@ -13,7 +13,7 @@ const REACT = {
   ILoveYou: { icon: '🤟', text: 'Right back at you.' },
 };
 
-export function initCamUI({ email, scrollToId }) {
+export function initCamUI({ email, ask }) {
   // ---- the pill ----
   const pill = document.createElement('div');
   pill.className = 'cam-pill'; pill.hidden = true;
@@ -70,8 +70,7 @@ export function initCamUI({ email, scrollToId }) {
       ring.hidden = true;
       burst('🙋');
       say('You raised your hand. <b>Ask me anything.</b>');
-      scrollToId('ask');
-      setTimeout(() => document.getElementById('ask-q')?.focus({ preventScroll: true }), 900);
+      ask();
     }
     if (type === 'gesture' && REACT[data]) {
       const r = REACT[data];

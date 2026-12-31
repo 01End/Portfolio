@@ -11,6 +11,7 @@ import { FAR, program as link } from './dust.js';
 import { createRobots } from './robots.js';
 import { SHADE } from './robot-figure.js';
 import { createTrails } from './trails.js';
+import { GRADE } from './grade.js';
 
 const LN = 8, RN = 3; // glows on the sand (the robots' eyes), rings running through it
 const L = 40, K = 9; // how wide and how tall the land is drawn
@@ -26,6 +27,7 @@ uniform vec4 pit[${RN}]; uniform int pits; // where something hit it: centre, ra
 uniform vec4 lamp, tail;
 ${SHADE} // something on fire falling, or the flash where it landed: where, how bright; and where its trail ends
 out vec4 o;
+${GRADE}
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return noise(p)*.55+noise(p*2.03+7.)*.28+noise(p*4.1+3.)*.17; }
@@ -72,7 +74,7 @@ void main(){
   if(tail.w>0.){ vec3 A=lamp.xyz-eye,T=tail.xyz-eye; float az=dot(A,f),tz=dot(T,f); if(az>.3&&tz>.3){ vec2 a2=vec2(dot(A,r),dot(A,u))/az*fov,b2=vec2(dot(T,r),dot(T,u))/tz*fov; vec2 ba=b2-a2,pa=uv-a2; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-5),0.,1.),q=length(pa-ba*h);
     if(!(hit&&s<mix(length(A),length(T),h)-.3)){ float k=pow(1.-h,1.7), fl=noise(vec2(h*9.-t*14.,dot(pa,vec2(-ba.y,ba.x))/max(length(ba),1e-4)*34.)), wd=tail.w*fov/az*(.16+.30*h)*(.55+.75*fl); col+=tail.w*(mix(vec3(1.,.22,.07),vec3(1.,.9,.8),k*k)*(exp(-q*q*mix(9000.,90000.,h))*1.6+.0016/(q*q+.0014)*.55)*k+vec3(1.,.27,.07)*exp(-q*q/max(wd*wd,1e-5))*pow(1.-h,2.4)*(.25+1.1*fl)*smoothstep(0.,.03,h+.02)); } } }
   col*=expo; col=min(col*(1.+col*.16)/(1.+col),1.); col=mix(col,col*col*(3.-2.*col)*1.25,.55); col=pow(col,vec3(1./2.2)); vec2 v=gl_FragCoord.xy/R-.5; col*=1.-dot(v,v)*.45; col+=(hash(gl_FragCoord.xy+fract(t)*61.)-.5)/190.;
-  o=vec4(min(col,1.),1.);
+  o=vec4(grade(min(col,1.)),1.);
   gl_FragDepth=hit?clamp(s*dot(d,f)/${FAR}.,0.,1.):1.;
 }`;
 // the pupil: eight blades that open onto what is behind them
@@ -80,7 +82,7 @@ const PUPIL = `#version 300 es
 precision highp float; uniform vec2 R,mid; uniform float px,open,k; out vec4 o; // px: how big the eye is on the screen; open: the hole, in eyes; k: how far in
 void main(){ vec2 q=(gl_FragCoord.xy-mid)/px; float r=length(q), a=atan(q.y,q.x)+k*1.9, s=6.2832/8., e=mod(a,s)-.5*s, round0=mix(.94,1.,smoothstep(.2,.9,k)); float d=r*mix(cos(e)/cos(.5*s),1.,round0*.55)-open, w=1.5/px;
   float keep=smoothstep(-w,w,d), rim=exp(-max(d,0.)/(.05+.10*k))*keep; float fold=abs(fract((a+r*1.4)/s)-.5)*2.;
-  o=vec4((vec3(1.,.10,.035)*rim*(.55+.45*fold)+vec3(1.,.6,.45)*exp(-abs(d)/(.012+.02*k))*keep*.7)*smoothstep(0.,.08,k)*(1.-smoothstep(.75,1.,k)),keep); }`;
+  o=vec4((vec3(1.,.33,.10)*rim*(.55+.45*fold)+vec3(1.,.6,.45)*exp(-abs(d)/(.012+.02*k))*keep*.7)*smoothstep(0.,.08,k)*(1.-smoothstep(.75,1.,k)),keep); }`;
 const VS = `#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0,1); }`;
 
@@ -92,7 +94,7 @@ const D = (f) => [-((1 - f) ** 2) / 2, (3 * f * f - 4 * f) / 2, (-3 * f * f + 2 
 const NAME = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 R,at; uniform vec3 fire; uniform float k; out vec4 o; // at: where it starts and how high it is, in pixels from the top; fire: what is falling past it
 void main(){ vec2 q=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y); float h=(q.y-at.x)/at.y; if(h<0.||h>1.) discard; float a=texture(T,vec2(q.x/R.x,h)).r; if(a<.004) discard;
-  vec2 d=(q-fire.xy)/R.y; vec3 c=vec3(.953,.945,.925)*mix(1.,.90,h); c=mix(c,vec3(1.,.62,.34),fire.z*exp(-dot(d,d)*60.)); o=vec4(c,a*k); }`;
+  vec2 d=(q-fire.xy)/R.y; vec3 c=vec3(.918,.953,1.)*mix(1.,.90,h); c=mix(c,vec3(1.,.62,.34),fire.z*exp(-dot(d,d)*60.)); o=vec4(c,a*k); }`;
 
 export function createDune({ canvas, reduced, words, title, onRobot, onLost }) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });

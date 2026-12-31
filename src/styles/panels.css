@@ -1,0 +1,670 @@
+/* Panels over the page: a project's write-up with its diagram, and the 30-second view. Shared by both pages. */
+/* ---- dialogs that slide over the page: write-ups and the 30-second view ---- */
+dialog.sheet,
+dialog.rv {
+  width: min(1080px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+dialog.rv {
+  width: min(760px, 100vw);
+}
+dialog::backdrop {
+  background: rgba(11, 18, 48, 0.62);
+}
+dialog.sheet[open],
+dialog.rv[open] {
+  animation: slide-in 0.5s var(--ease-out);
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(80px);
+    opacity: 0;
+  }
+}
+.still dialog[open],
+dialog.flown[open] {
+  animation: none;
+}
+.cover { /* a project's picture on its way into the write-up (sheet.js) */
+  position: fixed;
+  inset: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: cover;
+  background: #0b1230;
+  pointer-events: none;
+}
+.sheet-in,
+.rv-in {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 clamp(20px, 5vw, 64px) 48px;
+}
+.rv-in > section,
+.sheet-in > section {
+  margin-top: 44px;
+}
+.rv h3,
+.sheet h3 {
+    font-weight: var(--f-weight);
+  font-size: 21px;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+.rv-head {
+  position: relative;
+  padding-top: 40px;
+}
+.rv-head h2 {
+    font-weight: var(--f-weight);
+  font-size: clamp(32px, 5.4vw, 58px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  padding-right: 110px;
+}
+.rv-role {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.rv-x {
+  position: absolute;
+  right: 0;
+  top: 38px;
+}
+.rv-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 24px;
+  margin-top: 26px;
+  font-size: 16px;
+}
+.rv-facts dt {
+  color: var(--ink-3);
+}
+.rv-facts a {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 520px) {
+  .rv-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .rv-facts dd {
+    margin-bottom: 10px;
+  }
+}
+.rv-job {
+  display: grid;
+  margin-bottom: 12px;
+}
+.rv-job span,
+.rv-stack span,
+.rv-projects span {
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+.rv-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 28px;
+}
+.rv-nums > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+.rv-nums b {
+    font-weight: var(--f-weight);
+  font-size: 30px;
+  line-height: 1.05;
+}
+.rv-nums span,
+.rv-nums em {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.rv-nums em {
+  font-style: normal;
+  color: var(--ink-3);
+}
+.rv-projects {
+  display: grid;
+  gap: 12px;
+}
+.rv-projects li,
+.rv-stack {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 18px;
+  line-height: 1.45;
+}
+.rv-stack {
+  margin-bottom: 10px;
+}
+.rv-projects a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.rv-projects a:hover {
+  text-decoration-color: var(--red);
+}
+.rv-foot {
+  position: sticky;
+  bottom: -48px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 40px;
+  padding: 16px 0 22px;
+  background: var(--bg);
+}
+@media (max-width: 640px) {
+  .rv-nums,
+  .rv-projects li,
+  .rv-stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .rv-nums {
+    gap: 18px;
+  }
+}
+
+/* ---- a write-up --------------------------------------------------- */
+.sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  background: var(--bg);
+  color: var(--ink-2);
+}
+.sheet-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: end;
+  margin-top: 18px;
+}
+.sheet-head h2 {
+    font-weight: var(--f-weight);
+  font-size: clamp(36px, 5.4vw, 74px);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+}
+.sheet-tag {
+  margin-top: 16px;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.sheet-art canvas,
+.sheet-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: #0b1230;
+}
+.sheet-nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 26px 30px;
+  margin-top: 46px;
+}
+.sheet-nums > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sheet-nums dd {
+    font-weight: var(--f-weight);
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.sheet-nums > div:first-child dd {
+  color: var(--hot);
+}
+.sheet-nums dt {
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.sheet-text {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 34px;
+  margin-top: 46px;
+}
+.sheet-text p,
+.sheet-tech {
+  color: var(--ink-2);
+}
+.sheet-tech {
+  max-width: 70ch;
+}
+.sheet-proof {
+  display: grid;
+  gap: 10px;
+  max-width: 76ch;
+}
+.sheet-proof li {
+  position: relative;
+  padding-left: 24px;
+}
+.sheet-proof li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.sheet-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 36px;
+}
+.sheet-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--line-2);
+}
+.sheet-nav button {
+  display: grid;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet-nav button:last-child {
+  text-align: right;
+}
+.sheet-nav span {
+  font-size: 15px;
+  color: var(--ink-3);
+}
+.sheet-nav b {
+  font-size: 19px;
+  font-weight: 650;
+}
+.sheet-nav button:hover b {
+  color: var(--hot);
+}
+@media (max-width: 760px) {
+  .sheet-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+/* ---- the architecture diagram (flow.js) ---------------------------- */
+.flow {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 6px;
+}
+.flow-stage {
+  position: relative;
+  min-width: 780px;
+}
+.flow-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.flow-edge {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.8;
+}
+.flow-edge.dash {
+  stroke-dasharray: 5 5;
+}
+.flow-head {
+  fill: var(--ink-3);
+}
+.flow-elabel {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, calc(-100% - 3px));
+  padding: 0 4px;
+  background: var(--bg);
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.flow-elabel.side {
+  transform: translate(4px, -50%);
+}
+.flow-packet {
+  fill: var(--red);
+}
+.flow-node {
+  position: absolute;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line-2);
+  background: var(--bg);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.flow-node b {
+  font-weight: 650;
+}
+.flow-node span {
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+.flow-node.k-model { /* a model is round, here too */
+  background: var(--red);
+  border-color: var(--red);
+  border-radius: 22px;
+  padding-inline: 16px;
+  color: var(--navy);
+}
+.flow-node.k-model span {
+  color: inherit;
+}
+.flow-node.k-guard {
+  border-style: dashed;
+  border-color: var(--ink-3);
+}
+.flow-node.k-out {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.flow-node.k-out span {
+  color: inherit;
+}
+.flow-node.k-cut {
+  border-style: dashed;
+}
+.flow-node.k-cut b {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+  color: var(--ink-3);
+}
+.flow.playing .flow-node:not(.k-cut) {
+  animation: flow-hit var(--T) linear var(--d) infinite;
+}
+@keyframes flow-hit {
+  0% { box-shadow: 0 0 0 4px var(--red); }
+  14%, 100% { box-shadow: 0 0 0 0 transparent; }
+}
+.flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.flow-legend span::first-letter {
+  text-transform: uppercase;
+}
+.flow-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border: 1.5px solid var(--line-2);
+}
+.flow-legend .k-model::before {
+  background: var(--red);
+  border-color: var(--red);
+}
+.flow-legend .k-guard::before,
+.flow-legend .k-cut::before {
+  border-style: dashed;
+  border-color: var(--ink-3);
+}
+.flow-legend .k-out::before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+@media (max-width: 860px), (max-width: 960px) and (max-height: 480px) {
+  /* ---- sheets that come up from the bottom (drawer.js) ---- */
+  dialog.sheet,
+  dialog.rv,
+  dialog.hl {
+    width: 100%;
+    height: calc(100dvh - 26px - env(safe-area-inset-top, 0px));
+    margin: auto 0 0;
+    will-change: transform;
+  }
+  dialog.sheet[open],
+  dialog.rv[open] {
+    animation: sheet-up 0.46s var(--ease-out);
+  }
+  .still dialog.sheet[open],
+  .still dialog.rv[open] {
+    animation: none;
+  }
+  dialog.sheet::before,
+  dialog.rv::before { /* something to hold it by */
+    content: '';
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20px;
+    background: linear-gradient(var(--line-2), var(--line-2)) 50% 8px / 44px 4px no-repeat, var(--bg);
+    pointer-events: none;
+  }
+  dialog::backdrop {
+    opacity: calc(1 - var(--away, 0));
+    animation: fade-in 0.3s;
+  }
+  dialog.leaving::backdrop {
+    opacity: 0;
+    transition: opacity 0.26s;
+  }
+  .sheet-in,
+  .rv-in {
+    padding: 0 var(--gut-r) calc(28px + env(safe-area-inset-bottom, 0px)) var(--gut);
+  }
+  .rv-in > section,
+  .sheet-in > section {
+    margin-top: 46px;
+  }
+  .rv h3,
+  .sheet h3 {
+    font-size: 26px;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .sheet-bar {
+    padding: 20px 0 10px;
+    font-size: 15px;
+  }
+  .sheet-bar .btn,
+  .rv-x {
+    min-height: 42px;
+  }
+  .sheet-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    margin-top: 0;
+  }
+  .sheet-art {
+    order: -1;
+    margin: 0 calc(var(--gut-r) * -1) 0 calc(var(--gut) * -1);
+  }
+  .sheet-head h2 {
+    font-size: min(13.4vw, 84px);
+    line-height: 0.92;
+  }
+  .sheet-tag {
+    margin-top: 14px;
+  }
+  .sheet-nums {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: 34px;
+  }
+  .sheet-nums > div {
+    padding: 16px 0;
+    border-top: 1.5px solid var(--line);
+  }
+  .sheet-nums dd {
+    font-size: min(11vw, 60px);
+  }
+  .sheet-text {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .sheet-links {
+    display: grid;
+  }
+  .sheet-nav {
+    gap: 8px;
+    padding-top: 0;
+    border: 0;
+  }
+  .sheet-nav button {
+    padding: 14px;
+    background: var(--bg-2);
+  }
+  .sheet-nav b {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  .flow {
+    overflow: visible;
+  }
+  .flow.tall .flow-stage {
+    min-width: 0;
+  }
+  .flow-node {
+    font-size: 14.5px;
+  }
+  .rv-head {
+    padding-top: 28px;
+  }
+  .rv-head h2 {
+    max-width: 4em;
+    padding-right: 0;
+    font-size: min(calc(var(--row) / 3.3 * 0.72), 88px);
+    line-height: 0.88;
+  }
+  .hl .rv-head h2 {
+    max-width: 6em;
+    font-size: min(calc(var(--row) / 5.8), 72px);
+  }
+  .rv-x { /* stays put: the sheet, not the text, holds it */
+    position: fixed;
+    z-index: 4;
+    top: 22px;
+    right: var(--gut-r);
+    background: var(--bg);
+  }
+  .hl .rv-head {
+    padding-top: 76px;
+  }
+  .rv-role {
+    margin-top: 14px;
+  }
+  .rv-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .rv-facts dt {
+    padding-top: 12px;
+    border-top: 1.5px solid var(--line);
+    font-size: 15px;
+  }
+  .rv-facts dd {
+    margin-bottom: 12px;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+  .rv-nums,
+  .rv-projects li,
+  .rv-stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .rv-nums {
+    gap: 22px;
+  }
+  .rv-nums b {
+    font-size: 44px;
+    letter-spacing: -0.04em;
+  }
+  .rv-foot {
+    bottom: calc((28px + env(safe-area-inset-bottom, 0px)) * -1);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: calc(var(--gut) * -1) calc(var(--gut-r) * -1);
+    padding: 12px var(--gut-r) calc(14px + env(safe-area-inset-bottom, 0px)) var(--gut);
+    box-shadow: 0 -1px var(--line);
+  }
+  .rv-foot .btn {
+    min-height: 48px;
+  }
+}
+
+/* ---- how they look now: the panel is a message from the right, with its sharp corner at the bottom ---- */
+@media (min-width: 861px) {
+  dialog.sheet,
+  dialog.rv {
+    border-radius: 72px 0 0 0;
+  }
+}
+.sheet,
+.rv {
+  background: var(--card);
+  color: var(--ink);
+  --bg: var(--card);
+}
+.sheet-head h2,
+.rv-head h2 {
+  font-weight: 630;
+  letter-spacing: -0.055em;
+}
+.sheet-art canvas,
+.sheet-art img,
+.cover {
+  border-radius: clamp(30px, 4vw, 60px) clamp(30px, 4vw, 60px) 0 clamp(30px, 4vw, 60px);
+}
+.flow-legend .k-model::before {
+  border-radius: 50%;
+}

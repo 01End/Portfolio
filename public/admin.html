@@ -9,7 +9,7 @@
   :root {
     --bg: #06060a; --surface: #10101a; --surface2: #16161f;
     --text: #ebe9e2; --dim: #8b8b96; --line: rgba(235,233,226,.12);
-    --accent: #e10600; --ok: #43d17c; --tag: #d8fb43;
+    --accent: #ff5a1f; --ok: #43d17c; --tag: #d8fb43;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -39,7 +39,7 @@
     padding: .55rem 1.1rem; letter-spacing: .08em; font-size: .78rem; text-transform: lowercase;
   }
   button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0b1230; }
   button.danger:hover { border-color: var(--accent); color: var(--accent); }
   button:disabled { opacity: .4; cursor: not-allowed; }
   .plist { display: grid; gap: .5rem; }
@@ -75,7 +75,7 @@
 <body>
   <div class="topbar">
     <div>
-      <h1>AK<span class="accent">//</span> admin — projects</h1>
+      <h1>AK<span class="accent">//</span> admin, projects</h1>
       <p class="sub">changes commit to <b>01End/Portfolio</b> and auto-deploy in ~1 minute</p>
     </div>
     <span id="whoami"></span>

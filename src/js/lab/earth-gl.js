@@ -37,7 +37,7 @@ void main(){
   float seen=max(look.r,max(landed,smoothstep(.25,.75,texture(uMask,uv).r))*look.b);
   vec3 photo=lin(nn.y>.5?texture(uClean,uv).rgb:textureLod(uClean,(vec2(c)+.5)/vec2(G),3.).rgb);
   vec3 col=vec3(.90,.885,.86)*(.985+.03*hash(vec2(c)));
-  col=mix(col,photo*1.04,seen); col=mix(col,lin(tint.rgb),tint.a); col=mix(col,vec3(.80,.012,.004)*(.86+.28*hash(vec2(c)+3.)),look.g);
+  col=mix(col,photo*1.04,seen); col=mix(col,lin(tint.rgb),tint.a); col=mix(col,vec3(1.,.105,.014)*(.86+.28*hash(vec2(c)+3.)),look.g);
   // the sun, and what stands in its way
   float dif=max(dot(nn,L),0.), sh=1.; vec2 dir=normalize(L.xz); float rise=L.y/length(L.xz)*CELL; vec3 q=w+nn*.0006; vec2 g0=(q.xz+HALF)/CELL;
   if(dif>0.) for(int i=0;i<18;i++){ float s=.55+float(i)*.92, y=q.y+s*rise; if(y>top) break; vec2 at=g0+dir*s; if(any(lessThan(at,vec2(0)))||any(greaterThan(at,vec2(G)))) break; sh=min(sh,1.-smoothstep(.0014,.0036+s*rise*.16,H(at)-y)); }

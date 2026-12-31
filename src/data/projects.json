@@ -104,7 +104,7 @@
     "description": "The product search behind the Tailix app, rebuilt as hybrid retrieval.",
     "problem": "Shoppers type in Gulf Arabic, misspell product names, or describe what they want instead of naming it. Keyword search misses all three, and pure semantic search misses exact brand and product names.",
     "approach": "Rebuilt product search as hybrid retrieval. Trigram matching over Arabic-normalised text catches spelling variants and typos; pgvector semantic search catches descriptive queries; Reciprocal Rank Fusion merges the two ranked lists without having to calibrate their scores against each other.",
-    "results": "Gulf Arabic, misspelt and descriptive queries find the right product. The same idea (lexical + character-trigram retrieval fused with RRF) powers the Ask section of this site, where you can watch it rank.",
+    "results": "Gulf Arabic, misspelt and descriptive queries find the right product. The same idea (lexical + character-trigram retrieval fused with RRF) powers the assistant in the corner of this site, which shows every step.",
     "metrics": [],
     "proof": [
       "Two retrievers fused by rank, so no score calibration is needed",

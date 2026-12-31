@@ -3,6 +3,8 @@
 // GPU from two ring buffers. The robots (robots.js) use it,
 // with the camera and the small WebGL helpers both of them use.
 // ------------------------------------------------------------------
+import { GRADE } from './grade.js';
+
 export const FAR = 60; // depth range shared with the sand
 
 export const CAM = `uniform vec3 eye,cr,cu,cf; uniform vec4 lens; // lens: fov, aspect, pixels per half height, brightness
@@ -18,7 +20,7 @@ out vec4 c;
 void main(){ float a=t-p0.w; float life=v0.w; if(a<0.||a>life){ gl_Position=vec4(9.,9.,9.,1.); gl_PointSize=1.; c=vec4(0.); return; }
   float k=a/life; vec3 p=p0.xyz+v0.xyz*a*(1.-.25*k)-vec3(0.,1.9*a*a,0.); float z; gl_Position=see(p,z); if(z<.2) gl_Position=vec4(9.,9.,9.,1.);
   float px=lens.z*lens.x/max(z,.1)*(kind<.5?.017:.026); gl_PointSize=clamp(px,1.2,7.);
-  vec3 col=kind<.5?vec3(.62,.60,.57)*(1.-k)*.55:mix(vec3(1.,.88,.72),vec3(.95,.14,.05),smoothstep(0.,.7,k))*(1.-k)*1.3;
+  vec3 col=kind<.5?vec3(.30,.40,.66)*(1.-k)*.6:mix(vec3(1.,.88,.72),vec3(1.,.36,.09),smoothstep(0.,.7,k))*(1.-k)*1.3;
   c=vec4(col*min(1.,px*px/1.44)*lens.w*air(z),1.); }`;
 const PRINT_VS = `#version 300 es
 precision highp float; in vec2 q; in vec4 at; in vec4 dir; uniform float t,size,life;
@@ -44,12 +46,14 @@ out vec2 u; out vec4 k; out vec3 glow; out float h,near; void main(){ float a=t-
   { vec3 d=lamp.xyz-p; near=lamp.w*7./(dot(d,d)+6.); } glow=vec3(0.); for(int i=0;i<8;i++){ if(ball[i].w<=0.) continue; vec3 d=ball[i].xyz-p; glow+=ball[i].w*vec3(1.,.13,.055)*.24/(dot(d,d)+.6); } if(a<0.||f>1.||z<.3) gl_Position=vec4(9.,9.,9.,1.); }`;
 const PUFF_FS = `#version 300 es
 precision highp float; in vec2 u; in vec4 k; in vec3 glow; in float h,near; uniform vec3 sun,cr,cu,cf; uniform float moon,expo; out vec4 o;
+${GRADE}
+
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 void main(){ float r=dot(u,u); if(r>1.) discard; vec2 p=u*1.7+k.x*91.; p+=.18*k.y; float n=noise(p*1.3)*.6+noise(p*3.1+7.)*.4, d=smoothstep(.05,.75,(1.-sqrt(r))*1.15+(n-.55)*.95)*k.w*smoothstep(-.06,.42,h); if(d<.003) discard;
   vec3 N=normalize(cr*(u.x+(n-.5)*.9)+cu*(u.y+(n-.5)*.9)-cf*sqrt(max(0.,1.-r))); float l=.35+.65*max(0.,dot(N,sun)*.6+.4);
   vec3 c=vec3(.80,.78,.75)*(vec3(1.,.98,.95)*l*k.z*moon*.95+vec3(.040,.047,.062)*.75)+glow+vec3(1.,.72,.50)*near*(.55+.45*n);
-  c*=expo; c=min(c*(1.+c*.16)/(1.+c),1.); c=mix(c,c*c*(3.-2.*c)*1.25,.55); c=pow(max(c,0.),vec3(1./2.2)); d=min(d,.92); o=vec4(min(c,1.)*d,d); }`;
+  c*=expo; c=min(c*(1.+c*.16)/(1.+c),1.); c=mix(c,c*c*(3.-2.*c)*1.25,.55); c=pow(max(c,0.),vec3(1./2.2)); c=grade(min(c,1.)); d=min(d,.92); o=vec4(c*d,d); }`;
 
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
