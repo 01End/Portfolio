@@ -24,7 +24,7 @@ const now = () => performance.now() / 1000, coarse = matchMedia('(pointer: coars
 const pace = createPace(() => measure()); let state = 'ready', W = 1, H = 1, FH = 1, tall = false, duel = 0, duelGoal = 0; // duel: 0 the falcon alone, 1 face to face
 const show = (s) => { state = s; document.body.dataset.state = s; for (const id of ['ready', 'wait', 'play', 'over']) $(id).hidden = id !== (s === 'count' ? 'wait' : s); };
 function measure() { W = root.clientWidth; H = innerHeight; FH = Math.max(H, canvas.clientHeight || H); tall = W < H * 1.02; root.classList.toggle('tall', tall); stage?.resize(W, FH, Math.min(devicePixelRatio || 1, 2) * pace.quality); const d = ringSize(); root.style.setProperty('--you', `${d}px`); }
-const ringSize = () => (tall ? Math.min(W * 0.6, H * 0.31) : Math.min(W * 0.34, H * 0.58));
+const ringSize = () => (tall ? Math.min(W * 0.58, H * 0.285) : Math.min(W * 0.34, H * 0.58));
 const against = () => { const d = ringSize(), half = d / (2 * EYES.falcon.size); return tall ? { cx: W / 2, cy: H * 0.095 + d * 0.5 + 24, half } : { cx: W * 0.27, cy: H * 0.45, half }; };
 addEventListener('resize', measure); measure();
 
