@@ -15,7 +15,7 @@ export function createFlat(canvas, { raw, clean }) {
         for (let b = 0; b < 3; b++) {
           let v = 236 + (tone(clean[b * N + i]) - 236) * seen;
           if (step === 1) { const c = tone(raw[b * N + i]); v = c + (v - c) * m; } // the cloudiest day lies on top until it is wiped
-          v += (tint[p + b] - v) * a; v += ([225, 6, 0][b] - v) * red; d[p + b] = v * lit;
+          v += (tint[p + b] - v) * a; v += ([255, 90, 31][b] - v) * red; d[p + b] = v * lit;
         }
         d[p + 3] = 255;
       }

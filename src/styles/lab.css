@@ -8,11 +8,11 @@
   color: var(--ink);
 }
 .lab[data-tone='red'] {
-  --bg: #e10600;
-  --ink: #fff;
-  --ink-2: rgba(255, 255, 255, 0.86);
-  --line-2: rgba(255, 255, 255, 0.45);
-  --mark: #fff;
+  --bg: #ff5a1f;
+  --ink: #0b1230;
+  --ink-2: rgba(11, 18, 48, 0.86);
+  --line-2: rgba(11, 18, 48, 0.45);
+  --mark: #0b1230;
 }
 .lab-bar {
   display: grid;
@@ -207,7 +207,7 @@
   position: absolute;
   inset: 37.5%;
   outline: 2px solid #fff;
-  box-shadow: 0 0 0 200px rgba(5, 5, 7, 0.16);
+  box-shadow: 0 0 0 200px rgba(11, 18, 48, 0.16);
 }
 .earth-kinds {
   display: grid;
@@ -242,7 +242,6 @@
 .earth-answer b {
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: 62px;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -345,7 +344,7 @@
 .lab-sums {
   position: relative;
   min-height: max(calc(100svh - var(--lab-top)), 640px);
-  background: #050507;
+  background: #0b1230;
   overflow: hidden;
 }
 #sum-c {
@@ -401,7 +400,6 @@
 .sum-q {
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: clamp(64px, 13vw, 230px);
   line-height: 0.9;
   letter-spacing: -0.035em;
@@ -412,7 +410,6 @@
   justify-items: end;
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: clamp(34px, 4.6vw, 80px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -430,7 +427,6 @@
   text-align: right;
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: clamp(34px, 4.6vw, 80px);
   line-height: 1;
   color: var(--ink);
@@ -499,10 +495,9 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--red);
-  color: #fff;
+  color: var(--on-red);
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: clamp(24px, 2.4vw, 38px);
   line-height: 1.05;
   pointer-events: auto;
@@ -532,7 +527,6 @@
 .sums-coach h3 {
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: clamp(30px, 3.4vw, 54px);
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -572,7 +566,7 @@
   margin: auto 0 14px;
   text-align: center;
   font-size: clamp(20px, 2vw, 30px);
-  text-shadow: 0 0 18px #050507;
+  text-shadow: 0 0 18px #0b1230;
 }
 .on-air .sum-odds {
   order: 2;
@@ -585,13 +579,13 @@
 /* ---- 3. your name in Arabic ---------------------------------------- */
 .lab-name {
   position: relative;
-  --bg: #e10600;
-  --ink: #fff;
-  --ink-2: #fff;
-  --line-2: rgba(255, 255, 255, 0.7);
-  --hot: #fff;
-  background: #e10600;
-  color: #fff;
+  --bg: #ff5a1f;
+  --ink: #0b1230;
+  --ink-2: #0b1230;
+  --line-2: rgba(11, 18, 48, 0.6);
+  --hot: #0b1230;
+  background: #ff5a1f;
+  color: var(--on-red);
 }
 .lab-name > .wrap {
   display: flex;
@@ -609,7 +603,6 @@
 .yn-top h2 {
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   font-size: clamp(30px, 3.5vw, 58px);
   line-height: 1;
   letter-spacing: -0.04em;
@@ -618,7 +611,7 @@
   width: min(420px, 86vw);
   padding: 12px 0;
   border: 0;
-  border-bottom: 3px solid #fff;
+  border-bottom: 4px solid #0b1230;
   border-radius: 0;
   background: none;
   outline: none;
@@ -626,11 +619,11 @@
   font-weight: 600;
 }
 .yn-form input::placeholder {
-  color: #fff;
+  color: var(--on-red);
   opacity: 0.85;
 }
 .yn-form input:focus {
-  border-bottom-color: #12040a;
+  border-bottom-color: #ffffff;
 }
 .yn-stage {
   position: relative;
@@ -647,9 +640,8 @@
   gap: 0.6em;
   font-family: var(--f-display);
   font-weight: var(--f-weight);
-  font-stretch: 104%;
   line-height: 1.1;
-  color: #12040a;
+  color: #ffffff;
   text-transform: uppercase;
 }
 .yn-w {
@@ -660,7 +652,7 @@
   transition: color 0.15s;
 }
 .yn-c.on {
-  color: #fff;
+  color: var(--on-red);
 }
 .yn-arcs {
   position: absolute;
@@ -736,11 +728,8 @@
   cursor: pointer;
 }
 .yn-hand[aria-pressed='true'] {
-  background: #fff;
-  color: #12040a;
-}
-.lab-name .btn:hover {
-  color: #12040a;
+  background: #0b1230;
+  color: #ffffff;
 }
 .lab-name details {
   margin-top: 8px;

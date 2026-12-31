@@ -46,7 +46,7 @@ export function countTokens(text) {
       /* text contains a special control token */
     }
   }
-  return (text.match(/[A-Za-z]+|[0-9]{1,3}|[^\sA-Za-z0-9]|\s+(?=\S)/g) || []).length;
+  return (text.match(/[A-Za-z]+|[0-9]{1,3}|[^\sA-Za-z0-9]/g) || []).length;
 }
 
 // ---------- displaying tokens of joined scripts ----------

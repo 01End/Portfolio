@@ -158,7 +158,7 @@ export function initYourName({ reduced }) {
     if (!text) return;
     await document.fonts.load(`${hand.weight} 100px ${hand.font}`, text).catch(() => {});
     const S = 1200, HH = 1500, c = document.createElement('canvas'); c.width = S; c.height = HH; const x = c.getContext('2d');
-    x.fillStyle = '#e10600'; x.fillRect(0, 0, S, HH);
+    x.fillStyle = '#ff5a1f'; x.fillRect(0, 0, S, HH);
     x.font = `${hand.weight} 400px ${hand.font}`; x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
     // one word to a line, all at the size where the widest one fits
     const rows = text.split(' ').reduce((r, w) => { if (r.length && r[r.length - 1].length < 4) r[r.length - 1] += ` ${w}`; else r.push(w); return r; }, []);
@@ -166,8 +166,8 @@ export function initYourName({ reduced }) {
     const wide = Math.max(...ms.map((m) => m.actualBoundingBoxLeft + m.actualBoundingBoxRight)), step = (up + dn) * 0.94, tall = step * (rows.length - 1) + up + dn;
     const k = Math.min((S * 0.84) / wide, (HH * 0.66) / tall, 2.6);
     rows.forEach((t, i) => { const m = ms[i]; x.save(); x.translate(S / 2 - ((m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2) * k, HH * 0.42 + (-tall / 2 + up + step * i) * k); x.scale(k, k); x.fillText(t, 0, 0); x.restore(); });
-    x.direction = 'ltr'; x.fillStyle = '#12040a'; x.font = '580 64px "Archivo Variable"'; x.fillText(parts.map((p) => p.latin).filter(Boolean).join(' ').replace(/\b\w/g, (q) => q.toUpperCase()), S / 2, HH - 190);
-    x.font = '500 28px "Instrument Sans Variable"'; x.fillText(`Written by a small transformer at ${location.host || 'my portfolio'}`, S / 2, HH - 110);
+    x.direction = 'ltr'; x.fillStyle = '#ffffff'; x.font = '580 64px "Google Sans Flex Variable"'; x.fillText(parts.map((p) => p.latin).filter(Boolean).join(' ').replace(/\b\w/g, (q) => q.toUpperCase()), S / 2, HH - 190);
+    x.font = '500 28px "Google Sans Flex Variable"'; x.fillText(`Written by a small transformer at ${location.host || 'my portfolio'}`, S / 2, HH - 110);
     c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${(lastName || 'name').trim().replace(/\s+/g, '-')}-arabic.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   });
   new IntersectionObserver(([e]) => { if (e.isIntersecting) { load(); example(); } }, { rootMargin: '900px 0px' }).observe(sec);

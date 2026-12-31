@@ -9,7 +9,7 @@ export const site = {
   lastName: 'KHALED',
   title: 'AI Engineer',
   tagline:
-    'AI engineer in Doha. I build LLM assistants, Arabic and English search, and models that hold up in production.',
+    'I’m an AI engineer in Doha. I build assistants, search and tools on top of language models, in Arabic and English.',
   location: 'Doha, Qatar · UTC+3',
   status: 'open to work', // shown in the nav pill
   lookingFor: 'AI engineer roles: LLM applications and production ML', // the assistant uses this
@@ -19,7 +19,7 @@ export const site = {
 
   // ---- theme ----------------------------------------------------
   // Change the accent once here and the whole site follows.
-  accent: '#e10600',
+  accent: '#ff5a1f',
 
   // ---- contact --------------------------------------------------
   email: 'ahmedkhaledd.dev@gmail.com',
@@ -39,22 +39,10 @@ export const site = {
   askEndpoint: '/api/ask',
   askHome: 'https://ahmedkh11.vercel.app',
 
-  // One breath under "Say hello."
+  // One breath under "Your turn."
   contactLine: 'I’m looking for AI engineer roles: LLM applications and production ML. Based in Doha, with a Qatari Iqama. I speak Arabic and English.',
 
   // ---- about ----------------------------------------------------
-  // The page cut in two: what a model decides, and what code owns. Every row is one project
-  // (`id` in projects.json) and opens its write-up, so each claim has to be true there.
-  split: {
-    model: 'The model decides what it’s good at.',
-    code: 'Code owns the rest.',
-    rows: [
-      { id: 'ask-tailix', model: 'Works out what the pet needs', code: 'Sets every price, checks the stock' },
-      { id: 'tailix-extraction', model: 'Reads a photo of a vaccine booklet', code: 'Checks every field before it’s stored' },
-      { id: 'alarm-intelligence', model: 'Sorts real alarms from false ones', code: 'Takes over when the model isn’t sure' },
-      { id: 'tailix-photo-search', model: 'Finds the product in a photo', code: 'Decides when a costlier model is worth it' },
-    ],
-  },
   // Paragraphs the assistant searches (not shown as-is on the page).
   about: [
     { title: 'About', text: 'I’m Ahmed Khaled Kamal, an AI engineer in Doha, Qatar (Qatari Iqama holder). I build LLM applications and production machine learning: assistants with tool use, hybrid retrieval in Arabic and English, and models served behind real APIs. I speak Arabic natively and English fluently.' },

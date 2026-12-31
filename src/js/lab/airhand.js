@@ -9,7 +9,7 @@ const POSE = {
   open: [0, 0, 23, -21, 38, -40, 66, -69, 86, -94, 22, -89, 31, -116, 35, -131, 40, -161, 0, -87, 2, -123, 3, -145, 4, -170, -17, -79, -21, -107, -23, -127, -26, -150, -31, -59, -39, -78, -46, -94, -51, -108],
   fist: [0, 0, 13, -41, 13, -69, -3, -91, -26, -94, 10, -94, -4, -101, -9, -99, -1, -97, 0, -85, -10, -96, -20, -93, -9, -93, -7, -74, -23, -82, -28, -78, -17, -73, -24, -57, -33, -68, -33, -62, -27, -53],
 };
-const RED = '#ff3b2f', clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
+const RED = '#ff5a1f', clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => { const k = clamp(u, 0, 1); return k * k * (3 - 2 * k); };
 
 // from pose a to pose b by k, the middle between thumb and index fingertip at (x, y); `size` is one palm length
 export function drawFigure(g, a, b, k, x, y, size, { writing = false, alpha = 1 } = {}) {
@@ -17,8 +17,8 @@ export function drawFigure(g, a, b, k, x, y, size, { writing = false, alpha = 1 
   const P = Array.from({ length: 21 }, (_, i) => { const [X, Y] = at(i); return [x - (X - tip[0]) * s, y + (Y - tip[1]) * s]; });
   g.save(); g.globalAlpha = alpha; g.lineCap = g.lineJoin = 'round';
   const limb = (w) => { g.lineWidth = w; for (const f of [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]]) { g.beginPath(); f.forEach((i, j) => (j ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.stroke(); } g.beginPath(); [0, 1, 5, 9, 13, 17].forEach((i, j) => (j ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.closePath(); g.stroke(); g.fill(); };
-  g.strokeStyle = g.fillStyle = '#eeebe4'; limb(size * 0.2); g.strokeStyle = g.fillStyle = '#0c0c10'; limb(size * 0.2 - Math.max(3, size * 0.045)); // an outline: the same shape twice
-  g.fillStyle = writing ? RED : '#eeebe4'; for (const i of [4, 8]) { g.beginPath(); g.arc(P[i][0], P[i][1], size * 0.055, 0, 7); g.fill(); }
+  g.strokeStyle = g.fillStyle = '#eaf3ff'; limb(size * 0.2); g.strokeStyle = g.fillStyle = '#0b1230'; limb(size * 0.2 - Math.max(3, size * 0.045)); // an outline: the same shape twice
+  g.fillStyle = writing ? RED : '#eaf3ff'; for (const i of [4, 8]) { g.beginPath(); g.arc(P[i][0], P[i][1], size * 0.055, 0, 7); g.fill(); }
   g.restore();
   return { palm: [0, 1].map((n) => (P[0][n] + P[5][n] + P[17][n]) / 3) };
 }

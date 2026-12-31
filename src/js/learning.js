@@ -15,7 +15,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), many = (n) => Math.round
 
 // ---- the race: several brains, one start ----
 function createRace(canvas, { ruler = false } = {}) {
-  const c = canvas.getContext('2d'); let W = 0, H = 0, runs = [], t = 0, rest = 0, left = 0, seen = 0, lead = null, best = 0, ink = '#eeebe4', red = '#e10600', paper = '#050507';
+  const c = canvas.getContext('2d'); let W = 0, H = 0, runs = [], t = 0, rest = 0, left = 0, seen = 0, lead = null, best = 0, ink = '#eaf3ff', red = '#ff5a1f', paper = '#0b1230';
   const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight; if (!W) return false; if (canvas.width !== Math.round(W * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); } c.setTransform(d, 0, 0, d, 0, 0); return true; };
   const look = () => { const s = getComputedStyle(canvas); ink = s.color; red = s.getPropertyValue('--red').trim() || red; paper = s.getPropertyValue('--bg').trim() || paper; };
   function start(brains) { look(); runs = brains.map((w) => ({ w, r: createRobot(0, flat), far: 0, down: 0 })); t = rest = left = seen = 0; best = 0; lead = runs[0]; }
@@ -40,7 +40,7 @@ function createRace(canvas, { ruler = false } = {}) {
   function draw() {
     if (!size()) return; c.clearRect(0, 0, W, H); if (!runs.length) return; const foot = ruler ? 30 : 7, k = (H - foot) / 1.42, wide = W / k; left += (Math.max(-0.5, lead.r.q[0] - wide * 0.62) - left) * 0.12; const X = (x) => (x - left) * k, Y = (y) => H - foot - y * k;
     c.globalAlpha = 0.45; c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H - foot + 0.5); c.lineTo(W, H - foot + 0.5); c.stroke();
-    for (let m = Math.max(0, Math.ceil(left)); m < left + wide; m++) { c.globalAlpha = 0.45; c.beginPath(); c.moveTo(X(m), H - foot); c.lineTo(X(m), H - foot + (m % 5 ? 3 : 6)); c.stroke(); if (ruler) { c.globalAlpha = 0.8; c.fillStyle = ink; c.font = '13px "Instrument Sans Variable", system-ui, sans-serif'; c.textAlign = 'center'; if (X(m) > 18 && X(m) < W - 18) c.fillText(`${m} m`, X(m), H - 7); } }
+    for (let m = Math.max(0, Math.ceil(left)); m < left + wide; m++) { c.globalAlpha = 0.45; c.beginPath(); c.moveTo(X(m), H - foot); c.lineTo(X(m), H - foot + (m % 5 ? 3 : 6)); c.stroke(); if (ruler) { c.globalAlpha = 0.8; c.fillStyle = ink; c.font = '13px "Google Sans Flex Variable", system-ui, sans-serif'; c.textAlign = 'center'; if (X(m) > 18 && X(m) < W - 18) c.fillText(`${m} m`, X(m), H - 7); } }
     for (const o of runs) if (o !== lead) body(o.r, X, Y, k, o.down ? 0.15 : 0.28); body(lead.r, X, Y, k, 1, true); c.globalAlpha = 1;
   }
   return { start, draw, get lead() { return lead; }, get best() { return best; }, get on() { return runs.length > 0; }, get resting() { return rest > 0; },
@@ -54,7 +54,7 @@ function drawBrain(canvas, run) {
   const d = Math.min(2, devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight; if (!W) return; if (canvas.width !== Math.round(W * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); }
   const c = canvas.getContext('2d'), s = getComputedStyle(canvas), ink = s.color, red = s.getPropertyValue('--red').trim(), { obs, hid, out } = run?.r || {}, w = run?.w; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
   const small = W < 520, xi = small ? 128 : 150, xh = xi + (W - xi - (small ? 74 : 92)) * 0.55, xo = W - (small ? 74 : 92), n = 31, gap = 7, step = (H - 12 - gap * (SENSES.length - 1)) / n; let y = 6 + step / 2; const yi = [];
-  c.font = `${small ? 13 : 14.5}px "Instrument Sans Variable", system-ui, sans-serif`; c.textBaseline = 'middle';
+  c.font = `${small ? 13 : 14.5}px "Google Sans Flex Variable", system-ui, sans-serif`; c.textBaseline = 'middle';
   for (const [name, a, b] of SENSES) { const y0 = y; for (let i = a; i < b; i++) { yi.push(y); y += step; } c.fillStyle = ink; c.globalAlpha = 0.85; c.textAlign = 'right'; c.fillText(name, xi - 14, (y0 + y - step) / 2); y += gap; }
   const yh = Array.from({ length: N_HID }, (_, j) => 10 + ((H - 20) * (j + 0.5)) / N_HID), yo = MOTORS.map((_, j) => H * (0.14 + 0.18 * j)), act = (v) => clamp(Math.abs(v || 0), 0, 1);
   if (w && obs) { // only the connections that carry something at this moment

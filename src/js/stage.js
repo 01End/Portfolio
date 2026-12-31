@@ -21,7 +21,7 @@ const $ = (id) => document.getElementById(id);
 
 const DIVE = 0.47; // the share of the stage spent flying into the robot's eye
 
-export function initStage({ dune, reduced, story, projects }) {
+export function initStage({ dune, reduced }) {
   const stage = $('stage'), view = $('stage-view'), canvas = $('gl');
   // on a phone: the part of the screen that is left for the network, from the headline down to the controls
   let band = null; const clearBand = () => { const h = $('network'), p = document.querySelector('.net-panel'); band = !phone.matches ? null : sideways() ? [h.offsetTop + h.offsetHeight + 4, p.offsetTop + p.offsetHeight - 8, p.offsetLeft] : [h.offsetTop + h.offsetHeight + 6, p.offsetTop - 6, innerWidth]; }; new ResizeObserver(clearBand).observe($('net-ui')); new ResizeObserver(clearBand).observe(document.querySelector('.net-panel')); document.fonts?.ready.then(clearBand);
@@ -34,7 +34,7 @@ export function initStage({ dune, reduced, story, projects }) {
     stageOn = showing.has(stage); visible = showing.size > 0; canvas.style.visibility = visible ? '' : 'hidden';
     if (visible) kick();
   }, { rootMargin: '60px' });
-  [stage, ...story.nodes].forEach((n) => watch.observe(n));
+  watch.observe(stage);
 
   const progress = () => {
     const r = stage.getBoundingClientRect();
@@ -46,7 +46,7 @@ export function initStage({ dune, reduced, story, projects }) {
     heroUI.style.opacity = String(1 - heroOut); if (dune) dune.M.out = 1 - heroOut;
     heroUI.style.transform = `translateY(${heroOut * 60}px)`;
     heroUI.classList.toggle('off', heroOut > 0.4);
-    heroUI.style.visibility = heroOut > 0.98 ? 'hidden' : '';
+    heroUI.style.visibility = p > 0.165 ? 'hidden' : '';
     cue.style.opacity = String(1 - heroOut);
     // the controls bow out before the neurons leave and the background turns
     const leave = smooth(0.84, 0.91, p), on = netIn * (1 - leave);
@@ -136,7 +136,7 @@ export function initStage({ dune, reduced, story, projects }) {
     const d = whyImg.data;
     for (let i = 0; i < 784; i++) {
       const v = sm[i] / (scale || 1), o = i * 4;
-      if (v > 0) { d[o] = 255; d[o + 1] = 40; d[o + 2] = 20; } else { d[o] = 63; d[o + 1] = 208; d[o + 2] = 255; }
+      if (v > 0) { d[o] = 255; d[o + 1] = 90; d[o + 2] = 31; } else { d[o] = 93; d[o + 1] = 183; d[o + 2] = 255; }
       d[o + 3] = Math.round(Math.min(1, Math.abs(v) ** 1.3 * 1.4) * 215);
     }
     whyCtx.putImageData(whyImg, 0, 0);
@@ -315,9 +315,9 @@ export function initStage({ dune, reduced, story, projects }) {
       crossCtx.stroke();
     };
     if (from !== k) line(1, 'rgba(238,235,228,.75)');
-    line(2, '#ff3b2f');
+    line(2, '#ff5a1f');
     if (flip >= 0) {
-      crossCtx.fillStyle = '#ff3b2f';
+      crossCtx.fillStyle = '#ff5a1f';
       crossCtx.fillRect(flip * W - dpr, 0, 2 * dpr, H);
     }
     $('cross-t').textContent = from === k ? `Already a ${k}. Sliding into a real one.` : flip >= 0 ? `Flips to ${k} at ${Math.round(flip * 100)}% of the way` : `Turning into a ${k}`;
@@ -392,9 +392,8 @@ export function initStage({ dune, reduced, story, projects }) {
     if (dive !== was) view.style.setProperty('--dive', (was = dive).toFixed(3));
     $('labels').style.visibility = scene && !closed ? '' : 'hidden';
     if (dune) { duneC.style.visibility = dive < 1 && stageOn ? '' : 'hidden'; if (dive < 1 && stageOn) dune.frame(t, dt, dive, cam.head ? { x: cam.head.x, y: -cam.head.y * 0.6 } : { x: mx, y: my }); }
-    const told = story.read(p); // the numbers and colours of the work follow the scroll even without WebGL
     // until the light opens, nothing behind it can be seen, so nothing is drawn
-    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.32, 0.6, p), netIn, mx, my, head: cam.head, story: told, band });
+    if (!closed) scene?.render({ t: reduced ? 1.7 : t, dt, pose: smooth(0.32, 0.6, p), netIn, mx, my, head: cam.head, band });
   }
   // a click on the sand drops a robot there; the others follow the pointer
   const onSand = (e) => view.classList.contains('on-sand') && !e.target.closest('a, button');
@@ -420,8 +419,9 @@ export function initStage({ dune, reduced, story, projects }) {
       for (let k = 0; k < probe.n; k++) if (r.correct[k]) good.push(k);
       try {
         const { createScene } = await import('./scene.js');
-        scene = createScene({ canvas, net, labelsBox: $('labels'), projects });
-      } catch {
+        scene = createScene({ canvas, net, labelsBox: $('labels') });
+      } catch (e) {
+        if (import.meta.env.DEV) console.error(e);
         document.documentElement.classList.add('no-gl');
       }
       maskChanged();

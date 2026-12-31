@@ -1,15 +1,11 @@
 // ------------------------------------------------------------------
-// One WebGL canvas behind the whole page (three.js, loaded lazily).
-// First it is the network: 784 input pixels, 128 + 64 hidden neurons and
+// The digit network in 3D (three.js, loaded lazily): 784 input pixels, 128 + 64 hidden neurons and
 // 10 outputs as glowing points; a faint static web of each neuron's
 // strongest weights; and, for the current input, the paths that actually
-// carry the signal, with pulses travelling along them. Red = positive
-// weight, cyan = negative. A new input lights up layer by layer.
-// Then the lines let go, and the same 986 points draw the projects
-// (shapes.js), as light on black or as ink on paper.
+// carry the signal, with pulses travelling along them. Orange = positive
+// weight, blue = negative. A new input lights up layer by layer.
 // ------------------------------------------------------------------
 import * as THREE from 'three';
-import { createShapes } from './shapes.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -18,16 +14,10 @@ const OFF = { l1: 784, l2: 912, out: 976 };
 const NT = 986;
 const MAXL = 460;
 
-// ink colours for the shapes, by look: [faint, mid, ink, red]
-const INKS = {
-  dark: [[0.27, 0.26, 0.31], [0.6, 0.59, 0.63], [0.93, 0.92, 0.89], [1, 0.17, 0.1]],
-  light: [[0.7, 0.72, 0.76], [0.4, 0.42, 0.47], [0.055, 0.06, 0.08], [0.88, 0.02, 0]],
-};
-const DARK = new THREE.Color(0.0196, 0.0196, 0.0275), PAPER = new THREE.Color(0.914, 0.922, 0.933);
 
-export function createScene({ canvas, net, labelsBox, projects }) {
+export function createScene({ canvas, net, labelsBox }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x050507, 1);
+  renderer.setClearColor(new THREE.Color(0.0431, 0.0706, 0.1882), 1); // the page's navy, as it goes to the screen
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // colours are authored for direct output
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
@@ -44,7 +34,6 @@ export function createScene({ canvas, net, labelsBox, projects }) {
   const live = Float32Array.from(P); // where the points are drawn; P stays the network's layout
 
   // nodes: eased toward target colour/size every frame
-  const clear = new THREE.Color();
   const col = new Float32Array(NT * 3), netCol = new Float32Array(NT * 3), size = new Float32Array(NT), size1 = new Float32Array(NT), tCol = new Float32Array(NT * 3), tSize = new Float32Array(NT);
   for (let n = 0; n < NT; n++) { netCol.set([0.12, 0.12, 0.14], n * 3); tCol.set([0.12, 0.12, 0.14], n * 3); size[n] = tSize[n] = n < 784 ? 0.05 : 0.14; }
   const ng = new THREE.BufferGeometry();
@@ -72,7 +61,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
     const add = (a, b, w, mx, s) => {
       const k = Math.min(1, Math.abs(w) / mx) * s;
       segs.push(...pos(a), ...pos(b));
-      const c = w > 0 ? [0.75 * k, 0.05 * k, 0.03 * k] : [0.03 * k, 0.28 * k, 0.38 * k];
+      const c = w > 0 ? [0.8 * k, 0.25 * k, 0.07 * k] : [0.06 * k, 0.24 * k, 0.5 * k];
       cols.push(...c, ...c);
     };
     const topK = (n, get, k) => { const arr = []; for (let i = 0; i < n; i++) arr.push([Math.abs(get(i)), i]); arr.sort((a, b) => b[0] - a[0]); return arr.slice(0, k).map(([, i]) => i); };
@@ -118,7 +107,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
   const pulses = new THREE.Points(pg, new THREE.ShaderMaterial({
     uniforms: { uTime, uScale, uFade },
     vertexShader: 'attribute vec3 aB; attribute float aPh; attribute float aI; uniform float uTime; uniform float uScale; varying float vI; varying float vT; void main(){ float t=fract(uTime*0.5+aPh); vec3 p=mix(position,aB,t); vT=t; vI=aI; vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=(0.07+0.13*aI)*uScale/(-mv.z); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'uniform float uFade; varying float vI; varying float vT; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5) discard; float a=smoothstep(0.5,0.0,r); a*=a; float f=sin(3.14159*vT); vec3 c=mix(vec3(1.0,0.12,0.05), vec3(1.0,0.9,0.8), vI*vI); gl_FragColor=vec4(c, uFade*a*f*(0.45+0.55*vI)); }',
+    fragmentShader: 'uniform float uFade; varying float vI; varying float vT; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5) discard; float a=smoothstep(0.5,0.0,r); a*=a; float f=sin(3.14159*vT); vec3 c=mix(vec3(1.0,0.38,0.12), vec3(1.0,0.9,0.8), vI*vI); gl_FragColor=vec4(c, uFade*a*f*(0.45+0.55*vI)); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   pulses.frustumCulled = false;
@@ -126,29 +115,28 @@ export function createScene({ canvas, net, labelsBox, projects }) {
 
   // how strongly each neuron fired last, for the grid of all 986
   const act = new Float32Array(NT);
-  const shapes = createShapes({ projects, activity: () => act });
 
   let winner = -1, wave = 1e9, segs01 = [0, 0, 0];
   const layerOf = (n) => (n < OFF.l1 ? 0 : n < OFF.l2 ? 1 : n < OFF.out ? 2 : 3);
   function update(f, x, mask, { instant = false } = {}) {
     wave = instant ? 1e9 : 0;
-    for (let i = 0; i < 784; i++) { const v = x[i]; tCol.set(v > 0.02 ? [0.35 + 0.65 * v, 0.2 + 0.7 * v, 0.18 + 0.65 * v] : [0.09, 0.09, 0.11], i * 3); tSize[i] = 0.055 + 0.15 * v; }
+    for (let i = 0; i < 784; i++) { const v = x[i]; tCol.set(v > 0.02 ? [0.4 + 0.52 * v, 0.45 + 0.5 * v, 0.6 + 0.4 * v] : [0.09, 0.13, 0.26], i * 3); tSize[i] = 0.055 + 0.15 * v; }
     let m1 = 1e-9; for (let j = 0; j < 128; j++) m1 = Math.max(m1, f.a1[j]);
     for (let j = 0; j < 128; j++) {
       const n = OFF.l1 + j;
-      if (!mask[j]) { tCol.set([0.3, 0, 0], n * 3); tSize[n] = 0.1; continue; }
+      if (!mask[j]) { tCol.set([0.1, 0.05, 0.05], n * 3); tSize[n] = 0.1; continue; }
       const a = f.a1[j] / m1;
-      tCol.set(a > 0.02 ? [0.25 + 0.75 * a, 0.06 + 0.7 * a * a, 0.05 + 0.6 * a * a] : [0.14, 0.14, 0.17], n * 3);
+      tCol.set(a > 0.02 ? [0.35 + 0.65 * a, 0.16 + 0.42 * a * a, 0.08 + 0.3 * a * a] : [0.13, 0.18, 0.36], n * 3);
       tSize[n] = 0.13 + 0.26 * a;
     }
     let m2 = 1e-9; for (let k = 0; k < 64; k++) m2 = Math.max(m2, f.a2[k]);
     for (let k = 0; k < 64; k++) {
       const n = OFF.l2 + k; const a = f.a2[k] / m2;
-      tCol.set(a > 0.02 ? [0.25 + 0.75 * a, 0.06 + 0.7 * a * a, 0.05 + 0.6 * a * a] : [0.14, 0.14, 0.17], n * 3);
+      tCol.set(a > 0.02 ? [0.35 + 0.65 * a, 0.16 + 0.42 * a * a, 0.08 + 0.3 * a * a] : [0.13, 0.18, 0.36], n * 3);
       tSize[n] = 0.14 + 0.28 * a;
     }
     const top = argmax(f.p);
-    for (let d = 0; d < 10; d++) { const n = OFF.out + d; const p = f.p[d]; tCol.set(d === top ? [1, 0.75 + 0.2 * p, 0.7] : [0.2 + 0.8 * p, 0.12 + 0.2 * p, 0.14 + 0.1 * p], n * 3); tSize[n] = 0.2 + 0.55 * p; }
+    for (let d = 0; d < 10; d++) { const n = OFF.out + d; const p = f.p[d]; tCol.set(d === top ? [1, 0.42 + 0.1 * p, 0.16] : [0.2 + 0.8 * p, 0.24 + 0.2 * p, 0.4], n * 3); tSize[n] = 0.2 + 0.55 * p; }
 
     // the paths that carry this input: strongest positive contributions into the most active neurons
     const lines = [];
@@ -194,7 +182,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
   // HTML labels projected from 3D
   const outLabels = [];
   for (let d = 0; d < 10; d++) { const s = document.createElement('span'); s.className = 'olab'; s.textContent = String(d); labelsBox.append(s); outLabels.push(s); }
-  const caps = [['Input', '784 pixels', [-7.2, -3.25, 0]], ['Layer 1', '128 neurons', [-2.4, -2.45, 0]], ['Layer 2', '64 neurons', [2.4, -2.45, 0]], ['Output', '10 digits', [7.2, -3.45, 0]]].map(([a, b, p]) => {
+  const caps = [['Input', '784 pixels', [-7.2, -3.25, 0]], ['Layer 1', '128 neurons', [-2.4, -2.45, 0]], ['Layer 2', '64 neurons', [2.4, -2.45, 0]], ['Output', '10 digits', [6.5, -3.45, 0]]].map(([a, b, p]) => {
     const s = document.createElement('span'); s.className = 'cap';
     const bb = document.createElement('b'); bb.textContent = b;
     s.append(`${a} `, bb); labelsBox.append(s);
@@ -233,45 +221,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
   let smx = 0, smy = 0;
   // pose 0 = face on, as seen through the light, 1 = inside the network
   // head: { x, y } in [-1, 1] (right / up positive) from the camera service, or null
-  // story: { f, a, b, k, ua, ub, box, look, light }: f 0 → 1 lets go of the network;
-  // then shape a (at its scroll position ua) blends into shape b by k
-  const from = new THREE.Vector3(), jitter = Float32Array.from({ length: NT }, (_, i) => ((i * 7919) % 997) / 997);
-  let lastF = -1;
-  function drawStory(st, t) {
-    const { f, box } = st;
-    const Wc = canvas.clientWidth, Hc = canvas.clientHeight;
-    const a = shapes[st.a], b = st.k > 0 && st.b !== st.a ? shapes[st.b] : null;
-    a.update(st.ua, t); b?.update(st.ub, t);
-    const worldH = 2 * STORY_D * Math.tan((camera.fov * Math.PI) / 360), unit = worldH / Hc; // world units per CSS pixel at z = 0
-    const sc = box.s * unit, ox = (box.x - Wc / 2) * unit, oy = (Hc / 2 - box.y) * unit;
-    const tilt = smx * 0.22, ct = Math.cos(tilt), sn = Math.sin(tilt), lift = smy * 0.12;
-    const pal = INKS[st.look];
-    const px = (st.px - Wc / 2) * unit, py = (Hc / 2 - st.py) * unit, R = 74 * unit;
-    for (let i = 0; i < NT; i++) {
-      let x = a.x[i], y = a.y[i], z = a.z[i], s = a.s[i];
-      const ca = pal[a.c[i]];
-      let r = ca[0], g = ca[1], bl = ca[2];
-      const j = jitter[i];
-      if (b) {
-        const e0 = clamp((st.k * 1.5 - j * 0.5), 0, 1), e = e0 * e0 * (3 - 2 * e0), arc = Math.sin(e * Math.PI), cb = pal[b.c[i]];
-        x = lerp(x, b.x[i], e) + arc * Math.sin(j * 40) * 1.5; y = lerp(y, b.y[i], e) + arc * Math.cos(j * 33) * 1.1; z = lerp(z, b.z[i], e) + arc * (j - 0.5) * 6;
-        s = lerp(s, b.s[i], e); r = lerp(r, cb[0], e); g = lerp(g, cb[1], e); bl = lerp(bl, cb[2], e);
-      }
-      let wx = (x * ct + z * sn) * sc + ox, wy = (y + z * lift) * sc + oy, wz = (-x * sn + z * ct) * sc;
-      if (st.px > -999) { const dx = wx - px, dy = wy - py, d2 = dx * dx + dy * dy; if (d2 < R * R) { const d = Math.sqrt(d2) || 1e-3, push = (1 - d / R) ** 2 * R * 0.75; wx += (dx / d) * push; wy += (dy / d) * push; } }
-      const big = s * box.dot * unit;
-      if (f < 1) {
-        const e0 = clamp(f * 1.6 - j * 0.6, 0, 1), e = e0 * e0 * (3 - 2 * e0), arc = Math.sin(e * Math.PI);
-        from.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-        live[i * 3] = lerp(from.x, wx, e) + arc * (j - 0.5) * 5; live[i * 3 + 1] = lerp(from.y, wy, e) + arc * Math.sin(j * 50) * 2.2; live[i * 3 + 2] = lerp(from.z, wz, e) + arc * Math.cos(j * 50) * 3;
-        const ce = clamp((f - 0.2) / 0.32, 0, 1); // the colour is there when the paper is
-        col[i * 3] = lerp(netCol[i * 3], r, ce); col[i * 3 + 1] = lerp(netCol[i * 3 + 1], g, ce); col[i * 3 + 2] = lerp(netCol[i * 3 + 2], bl, ce);
-        size1[i] = lerp(size[i], big, e);
-      } else { live[i * 3] = wx; live[i * 3 + 1] = wy; live[i * 3 + 2] = wz; col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = bl; size1[i] = big; }
-    }
-  }
-  const STORY_D = 30;
-  function render({ t, dt, pose, netIn, mx, my, head, story, band }) {
+  function render({ t, dt, pose, netIn, mx, my, head, band }) {
     const Wc = canvas.clientWidth, Hc = canvas.clientHeight;
     const narrow = Wc / Hc < 0.9 || !!band;
     const fitD = narrow ? 40 : 24;
@@ -285,9 +235,7 @@ export function createScene({ canvas, net, labelsBox, projects }) {
     const orbit = useHead ? 2.6 : 1; // the head orbits harder than the mouse
     camPos.set(lerp(hp[0], np[0], pose) + smx * 1.6 * orbit, lerp(hp[1], np[1], pose) - smy * 1.2 * orbit, lerp(hp[2], np[2], pose));
     camTgt.set(lerp(ht[0], nt[0], pose), lerp(ht[1], nt[1], pose), lerp(ht[2], nt[2], pose));
-    const f = story ? story.f : 0;
-    if (f > 0) { const e = f * f * (3 - 2 * f); camPos.lerp(from.set(0, 0, STORY_D), e); camTgt.multiplyScalar(1 - e); }
-    if (fit) { const e = pose * (1 - f * f * (3 - 2 * f)); if (e > 0.001) camera.setViewOffset(Wc, Hc, fit.x * e, fit.y * e, Wc, Hc); else if (camera.view?.enabled) camera.clearViewOffset(); } else if (camera.view?.enabled) camera.clearViewOffset();
+    if (fit) { const e = pose; if (e > 0.001) camera.setViewOffset(Wc, Hc, fit.x * e, fit.y * e, Wc, Hc); else if (camera.view?.enabled) camera.clearViewOffset(); } else if (camera.view?.enabled) camera.clearViewOffset();
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
     group.rotation.y = lerp(Math.sin(t * 0.25) * 0.14, 0, pose);
@@ -302,18 +250,9 @@ export function createScene({ canvas, net, labelsBox, projects }) {
     }
     const L = Math.min(2, Math.floor(reach - 0.4)), seen = L < 0 ? 0 : segs01[L] * 2;
     ag.setDrawRange(0, seen); pg.setDrawRange(0, seen);
-    if (f > 0) drawStory(story, t);
-    else {
-      if (lastF !== 0) live.set(P);
-      col.set(netCol); size1.set(size);
+    { live.set(P); col.set(netCol); size1.set(size);
       if (hot >= 0) { size1[hot] = Math.max(size1[hot], 0.8); col.set([1, 1, 1], hot * 3); } // the hovered neuron
     }
-    lastF = f;
-    const lines = clamp(1 - f / 0.32, 0, 1);
-    web.visible = active.visible = pulses.visible = lines > 0;
-    lineMats.forEach((m) => { m.opacity = lines; }); uFade.value = lines;
-    uInk.value = clamp((f - 0.2) / 0.32, 0, 1);
-    renderer.setClearColor(clear.copy(DARK).lerp(PAPER, story ? story.light : 0), 1);
     posAttr.needsUpdate = colAttr.needsUpdate = sizeAttr.needsUpdate = true;
     uTime.value = t;
     renderer.render(scene, camera);
@@ -322,12 +261,12 @@ export function createScene({ canvas, net, labelsBox, projects }) {
       const s = outLabels[d];
       s.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wc}px, ${(-v3.y * 0.5 + 0.5) * Hc}px) translate(-50%,-50%)`;
       s.classList.toggle('win', d === winner);
-      s.style.opacity = String(netIn * lines * (d === winner ? 1 : 0.8));
+      s.style.opacity = String(netIn * (d === winner ? 1 : 0.8));
     }
     caps.forEach(({ s, p }) => {
       v3.copy(p).applyMatrix4(group.matrixWorld).project(camera);
       s.style.transform = `translate(${(v3.x * 0.5 + 0.5) * Wc}px, ${(-v3.y * 0.5 + 0.5) * Hc}px) translate(-50%,0)`;
-      s.style.opacity = String(narrow ? 0 : netIn * lines);
+      s.style.opacity = String(narrow ? 0 : netIn);
     });
   }
 

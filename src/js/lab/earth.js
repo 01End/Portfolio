@@ -274,7 +274,7 @@ export function initEarth({ reduced, endpoint }) {
   }
   const P = (x, y, z) => { const p = V.to([x, y, z]); return [p[0] * W, p[1] * H]; };
   const spot = (i, y) => P(((i % COLS) + 0.5) * CELL - WIDE / 2, y, (((i / COLS) | 0) + 0.5) * CELL - 0.5);
-  const DARK = '#0b0c10'; // the map is light in both looks, so what points at it is dark in both
+  const DARK = '#0b1230'; // the map is light in both looks, so what points at it is dark in both
   function label(text, x, y, { align = 'left', size = 14, weight = 600, color = fx.ink, plate = 0 } = {}) {
     g.font = `${weight} ${size}px ${fx.font}`; g.textAlign = align; g.textBaseline = 'middle';
     if (plate) { const w = g.measureText(text).width; if (align === 'center') x = clamp(x, w / 2 + 11, W - w / 2 - 11); const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; g.fillStyle = plate === 2 ? fx.red : DARK; g.fillRect(x0 - 9, y - size * 0.95, w + 18, size * 1.9); g.fillStyle = '#fff'; } else { g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = fx.paper; g.strokeText(text, x, y); g.fillStyle = color; }

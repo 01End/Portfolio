@@ -195,7 +195,7 @@ export function createCrossing({ url, onReady } = {}) {
     // from, to: sections; dir: 1 down the page, -1 up; origin: where it was pressed; arrive() moves the page and returns what settles it
     go({ from, to, dir, origin, arrive }) {
       if (state !== 'ready' || run || !(to in WORD)) return false;
-      const red = getComputedStyle(document.documentElement).getPropertyValue('--red').trim(), hex = /^#[0-9a-f]{6}$/i.test(red) ? red : '#e10600', base = { origin: origin || [innerWidth / 2, 0], red: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) };
+      const red = getComputedStyle(document.documentElement).getPropertyValue('--red').trim(), hex = /^#[0-9a-f]{6}$/i.test(red) ? red : '#ff5a1f', base = { origin: origin || [innerWidth / 2, 0], red: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) };
       const mine = run = { ...route(from, to, dir), ...base, arrive, t: 0, moved: false }; canvas.hidden = false; size();
       let last = 0, slow = 0, seen = 0, late = 0;
       const tick = (now) => {

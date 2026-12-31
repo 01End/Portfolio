@@ -54,12 +54,12 @@ export function buildKnowledge(site, projects) {
     `Built with ${(p.tech || []).join(', ')}.`,
   ].filter(Boolean).join(' '), { project: p.id }));
 
-  add('m-digits', 'model', 'The digit model on this page', `The handwritten digit model on this page is a multilayer perceptron, 784 to 128 to 64 to 10, with ${MODEL_FACTS.params.toLocaleString('en-US')} parameters and ReLU activations, trained with Keras on MNIST with plus or minus 2 pixel shift augmentation. It reaches ${MODEL_FACTS.testAccuracy} accuracy on the 10,000 MNIST test images and runs on an inference engine ${first} wrote from scratch in JavaScript, verified to match the Python logits.`);
-  add('m-robot', 'model', 'The walking robots in the opening', `The humanoid robots that fall into the desert at the top of the page teach themselves to walk in the browser. A blank neural network of 806 weights controls ten motors in a physics simulation of a Unitree G1, and an evolution strategy keeps the variations that walk further. Landing and getting up after a fall were animated beforehand, and the arms swing by reflex. Every click drops one more, and all of them share the same brain. They carry the name AK Industries and ${first}'s logo, and scrolling flies into the red eye of one of them, where the digit network is.`);
-  add('m-words', 'model', 'The words between sections', `Pressing a link in the top bar flies through a space of 972 real words in English and Arabic, placed by their word embeddings (ConceptNet Numberbatch, 300 numbers a word), so that words with similar meanings lie close together. The word for the section lights up with its nearest neighbours and their cosine similarity: lab and مختبر score 0.92.`);
+  add('m-digits', 'model', 'The digit model in the lab', `The handwritten digit model on the site's lab page is a multilayer perceptron, 784 to 128 to 64 to 10, with ${MODEL_FACTS.params.toLocaleString('en-US')} parameters and ReLU activations, trained with Keras on MNIST with plus or minus 2 pixel shift augmentation. It reaches ${MODEL_FACTS.testAccuracy} accuracy on the 10,000 MNIST test images and runs on an inference engine ${first} wrote from scratch in JavaScript, verified to match the Python logits.`);
+  add('m-robot', 'model', 'The walking robots in the lab', `The humanoid robots that fall into the desert on the site's lab page teach themselves to walk in the browser. A blank neural network of 806 weights controls ten motors in a physics simulation of a Unitree G1, and an evolution strategy keeps the variations that walk further. Landing and getting up after a fall were animated beforehand, and the arms swing by reflex. Every click drops one more, and all of them share the same brain. They carry the name AK Industries and ${first}'s logo, and scrolling goes in through the eye of one of them, where the digit network is.`);
+  add('m-words', 'model', 'The words you fly through in the lab', `On the lab page, pressing a link in the top bar travels through a space of 972 real words in English and Arabic, placed by their word embeddings (ConceptNet Numberbatch, 300 numbers a word), so that words with similar meanings lie close together. The word for the section lights up with its nearest neighbours and their cosine similarity: lab and مختبر score 0.92.`);
   add('m-earth', 'model', 'The satellite map in the lab', `The lab teaches a model to read Doha from space, from data cleaning to a language model. Five Sentinel-2 satellite pictures spoiled by clouds are cleaned by keeping the second darkest day at every spot. A classifier that starts with no knowledge picks the squares it is least sure about and asks the visitor what they are, which is active learning. After about six answers it agrees with the European Space Agency's land cover map on 90% of 18,816 squares. A language model then turns a question into a search over that map.`);
   add('m-names', 'model', 'The Arabic name speller in the lab', `The lab spells any name in Arabic with a character-level transformer of 380,064 parameters, trained in JAX and run by an engine written in JavaScript. On 249 names it had never seen it spells 45% exactly as listed and 76% within one letter.`);
-  add('m-assistant', 'model', 'How this assistant works', `This site's search and assistant use hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question.`);
+  add('m-assistant', 'model', 'How this assistant works', `The assistant in the corner of this site shows every step it takes. Its search is hybrid retrieval: BM25 over stemmed words plus cosine similarity over character-trigram TF-IDF vectors, fused with reciprocal rank fusion (k = 60). The top four passages go to the language model with instructions to cite passage ids and to say when the portfolio does not cover a question. When nothing in the portfolio looks like the question, the model is not asked. It can also open a project or go to a section when told to.`);
   return P;
 }
 
@@ -88,7 +88,7 @@ function buildBM25(docs, k1 = 1.2, b = 0.75) {
   });
   avg /= N;
   const idf = (t) => { const n = df.get(t) || 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
-  return (q) => {
+  const score = (q) => {
     const qs = [...new Set(q)];
     return tfs.map((tf, i) => {
       let s = 0; const dl = docs[i].length;
@@ -96,6 +96,9 @@ function buildBM25(docs, k1 = 1.2, b = 0.75) {
       return s;
     });
   };
+  // how much of the question one passage covers: rare words count for more, and a word found nowhere counts the most
+  score.cover = (q, i) => { const qs = [...new Set(q)]; let all = 0, got = 0; for (const t of qs) { const w = idf(t); all += w; if (tfs[i].get(t)) got += w; } return all ? got / all : 0; };
+  return score;
 }
 
 function grams(t) {
@@ -119,6 +122,9 @@ const dot = (a, b) => { let s = 0; const [x, y] = a.size < b.size ? [a, b] : [b,
 const rankOf = (scores, min) => scores.map((s, i) => [i, s]).filter(([, s]) => s > min).sort((a, b) => b[1] - a[1]).map(([i]) => i);
 
 export const MIN_COS = 0.25;
+// Sharing one word is not enough ("fly a helicopter" and "scrolling flies"): the question also has to look like
+// the passage, or most of it has to be there. scripts/verify_ask.mjs measures this on both kinds of question.
+const ALIKE = 0.105, MOST = 0.5;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 // ignore: words to drop from queries. Every passage is about the same
@@ -130,16 +136,16 @@ export function buildIndex(passages, { ignore = [] } = {}) {
   const bm25 = buildBM25(passages.map((d) => terms(d.title + ' ' + d.text)));
   const tri = buildTrigram(passages.map((d) => d.title + ' ' + d.text));
   function retrieve(q, k = 4) {
-    const t0 = now(); const bs = bm25(terms(q).filter((w) => !skip.has(w))); const t1 = now();
+    const t0 = now(); const words = terms(q).filter((w) => !skip.has(w)); const bs = bm25(words); const t1 = now();
     const qv = tri.embed(ignoreRe ? q.replace(ignoreRe, ' ') : q); const cs = tri.docs.map((d) => dot(qv, d)); const t2 = now();
     const rb = rankOf(bs, 0), rc = rankOf(cs, 0.02);
     const rrf = new Array(passages.length).fill(0);
     rb.forEach((i, r) => { rrf[i] += 1 / (60 + r + 1); });
     rc.forEach((i, r) => { rrf[i] += 1 / (60 + r + 1); });
     const rh = rankOf(rrf, 0);
-    // Abstain unless there is lexical evidence: a shared (stemmed) word or a strong character-level match.
-    const bm = Math.max(...bs), cmax = Math.max(...cs);
-    return { bs, cs, rrf, rb, rc, rh, top: rh.slice(0, k), evidence: { ok: bm > 0 || cmax >= MIN_COS, bm, cs: cmax }, ms: { search: t2 - t0, rank: now() - t2 } };
+    // Abstain unless there is evidence: a strong character-level match, or a shared word that is not a coincidence.
+    const bm = Math.max(...bs), cmax = Math.max(...cs), cover = Math.max(0, ...rh.slice(0, k).map((i) => bm25.cover(words, i)));
+    return { bs, cs, rrf, rb, rc, rh, top: rh.slice(0, k), evidence: { ok: cmax >= MIN_COS || (bm > 0 && (cmax >= ALIKE || cover >= MOST)), bm, cs: cmax, cover }, ms: { search: t2 - t0, rank: now() - t2 } };
   }
   return { passages, retrieve };
 }

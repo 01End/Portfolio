@@ -26,7 +26,7 @@ export function initSmoothScroll(reduced) {
   }
   // A link that leads somewhere else on the page takes the crossing (crossing.js). Next door, the way down to the
   // network, which is a flight of its own, and anything pressed before the words are ready are a smooth scroll.
-  const order = ['top', 'work', 'about', 'ask', 'lab', 'contact'], crossing = reduced ? null : createCrossing({ url: `${import.meta.env.BASE_URL}model/words.json` });
+  const order = ['top', 'lab'], crossing = reduced ? null : createCrossing({ url: `${import.meta.env.BASE_URL}model/words.json` });
   const glide = (y, duration = 1.6) => { if (lenis) lenis.scrollTo(y, { duration, force: true }); else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }); };
   function scrollToHash(hash, origin) {
     const y = targetY(hash);
