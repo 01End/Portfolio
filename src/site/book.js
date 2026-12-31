@@ -26,7 +26,7 @@ export function initBook({ calm, openSheet }) {
   const items = LINES.map((l) => {
     const row = el('div', 'ink-row'), hand = el('span', `hand${l.ar ? ' ar' : ''}`, l.hand); if (l.ar) { hand.lang = 'ar'; hand.dir = 'rtl'; }
     const p = el('span', 'print', l.print), a = el('span', 'print', l.arab); a.lang = 'ar'; row.append(p, hand, a); page.append(row);
-    const good = l.check(l.value), li = el('li', `field${good ? '' : ' no'}`), v = el('b', null, l.value), c = el('em', null, good || 'no such day: not stored'); li.append(el('span', null, l.key), v, c); form.append(li);
+    const good = l.check(l.value), li = el('li', `field${good ? '' : ' no'}`), v = el('b', null, l.value), c = el('em', null, good || 'no such day'); if (!good) c.append(el('span', 'why-not', ': not stored')); li.append(el('span', null, l.key), v, c); form.append(li);
     return { row, hand, li, v, c, l, good };
   });
   if (calm) return;

@@ -11,12 +11,9 @@
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",
-    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/caveat": "^6.0.2",
     "@fontsource-variable/google-sans-code": "^6.0.2",
     "@fontsource-variable/google-sans-flex": "^6.0.2",
-    "@fontsource-variable/instrument-sans": "^5.2.5",
-    "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@fontsource-variable/reem-kufi": "^5.3.1",
     "@fontsource/amiri": "^5.3.1",
     "@fontsource/aref-ruqaa": "^5.3.1",

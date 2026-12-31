@@ -306,7 +306,7 @@ dialog.hl {
   content: '';
   position: absolute;
   inset: 0;
-  background: #0b0b0d url('/dune.jpg') center / cover;
+  background: #0b1230 url('/lab.webp') center / cover;
   opacity: clamp(0, calc((1 - var(--dive, 0)) * 2), 1);
 }
 .no-dune #dune,

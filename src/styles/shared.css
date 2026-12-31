@@ -36,11 +36,16 @@
   .links a[href='#contact'], .look-btn { display: none; }
   .nav-in .hire { padding: 0 14px; font-size: 15.5px; white-space: nowrap; }
 }
-@media (max-width: 385px) {
+@media (max-width: 408px) {
   .logo { width: 54px; }
   .links { padding: 0 2px; }
   .links a { padding-inline: 7px; font-size: 15.5px; }
   .nav-in .hire { padding: 0 11px; font-size: 15px; }
+}
+@media (max-width: 368px) {
+  .nav-in { gap: 5px; }
+  .links a { padding-inline: 6px; font-size: 15px; }
+  .nav-in .hire { padding: 0 10px; font-size: 14.5px; }
 }
 @media (max-width: 345px) {
   .links a[href='./lab.html'] { display: none; }

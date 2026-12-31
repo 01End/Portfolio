@@ -182,7 +182,7 @@ export function createScene({ canvas, net, labelsBox }) {
   // HTML labels projected from 3D
   const outLabels = [];
   for (let d = 0; d < 10; d++) { const s = document.createElement('span'); s.className = 'olab'; s.textContent = String(d); labelsBox.append(s); outLabels.push(s); }
-  const caps = [['Input', '784 pixels', [-7.2, -3.25, 0]], ['Layer 1', '128 neurons', [-2.4, -2.45, 0]], ['Layer 2', '64 neurons', [2.4, -2.45, 0]], ['Output', '10 digits', [7.2, -3.45, 0]]].map(([a, b, p]) => {
+  const caps = [['Input', '784 pixels', [-7.2, -3.25, 0]], ['Layer 1', '128 neurons', [-2.4, -2.45, 0]], ['Layer 2', '64 neurons', [2.4, -2.45, 0]], ['Output', '10 digits', [6.5, -3.45, 0]]].map(([a, b, p]) => {
     const s = document.createElement('span'); s.className = 'cap';
     const bb = document.createElement('b'); bb.textContent = b;
     s.append(`${a} `, bb); labelsBox.append(s);

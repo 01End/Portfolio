@@ -127,7 +127,7 @@
   .hero-more .btn {
     min-height: 44px;
     font-size: 15px;
-    color: var(--on-red);
+    color: #eaf3ff;
   }
 
   /* ---- the network: it fills the screen, one panel holds the controls ---- */

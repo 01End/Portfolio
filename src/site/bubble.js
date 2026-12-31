@@ -87,7 +87,8 @@ export function initBubble({ calm, isPhone }) {
     if (S.in >= 1 || k > 0) {
       const W0 = hero.r - hero.l, H0 = hero.b - hero.t, z0 = Math.min(w / W0, h / H0), gone = k > 0.97 || u > 0;
       say.style.transform = k > 0 ? `translate(${((o.l + o.r) / 2 - (hero.l + hero.r) / 2).toFixed(1)}px,${((o.t + o.b) / 2 - (hero.t + hero.b) / 2).toFixed(1)}px) scale(${z0.toFixed(4)})` : '';
-      say.style.opacity = k > 0 ? String(clamp((z0 - 0.3) / 0.3)) : '1'; // at the very top the name stays when its message leaves to answer you say.style.visibility = gone ? 'hidden' : '';
+      say.style.opacity = k > 0 ? String(clamp((z0 - 0.3) / 0.3)) : '1'; // at the very top the name stays when its message leaves to answer you
+      say.style.visibility = gone ? 'hidden' : '';
     }
     const now = S.open > 0 ? 'panel' : u > 0.35 ? 'end' : k > 0.86 ? 'dock' : 'hero';
     if (now !== shown) { shown = now; btn.classList.toggle('on', now === 'dock' || now === 'panel'); end.classList.toggle('on', now === 'end' || u > 0.35); svg.classList.toggle('top', now === 'panel'); }

@@ -376,7 +376,7 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 38px; border: 0; bo
   .run-h { display: contents; }
   .run-h .soft { order: 1; max-width: none; padding: 96px var(--gut) 0; }
   .run-l { order: 2; padding: 18px var(--gut) 34px; gap: 22px; }
-  .run-h .hard { order: 3; padding: 52px var(--gut) 0; background: var(--hard); }
+  .run-h .hard { order: 3; padding: 52px var(--gut) 0.14em; background: var(--hard); }
   .run-more { order: 5; padding: 0 var(--gut) 30px; background: var(--hard); }
   .run-note { order: 6; padding: 18px var(--gut) 0; }
   .run-r .budget { margin-right: 0; }
@@ -407,7 +407,8 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 38px; border: 0; bo
   .book-h span { font-size: min(10.6vw, 6.2svh); font-weight: 620; line-height: 0.95; letter-spacing: -0.05em; }
   .book-h .soft { order: 1; flex: none; padding: calc(66px + env(safe-area-inset-top, 0px)) var(--gut) 0; }
   .book-h .soft, .booklet { background: var(--model); }
-  .booklet { order: 2; flex: 1; padding: 6px var(--gut) 14px; }
+  .book-h .soft { padding-bottom: 0.16em; } /* the tail of the g */
+  .booklet { order: 2; flex: 1; padding: 0 var(--gut) 14px; }
   .still .booklet { padding-block: 24px 34px; }
   .book-h .hard { order: 3; flex: none; padding: 18px var(--gut) 0; }
   .book-r { order: 4; flex: none; justify-content: flex-start; gap: 10px; padding: 12px var(--gut) 18px; }
@@ -420,7 +421,7 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 38px; border: 0; bo
   .ring { border-width: 5px; }
   .field { grid-template-columns: 5.4em 1fr auto; gap: 8px; height: min(46px, 5.4svh); padding: 0 12px; font-size: 14.5px; }
   .field em { grid-column: auto; margin: 0; font-size: 12.5px; text-align: right; }
-  .book .foot-note p { display: none; }
+  .book .foot-note p, .why-not { display: none; }
   .book .flying { min-height: 34px; padding: 3px 13px; font-size: 15px; }
   .ink-row:last-child { border-bottom: 0; }
 
@@ -452,6 +453,16 @@ input[type='range']::-moz-range-thumb { width: 26px; height: 38px; border: 0; bo
   .write textarea { flex: none; font-size: 30px; }
   .foot { flex-wrap: wrap; padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
   .foot a:first-child { margin-left: 0; }
+}
+/* what is left of a phone's screen between the browser's own bars */
+@media (max-width: 860px) and (min-height: 481px) and (max-height: 780px) {
+  .hero-in { padding: 30px 26px 22px; } .hero-in h1 { font-size: min(25vw, 16.4svh); }
+  .book-h span { font-size: min(8vw, 40px); line-height: 1; white-space: nowrap; }
+  .book-h .soft { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
+  .book-h .hard { padding-top: 14px; }
+  .ink-row { height: min(40px, 4.9svh); } .hand { font-size: min(27px, 3.6svh); } .hand.ar { font-size: min(25px, 3.3svh); }
+  .field { height: min(42px, 5.2svh); }
+  .book-r { gap: 10px; padding: 8px var(--gut) 14px; } .book-r .btn { min-height: 42px; }
 }
 /* a phone on its side */
 @media (max-width: 960px) and (max-height: 480px) {
