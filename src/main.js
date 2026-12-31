@@ -135,7 +135,7 @@ function blinkTo(fn) { // every jump on this page is a blink
 }
 const jumpTo = (y) => { root.style.scrollBehavior = 'auto'; scrollTo(0, y); };
 function goTo(id) { const n = id === 'top' ? secs[0] : document.getElementById(id); if (!n) return; const y = n.classList.contains('s') ? n.offsetTop : 0; if (Math.abs(y - scrollY) < 4) return; blinkTo(() => jumpTo(y)); }
-document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return; e.preventDefault(); goTo(a.getAttribute('href').slice(1)); });
+document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return; e.preventDefault(); goTo(a.getAttribute('href').slice(1)); });
 // one notch of a wheel, one flick on a trackpad or one key is one screen. The page moves there slowly enough to see the blink.
 const ride = { on: false, y: 0 };
 function step(d) {
@@ -149,7 +149,7 @@ addEventListener('wheel', (e) => {
   if (t - wheelAt > 0.6 || (t - wheelAt > 0.2 && size >= wheelSize) || (spent && !ride.on && (size > wheelSize * 1.6 + 6 || (size >= wheelSize && size > 60)))) { pull = 0; spent = false; } wheelAt = t; wheelSize = size; if (spent) return; // the tail of a flick is not a new flick
   pull += v; if (Math.abs(pull) > 30) { step(Math.sign(pull)); spent = true; }
 }, { passive: false });
-addEventListener('keydown', (e) => { if (e.target.closest('input, textarea, dialog, .ask') || e.altKey || e.ctrlKey || e.metaKey) return; const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] || (e.key === ' ' && !e.target.closest('button, a') ? (e.shiftKey ? -1 : 1) : 0); if (!d) return; e.preventDefault(); step(d); });
+addEventListener('keydown', (e) => { if (e.target.closest?.('input, textarea, dialog, .ask') || e.altKey || e.ctrlKey || e.metaKey) return; const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] || (e.key === ' ' && !e.target.closest?.('button, a') ? (e.shiftKey ? -1 : 1) : 0); if (!d) return; e.preventDefault(); step(d); });
 
 // ---------- inside a project ----------
 dive.t0 = 0; dive.up = 0; dive.shade = 1;
@@ -162,7 +162,7 @@ const inside = initInside({ projects, site, calm, root, blinkTo, dive,
   leave(done) { dive.up = 0; if (calm || !stage) { dive.k = 0; done(); dirty = true; return; } gsap.killTweensOf(dive); gsap.to(dive, { shade: 1, duration: 0.2 }); gsap.to(dive, { k: 0, duration: 0.75, ease: 'power2.inOut', onComplete: done }); gsap.to(dive, { dim: 1, duration: 0.5, delay: 0.25 }); },
   swap(id) { dive.id = id; dive.t0 = now(); dive.up = 0; dive.shade = 1; const l = byId[id], j = tiles.findIndex((x) => x.dataset.tile === l.eye); if (Math.round(spot()) === 4) { dive.rect = boxes[j]; dive.from = tilePlace(l.eye, boxes[j]); } else { dive.rect = null; dive.from = place(l.eye, W, H, tall); } stage?.load(l.eye, tall || coarse ? 'mid' : 'big').catch(() => {}); dirty = true; },
 });
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) inside.open(b.dataset.open); });
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-open]'); if (b) inside.open(b.dataset.open); });
 initRecruiter({ site, projects, open: (id) => inside.open(id) });
 ending = initEnd({ site });
 const passages = buildKnowledge(site, projects), index = buildIndex(passages, { ignore: nameWords(site) });
@@ -179,7 +179,7 @@ function arrive() { // wherever the link pointed
   const h = location.hash; root.classList.add('up'); if (!deep) return; const m = h.match(/^#work\/(.+)$/); if (m) { inside.open(decodeURIComponent(m[1])); return; } if (h === '#ask') { ask.open(); return; } const n = document.getElementById(h.slice(1)); if (n?.classList.contains('s')) jumpTo(n.offsetTop);
 }
 function later() { if (!stage) return; (async () => { for (const n of ['cat', 'horse', 'lens', 'headlight', 'siren', 'camel', 'button', 'dog']) { await stage.load(n, n in { cat: 1, horse: 1, lens: 1 } ? big : rest).catch(() => {}); dirty = true; } })(); ['eye', 'lens', 'thing', 'scene'].forEach((p, i) => setTimeout(() => { try { stage.warm(p); } catch { /* shown when used */ } }, 300 + i * 160)); }
-const rise = (d = 0) => { if (calm) return; gsap.fromTo('.hero h1 span', { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.75, ease: 'power3.out', stagger: 0.075, delay: d, clearProps: 'all' }); gsap.fromTo('.hero .say > p, .hero .do, .hero .cue, header.top > *, .ask-open', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.06, delay: d + 0.28, clearProps: 'all' }); };
+const rise = (d = 0) => { if (calm) return; gsap.set('.ask-open', { transition: 'none', opacity: 0 }); gsap.fromTo('.hero h1 span', { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.75, ease: 'power3.out', stagger: 0.075, delay: d, clearProps: 'all' }); gsap.fromTo('.hero .say > p, .hero .do, .hero .cue, header.top > *, .ask-open', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', stagger: 0.06, delay: d + 0.28, clearProps: 'all' }); };
 
 async function open() {
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 900))]); measure();

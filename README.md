@@ -80,7 +80,7 @@ More variables, all optional: `PROVIDERS` (try order, e.g. `openrouter,groq`), `
 How it stays safe and cheap:
 
 - The browser sends only `{ question, ids }`. The function looks the passages up in its own copy of the site's data and rebuilds the prompt itself, so it can't be used as a general-purpose proxy. Questions are capped at 300 characters.
-- Only the site itself and its GitHub Pages copy may call it, and each visitor gets about 6 questions a minute.
+- Only the site itself and its GitHub Pages copy may call it, and each visitor gets about 8 questions a minute.
 - The keys stay in Vercel: they never reach the browser or the repository.
 - **How it found this**, under each answer, names the model and provider that wrote it.
 

@@ -23,6 +23,8 @@ def curves(f,n=64,X=.6):
 def build(n,pre=''):
     E=lambda s:rd('exr/%s%s%s.exr'%(pre,n,s)); has=lambda s:os.path.exists('exr/%s%s%s.exr'%(pre,n,s))
     a=E(''); C=a['Combined']; S=C.shape[0]; U=S/12; u=lambda k:int(round(U*k)); T=np.zeros((u(18),u(18),3),'f')
+    if n=='headlight': # the paint mirrors one of the lamps at the edge of the frame: paint that out
+        C=C.copy(); yy,xx=np.mgrid[0:S,0:S]/S; m=np.clip((xx-.90)/.03,0,1)*np.clip(1-(np.abs(yy-.59)-.08)/.04,0,1); C[...,:3]=C[...,:3]*(1-m[...,None])+np.median(C[int(S*.70):int(S*.74),int(S*.92):,:3],axis=(0,1))*m[...,None]
     def put(x,y,s,im): s=u(s); im=rs(im,s); T[u(y):u(y)+s,u(x):u(x)+s]=np.clip(im if im.ndim==3 else im[...,None],0,1)
     T[:S,:S]=enc(C[...,:3]); al=C[...,3]; k=int(round(S*.2)); put(12,6,6,1-al[k:S-k,k:S-k] if n in K else np.zeros((8,8)))
     if has('_shut') and n=='falcon': put(12,0,6,enc(E('_shut')['Combined'][...,:3]))
