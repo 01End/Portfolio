@@ -22,9 +22,9 @@ export const site = {
     { label: 'LinkedIn', short: 'in', url: 'https://www.linkedin.com/in/akhaledk' },
   ],
 
-  // Drop your CV at public/cv/Ahmed-Khaled-CV.pdf then set this
-  // to 'cv/Ahmed-Khaled-CV.pdf' — the button appears automatically.
-  cvUrl: null,
+  // The CV button. scripts/cv.mjs writes this PDF from the facts in this file and projects.json. To use your own,
+  // put it at public/cv/Ahmed-Khaled-CV.pdf. Set to null to hide the button.
+  cvUrl: 'cv/Ahmed-Khaled-CV.pdf',
 
   // Your WhatsApp number with the country code, like '+974 5555 5555'. A button appears by itself.
   whatsapp: null,

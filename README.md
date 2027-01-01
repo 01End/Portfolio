@@ -53,9 +53,10 @@ npm run verify   # the short lines against the write-ups, the assistant's search
 | `src/data/projects-eyes.js` | The short lines, and which eye belongs to which project. The first three are also written out in `index.html`; `npm run verify` checks that they match, and that every number in them is in the write-up |
 | `src/data/eval.js` | The assistant's test questions and the passages that answer them |
 
+**The CV** is `public/cv/Ahmed-Khaled-CV.pdf`. `scripts/cv.mjs` writes it from `site.js` and the write-ups, and stops if a number in it is not on the site; run it again after a change, or replace the file with your own.
+
 **Slots that stay hidden until they are filled:**
 
-- **CV:** put the PDF in `public/cv/` and set `cvUrl: 'cv/Ahmed-Khaled-CV.pdf'`.
 - **WhatsApp:** set `whatsapp` to the number with its country code. It becomes the main button on the last screen.
 - **Your own eye:** put a short clip in `public/eyes/` and set `eyeVideo: 'eyes/me.mp4'`. It should start close on one eye and pull back to the face. It plays on the last screen, instead of the falcon.
 - **Screenshots:** upload them to a project in `/admin.html`; they show in its write-up.
