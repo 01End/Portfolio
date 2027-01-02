@@ -50,11 +50,13 @@ LINES.forEach((l) => { const li = document.createElement('li'), b = document.cre
 // ---------- sizes ----------
 const secs = [...document.querySelectorAll('.s')], tiles = [...document.querySelectorAll('[data-tile]')], LAST = secs.length - 1;
 const v = { W: 1, H: 1, FH: 1, tall: false, boxes: [] }; // H: the part always on screen on a phone; FH: behind the bars as well
-const pace = createPace(() => stage.resize(v.W, v.FH, maxDpr())), maxDpr = () => Math.min(devicePixelRatio || 1, 2) * pace.quality;
+let sharp = 0; const pace = createPace(() => { sharp = 0; }), maxDpr = () => Math.min(devicePixelRatio || 1, 2) * pace.quality;
+// a fall draws up to three pictures on top of each other, so a fine screen gets fewer pixels while everything rushes past anyway
+const sharpen = (moving) => { const d = maxDpr(), want = moving && d > 1.25 ? Math.max(1.1, d * 0.72) : d; if (want !== sharp) { sharp = want; stage?.resize(v.W, v.FH, want); } };
 let dirty = true, text = null, fx = null, sized = '';
 function measure() {
   v.W = root.clientWidth; v.H = secs[0].offsetHeight; v.FH = Math.max(v.H, canvas.clientHeight || innerHeight); v.tall = v.W < v.H * 1.02; root.classList.toggle('tall', v.tall);
-  v.boxes = tiles.map((t) => { const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }); stage?.resize(v.W, v.FH, maxDpr()); fx?.resize(); dirty = true; const key = `${v.W} ${v.H}`; if (key !== sized) { sized = key; text?.build(); }
+  v.boxes = tiles.map((t) => { const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }); sharp = 0; sharpen(false); fx?.resize(); dirty = true; const key = `${v.W} ${v.H}`; if (key !== sized) { sized = key; text?.build(); }
 }
 addEventListener('resize', () => { clearTimeout(measure.t); measure(); measure.t = setTimeout(measure, 250); });
 
@@ -77,9 +79,9 @@ const show = stage && createShow({ stage, secs, tiles, byId, v, hand, watch, int
 let last = now(), idle = 0, lastS = -1, lastWarp = 0, lastDive = 0, speed = 0;
 function frame() {
   requestAnimationFrame(frame); if (document.hidden) return; const t = now(), dt = Math.min(0.05, t - last); if (calm && !dirty && lastS === pos.s && !gsap.globalTimeline.getChildren(false).some((x) => x.isActive())) return;
-  const resting = !calm && t - hand.at > 6 && lastS === pos.s && dive.k === 0 && !intro.on && (pos.s === 0 || pos.s > 3.99); if (resting && (idle ^= 1)) return; // half the pace while nobody moves
+  const resting = !calm && t - hand.at > 6 && lastS === pos.s && dive.k === 0 && !intro.on && (pos.s === 0 || pos.s > 3.99); if (resting && !dirty && (idle ^= 1)) return; // half the pace while nobody moves
   const real = t - last; last = t; if (dt <= 0) return; const v1 = (pos.s - Math.max(0, lastS)) / dt / (fly.leap ? fly.leap[1] - fly.leap[0] : 1) + (intro.warp - lastWarp) * 7 / dt + (dive.k - lastDive) / dt; speed = calm ? 0 : mix(speed, clamp(v1, -3, 3), Math.min(1, dt * 14)); dirty = false; lastS = pos.s; lastWarp = intro.warp; lastDive = dive.k; if (resting || intro.on) pace.pause(); else if (stage) pace.tick(real);
-  show?.frame(t, dt, pos.s, fly.leap && [fly.leap[0], fly.leap[1], past(fly.leap[0])]); text?.at(past, { gone: dive.k, hello: intro.hello }); text?.spring(dt, pos.s); fx?.frame(t, dt, past, { speed, gone: dive.k, quiet: intro.on }); count();
+  sharpen(!!fly.tween || (intro.warp > 0 && intro.on) || (dive.k > 0 && dive.k < 1)); show?.frame(t, dt, pos.s, fly.leap && [fly.leap[0], fly.leap[1], past(fly.leap[0])]); text?.at(past, { gone: dive.k, hello: intro.hello }); text?.spring(dt, pos.s); fx?.frame(t, dt, past, { speed, gone: dive.k, quiet: intro.on }); count();
 }
 let caught = null, said = 44; // "Now it catches 44." counts with the horses
 function count() { if (calm || !fx) return; caught ||= [...document.querySelectorAll('#endurance-recovery .wd')].find((n) => /^44/.test(n.textContent)) || {}; if (fx.got.caught !== said && caught.style) { caught.style.minWidth ||= `${caught.offsetWidth}px`; said = fx.got.caught; caught.textContent = `${said}.`; } }
