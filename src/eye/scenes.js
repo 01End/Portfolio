@@ -66,7 +66,7 @@ function basket(g, t) {
 }
 
 // ---------- the race ----------
-function horse(g, x, y, s, ph, fill) {
+export function horse(g, x, y, s, ph, fill) {
   const hop = Math.sin(ph) * 0.07, P = (a) => a.map(([px, py]) => [x + px * s, y + (py + hop) * s]);
   g.strokeStyle = fill; g.lineCap = 'round'; g.lineJoin = 'round';
   const leg = (hx, hy, p, front) => { const a = Math.sin(p) * 0.95 + (front ? 0.22 : -0.12), lift = Math.max(0, Math.cos(p)), k = a + (front ? -1 : 1) * (0.25 + lift * 1.15) * (front ? 1 : -1) * (front ? 1 : 1), x0 = x + hx * s, y0 = y + (hy + hop) * s, x1 = x0 + Math.sin(a) * 0.50 * s, y1 = y0 + Math.cos(a) * 0.50 * s, x2 = x1 + Math.sin(k) * 0.50 * s, y2 = y1 + Math.cos(k) * 0.50 * s; g.lineWidth = 0.17 * s; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.lineWidth = 0.085 * s; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x2 + 0.09 * s, y2 + 0.03 * s); g.stroke(); };

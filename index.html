@@ -47,7 +47,7 @@
       @keyframes tip { to { opacity: 1; } }
       .js main, .js header, .js .ask-open { visibility: hidden; }
       .js.up main, .js.up header, .js.up .ask-open { visibility: visible; }
-      .js:not(.up) { overflow: hidden; }
+      .js, .js body { overflow: hidden; height: 100%; overscroll-behavior: none; }
     </style>
     <script>document.documentElement.classList.add('js')</script>
     <script type="module" src="/src/main.js"></script>
@@ -60,6 +60,7 @@
     <noscript><style>#boot { display: none; }</style></noscript>
 
     <canvas id="stage" aria-hidden="true"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
     <a class="skip-link" href="#wall">Skip to the projects</a>
 
     <header class="top">
@@ -74,7 +75,7 @@
           <p>Ahmed Khaled, AI engineer in Doha.</p>
           <div class="do"><a class="btn gold" href="#contact" data-look>Talk to me</a><a class="btn" href="#ask-tailix">See the work</a></div>
         </div>
-        <p class="cue" aria-hidden="true">Scroll. It blinks.</p>
+        <p class="cue" aria-hidden="true">Scroll to fall in</p>
       </section>
 
       <section class="s" id="ask-tailix" data-eye="cat">

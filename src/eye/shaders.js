@@ -15,7 +15,8 @@ const COMMON = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec2 v; out vec4 o;
 uniform sampler2D uRef;
-uniform float uTime,uShut,uExpo,uGrain; uniform vec4 uFade; uniform float uAlpha; uniform float uAspect;
+uniform float uTime,uShut,uExpo,uGrain; uniform vec2 uMask; uniform vec4 uFade; uniform float uAlpha; uniform float uAspect;
+float gM=1.; // a round window, for an eye that is still far away inside another one
 float sat(float x){ return clamp(x,0.,1.); }
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 // AgX: how the renderer turns light into screen colours
@@ -31,7 +32,7 @@ float lids(){ vec2 s=v*2.-1.; float e=(1.-uShut)*1.42-.30*uShut*(1.-s.x*s.x)-.06
 float dark(){ float a=dot(v-.5,uFade.xy)+.5; return mix(1.,smoothstep(uFade.z,uFade.w,a),step(.001,abs(uFade.x)+abs(uFade.y))); }
 void done(vec3 c){
   float k=lids(); c*=uExpo*k; c=agx(c); c=mix(c,max(c,vec3(.0431,.0392,.0353)*1.),1.);
-  c+=(hash(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uGrain; o=vec4(clamp(c,0.,1.),1.)*uAlpha;
+  c+=(hash(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uGrain; o=vec4(clamp(c,0.,1.),1.)*uAlpha*gM;
 }`;
 
 const ATLAS = `
@@ -49,7 +50,7 @@ float depth(vec2 p){ return raw(vec3(6.,15.,3.),p*.5+.5,1.).g; }
 float warm(vec2 p){ return raw(vec3(12.,12.,6.),p*.5+.5,max(uLod-1.,0.)).g; }
 vec3 lit(vec3 c,float w){ return c*(uLight.x*(1.-w)+uLight.y*w); }
 float vig(vec2 p){ return 1.-smoothstep(.66,1.02,length(p)); }
-vec2 at(){ vec2 p=uView.xy+(v*2.-1.)*uView.zw; return p-uPar*(depth(p)-.62); }
+vec2 at(){ vec2 p=uView.xy+(v*2.-1.)*uView.zw; if(uMask.y>0.) gM=1.-smoothstep(uMask.x,uMask.y,length(p)); return p-uPar*(depth(p)-.62); }
 // the scene in front of the eye hangs like a picture above the camera
 uniform vec4 uCard; uniform float uPow;
 vec3 mirror(vec3 P,vec3 r){ if(r.z<.02) return vec3(0.); vec2 h=P.xy+r.xy*((7.5-P.z)/r.z); vec2 u=(h-uCard.xy)/uCard.zw+.5; vec2 f=smoothstep(vec2(0.),vec2(.14),u)*smoothstep(vec2(0.),vec2(.14),1.-u); return pow(texture(uRef,vec2(u.x,1.-u.y)).rgb,vec3(2.2))*4.*uPow*f.x*f.y; }
@@ -139,5 +140,10 @@ void main(){
 
 // ---------- on the far side of the pupil: the scene itself ----------
 export const SCENE = `${COMMON}
-uniform vec4 uBox; uniform float uSide;
-void main(){ vec2 u=(v-.5)*uBox.zw+uBox.xy; vec3 c=pow(texture(uRef,vec2(u.x,1.-u.y)).rgb,vec3(2.2))*4.; vec2 e=smoothstep(vec2(-.02),vec2(.10),u)*smoothstep(vec2(-.02),vec2(.10),1.-u); vec2 s=v*2.-1.; done(c*.42*e.x*e.y*dark()*(1.-.35*dot(s,s)*.5)); }`;
+uniform vec4 uBox; uniform float uRush,uTaps;
+vec3 see(vec2 u){ return pow(texture(uRef,vec2(u.x,1.-u.y),uRush*4.).rgb,vec3(2.2))*4.; }
+void main(){ vec2 u=(v-.5)*uBox.zw+uBox.xy; vec3 c;
+  if(uRush<.004) c=see(u);
+  else { // falling through it: every pixel is smeared away from the middle, and the colours come apart
+    float j=hash(gl_FragCoord.xy); vec3 sum=vec3(0.),all=vec3(0.); for(float i=0.;i<uTaps;i+=1.){ float f=(i+j)/uTaps; vec3 w=vec3(f,1.-abs(2.*f-1.),1.-f)+.25; sum+=w*see(uBox.xy+(u-uBox.xy)*(1.-uRush*f)); all+=w; } c=sum/all; }
+  vec2 e=smoothstep(vec2(-.02),vec2(.10),u)*smoothstep(vec2(-.02),vec2(.10),1.-u); vec2 s=v*2.-1.; done(c*.42*e.x*e.y*dark()*(1.-.35*dot(s,s)*.5)); }`;
