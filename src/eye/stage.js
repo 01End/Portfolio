@@ -67,12 +67,14 @@ export function createStage(canvas, { onLost } = {}) {
   }
   const freeScene = (name, width) => { const r = refs.get(`${name}@${width}`); if (r) { gl.deleteTexture(r.t); refs.delete(`${name}@${width}`); } };
 
+  const prime = (name, width, now = 0) => { scene(name, width, now); };
+
   // ---------- size ----------
   let W = 1, H = 1, dpr = 1;
   function resize(w, h, d) { dpr = d; W = w; H = h; const a = Math.round(w * d), b = Math.round(h * d); if (canvas.width !== a || canvas.height !== b) { canvas.width = a; canvas.height = b; } }
 
   function common(u, r, o, t) {
-    const x = r.x / W * 2 - 1, y = 1 - (r.y + r.h) / H * 2; gl.uniform4f(u.uRect, x, y, r.w / W * 2, r.h / H * 2); gl.uniform1f(u.uTime, t % 600); gl.uniform1f(u.uShut, o.shut || 0); gl.uniform1f(u.uExpo, (o.expo ?? 1) * (o.gain ?? 1)); gl.uniform1f(u.uGrain, 0.022); gl.uniform1f(u.uAlpha, o.alpha ?? 1);
+    const x = r.x / W * 2 - 1, y = 1 - (r.y + r.h) / H * 2; gl.uniform4f(u.uRect, x, y, r.w / W * 2, r.h / H * 2); gl.uniform1f(u.uTime, t % 600); gl.uniform1f(u.uShut, o.shut || 0); gl.uniform1f(u.uExpo, (o.expo ?? 1) * (o.gain ?? 1)); gl.uniform1f(u.uGrain, 0.022); gl.uniform1f(u.uAlpha, o.alpha ?? 1); gl.uniform2f(u.uMask, o.mask?.[0] || 0, o.mask?.[1] || 0);
     const f = o.fade; gl.uniform4f(u.uFade, ...(f || [0, 0, 0, 1]));
   }
   function clip(r) { const x = Math.max(0, Math.floor(r.x * dpr)), y = Math.max(0, Math.floor((H - r.y - r.h) * dpr)), x1 = Math.min(canvas.width, Math.ceil((r.x + r.w) * dpr)), y1 = Math.min(canvas.height, Math.ceil((H - r.y) * dpr)); if (x1 <= x || y1 <= y) return false; gl.scissor(x, y, x1 - x, y1 - y); return true; }
@@ -86,13 +88,13 @@ export function createStage(canvas, { onLost } = {}) {
     if (u.uLid) gl.uniform1f(u.uLid, o.lid || 0); if (u.uSkin) gl.uniform1f(u.uSkin, E.skin); if (u.uGeo) { gl.uniform3f(u.uGeo, ...E.geo); gl.uniform3f(u.uWhite, ...E.white); gl.uniform4f(u.uPup, ...E.pup); gl.uniform1f(u.uPupil, o.pupil ?? 1); gl.uniform1f(u.uWet, E.wet); }
     if (u.uDome) { gl.uniform4f(u.uDome, ...E.dome); gl.uniform4f(u.uTint, ...E.tint); gl.uniform1f(u.uSpin, E.spin && o.spin !== false ? 1 : 0); }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, scene(E.scene, o.sceneWidth || 512, o.sceneTime ?? t, o.sceneFps)); if (E.kind === 'eye') { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, curve(name)); }
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); paint(o.alpha); return true;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); paint(o.mask ? 0.5 : o.alpha); return true;
   }
   function flat(sceneName, r, o, t) {
     if (!clip(r)) return; const { p, u } = prog('scene'); gl.useProgram(p); common(u, r, o, t); const sw = o.w, shh = o.w * SH / SW; // o.cx, cy: middle of the scene on the page, o.w: how wide it is drawn
-    gl.uniform4f(u.uBox, 0.5 + (r.x + r.w / 2 - o.cx) / sw, 0.5 - (r.y + r.h / 2 - o.cy) / shh, r.w / sw, r.h / shh); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, scene(sceneName, o.sceneWidth || 1200, o.sceneTime ?? t, 30)); paint(o.alpha);
+    gl.uniform4f(u.uBox, 0.5 + (r.x + r.w / 2 - o.cx) / sw, 0.5 - (r.y + r.h / 2 - o.cy) / shh, r.w / sw, r.h / shh); gl.uniform1f(u.uRush, o.rush || 0); gl.uniform1f(u.uTaps, o.taps || 12); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, scene(sceneName, o.sceneWidth || 1200, o.sceneTime ?? t, o.sceneFps || 30)); paint(o.alpha);
   }
   function paint(alpha = 1) { if (alpha < 0.999) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   function clear() { gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0.0431, 0.0392, 0.0353, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); }
-  return { gl, load, free, freeScene, has: (n, s) => !!atlas.get(n)?.[s], best, warm: (k) => prog(k), resize, clear, eye, flat, get dpr() { return dpr; } };
+  return { gl, load, free, freeScene, prime, has: (n, s) => !!atlas.get(n)?.[s], best, warm: (k) => prog(k), resize, clear, eye, flat, get dpr() { return dpr; } };
 }

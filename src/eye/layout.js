@@ -14,7 +14,9 @@ export function scenePlace(W, H, tall) { if (tall) { const w = Math.max(W * 1.16
 
 // where the scene shows up in the eye, in picture units: the point on the curved glass that mirrors a spot in front of it to the camera
 const DOME = { lens: [-1.38, 1.55], headlight: [-0.8, 0.74], button: [-0.551, 1.231] };
-export function mirrored(name) {
+const known = {};
+export const mirrored = (name) => (known[name] ||= reflect(name));
+function reflect(name) {
   const E = EYES[name]; let cz, R; if (E.geo) { const [r, s] = E.geo, zl = Math.sqrt(1 - r * r); R = (r * r + s * s) / (2 * s); cz = zl + s - R; } else if (DOME[name]) [cz, R] = DOME[name]; else return { x: 0, y: 0, w: 0.5 };
   const cam = [E.cam[0], E.cam[1], 13], norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
   const at = (hx, hy) => { let n = [0, 0, 1], p; for (let i = 0; i < 16; i++) { p = [n[0] * R, n[1] * R, cz + n[2] * R]; const a = norm(cam.map((c, k) => c - p[k])), b = norm([hx, hy, 7.5].map((c, k) => c - p[k])); n = norm(a.map((x, k) => x + b[k])); } return [(p[0] - cam[0]) / (13 - p[2]) / E.cam[2], (p[1] - cam[1]) / (13 - p[2]) / E.cam[2]]; };
