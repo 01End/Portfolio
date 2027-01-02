@@ -59,8 +59,10 @@ export function createStage(canvas, { onLost } = {}) {
   const refs = new Map();
   function scene(name, width, now, fps = 24) {
     const key = `${name}@${width}`; let r = refs.get(key);
-    if (!r) { const c = document.createElement('canvas'); c.width = width; c.height = Math.round(width * SH / SW); r = { c, g: c.getContext('2d', { alpha: false }), t: tex(1), at: -1e9 }; refs.set(key, r); }
-    if (now - r.at >= 1 / fps - 0.004) { r.at = now; drawScene(name, r.g, now); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, r.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, r.c); gl.generateMipmap(gl.TEXTURE_2D); }
+    if (!r) { const c = document.createElement('canvas'); c.width = width; c.height = Math.round(width * SH / SW); r = { c, g: c.getContext('2d', { alpha: false }), t: tex(1), tick: null }; refs.set(key, r); }
+    // counted in whole steps of its own clock: that clock starts again each time a project opens, and on the wall
+    // every tile is a little ahead of the last, so they do not all redraw in the same frame
+    const tick = Math.floor(now * fps); if (tick !== r.tick) { r.tick = tick; drawScene(name, r.g, now); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, r.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, r.c); gl.generateMipmap(gl.TEXTURE_2D); }
     return r.t;
   }
   const freeScene = (name, width) => { const r = refs.get(`${name}@${width}`); if (r) { gl.deleteTexture(r.t); refs.delete(`${name}@${width}`); } };

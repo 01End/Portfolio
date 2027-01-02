@@ -22,6 +22,12 @@ const grad = (g, x0, y0, x1, y1, stops) => { const q = g.createLinearGradient(x0
 const room = (g, hex = '#4a4238') => { g.fillStyle = K('#050506'); g.fillRect(0, 0, W, H); glow(g, 600, 430, 760, hex, 1, 0.9); };
 // the parts that never move are drawn once for each size
 const kept = new Map();
+// the same glow from a picture drawn once, for flames and smoke: a hundred gradients a frame is too much for a phone
+const puffs = new Map();
+function puff(g, x, y, r, key, paint, a) {
+  let c = puffs.get(key); if (!c) { c = document.createElement('canvas'); c.width = c.height = 128; const h = c.getContext('2d'); h.scale(0.64, 0.64); paint(h); puffs.set(key, c); }
+  const was = g.globalAlpha; g.globalAlpha = was * a; g.drawImage(c, x - r, y - r, r * 2, r * 2); g.globalAlpha = was;
+}
 function still(g, key, draw) { const w = g.canvas.width, id = key + w; let c = kept.get(id); if (!c) { c = document.createElement('canvas'); c.width = w; c.height = g.canvas.height; const h = c.getContext('2d'); h.setTransform(w / W, 0, 0, w / W, 0, 0); draw(h); kept.set(id, c); } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore(); }
 export const forget = (w) => [...kept.keys()].forEach((k) => { if (k.endsWith(String(w))) kept.delete(k); });
 
@@ -84,9 +90,9 @@ function tower(g, t) {
   const fh = 112, top = 60, fy = top + 3 * fh; // fourth from the ground, and fourth from the top
   still(g, 'tower', (q) => { q.fillStyle = grad(q, 0, 0, 0, H, [[0, K('#26345c')], [1, K('#0d1122')]]); q.fillRect(0, 0, W, H); const r = rnd(6); for (let i = 0; i < 60; i++) { q.fillStyle = K('#ffffff', 1, 0.2 + r() * 0.5); q.fillRect(r() * W, r() * 420, 2.4, 2.4); } q.fillStyle = K('#1c1e2a'); q.fillRect(250, 24, 700, H); for (let f = 0; f < 7; f++) { for (let c = 0; c < 6; c++) { const lit = r() < 0.38; box(q, 290 + c * 107, top + 12 + f * fh, 80, 70, 5, lit && f !== 3 ? K('#ffd07e', 1.5) : K('#343b57')); } q.fillStyle = K('#3a3f55'); q.fillRect(250, top - 2 + f * fh, 700, 5); } });
   g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 600, fy + 40, 520, '#ff7a22', 2, 0.55 + 0.10 * Math.sin(t * 9) * Math.sin(t * 4.3));
-  for (let i = 0; i < 96; i++) { const a = (t * (0.62 + (i % 7) * 0.08) + i * 0.618) % 1, c = i % 13, tall = 150 + 130 * Math.sin(i * 5.1) ** 2, x = 300 + (c / 12) * 600 + Math.sin(t * 2.6 + i * 1.7) * 16 * (1 + a), y = fy + 84 - a * tall, r = (66 + 26 * Math.sin(i * 3.3)) * (1 - a * 0.78); glow(g, x, y, r, a < 0.34 ? '#ffd86a' : a < 0.62 ? '#ff9226' : '#e8380f', 4, 0.92 * (1 - a) ** 0.7); }
+  for (let i = 0; i < 96; i++) { const a = (t * (0.62 + (i % 7) * 0.08) + i * 0.618) % 1, c = i % 13, tall = 150 + 130 * Math.sin(i * 5.1) ** 2, x = 300 + (c / 12) * 600 + Math.sin(t * 2.6 + i * 1.7) * 16 * (1 + a), y = fy + 84 - a * tall, r = (66 + 26 * Math.sin(i * 3.3)) * (1 - a * 0.78); const hex = a < 0.34 ? '#ffd86a' : a < 0.62 ? '#ff9226' : '#e8380f'; puff(g, x, y, r, hex, (h) => glow(h, 100, 100, 100, hex, 4), 0.92 * (1 - a) ** 0.7); }
   g.restore();
-  for (let i = 0; i < 12; i++) { const a = (t * 0.14 + i / 12) % 1, x = 400 + (i % 5) * 100 + Math.sin(t * 0.6 + i) * 34, y = fy - 60 - a * 330, r = 90 + a * 130, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, K('#101018', 1, 0.42 * Math.sin(a * Math.PI))); q.addColorStop(1, K('#101018', 1, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 12; i++) { const a = (t * 0.14 + i / 12) % 1, x = 400 + (i % 5) * 100 + Math.sin(t * 0.6 + i) * 34, y = fy - 60 - a * 330, r = 90 + a * 130; puff(g, x, y, r, 'smoke', (h) => { const q = h.createRadialGradient(100, 100, 0, 100, 100, 100); q.addColorStop(0, K('#101018')); q.addColorStop(1, K('#101018', 1, 0)); h.fillStyle = q; h.fillRect(0, 0, 200, 200); }, 0.42 * Math.sin(a * Math.PI)); }
   const on = sm(0.8, 1.3, t % 8) * (1 - sm(7.5, 8, t % 8)), k = 1 + 0.5 * (1 - sm(0.8, 1.2, t % 8)); if (on > 0) { g.save(); g.globalAlpha = on; g.translate(600, fy + 46); g.scale(k, k); g.lineWidth = 9; g.strokeStyle = K('#ffc93a', 3.4); g.strokeRect(-372, -76, 744, 148); box(g, 372, -76, 92, 92, 0, K('#ffc93a', 3.4)); text(g, '4', 418, -28, 74, K('#1a1002'), { align: 'center', w: 800 }); g.restore(); }
 }
 
