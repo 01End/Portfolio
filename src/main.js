@@ -59,7 +59,10 @@ function measure() {
 addEventListener('resize', () => { clearTimeout(measure.t); measure(); measure.t = setTimeout(measure, 250); });
 
 // ---------- where you are ----------
-const pos = { s: 0 }, spot = () => pos.s, fly = { tween: null, ends: null, next: 0 };
+const pos = { s: 0 }, spot = () => pos.s, fly = { tween: null, leap: null, next: 0, then: null };
+// how far past place j you are: below 0 it is still coming, 0 is there, above 0 it is behind you. A leap (from the first
+// screen to the last, say) is one fall as well: it goes straight from one to the other and not past everything in between
+const past = (j) => { const l = fly.leap; if (!l) return pos.s - j; const k = (pos.s - l[0]) / (l[1] - l[0]); return j === l[0] ? k : j === l[1] ? k - 1 : j < l[0] ? 9 : -9; };
 const hand = { x: 0, y: 0, at: -99, seen: false, near: false }, watch = { x: 0, y: 0, until: -9 }, now = () => performance.now() / 1000;
 const touch = (e) => { hand.x = e.clientX; hand.y = e.clientY; hand.at = now(); hand.seen = hand.near = true; };
 addEventListener('pointermove', touch, { passive: true }); addEventListener('pointerdown', touch, { passive: true }); addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') hand.near = false; }, { passive: true }); addEventListener('pointercancel', () => { hand.near = false; }, { passive: true });
@@ -75,8 +78,8 @@ let last = now(), idle = 0, lastS = -1, lastWarp = 0, lastDive = 0, speed = 0;
 function frame() {
   requestAnimationFrame(frame); if (document.hidden) return; const t = now(), dt = Math.min(0.05, t - last); if (calm && !dirty && lastS === pos.s && !gsap.globalTimeline.getChildren(false).some((x) => x.isActive())) return;
   const resting = !calm && t - hand.at > 6 && lastS === pos.s && dive.k === 0 && !intro.on && (pos.s === 0 || pos.s > 3.99); if (resting && (idle ^= 1)) return; // half the pace while nobody moves
-  const real = t - last; last = t; if (dt <= 0) return; const v1 = (pos.s - Math.max(0, lastS)) / dt + (intro.warp - lastWarp) * 7 / dt + (dive.k - lastDive) / dt; speed = calm ? 0 : mix(speed, clamp(v1, -3, 3), Math.min(1, dt * 14)); dirty = false; lastS = pos.s; lastWarp = intro.warp; lastDive = dive.k; if (resting || intro.on) pace.pause(); else if (stage) pace.tick(real);
-  show?.frame(t, dt, pos.s); text?.at(pos.s, { ends: fly.ends, gone: dive.k, hello: intro.hello }); text?.spring(dt, pos.s); fx?.frame(t, dt, pos.s, { speed, gone: dive.k, quiet: intro.on }); count();
+  const real = t - last; last = t; if (dt <= 0) return; const v1 = (pos.s - Math.max(0, lastS)) / dt / (fly.leap ? fly.leap[1] - fly.leap[0] : 1) + (intro.warp - lastWarp) * 7 / dt + (dive.k - lastDive) / dt; speed = calm ? 0 : mix(speed, clamp(v1, -3, 3), Math.min(1, dt * 14)); dirty = false; lastS = pos.s; lastWarp = intro.warp; lastDive = dive.k; if (resting || intro.on) pace.pause(); else if (stage) pace.tick(real);
+  show?.frame(t, dt, pos.s, fly.leap && [fly.leap[0], fly.leap[1], past(fly.leap[0])]); text?.at(past, { gone: dive.k, hello: intro.hello }); text?.spring(dt, pos.s); fx?.frame(t, dt, past, { speed, gone: dive.k, quiet: intro.on }); count();
 }
 let caught = null, said = 44; // "Now it catches 44." counts with the horses
 function count() { if (calm || !fx) return; caught ||= [...document.querySelectorAll('#endurance-recovery .wd')].find((n) => /^44/.test(n.textContent)) || {}; if (fx.got.caught !== said && caught.style) { caught.style.minWidth ||= `${caught.offsetWidth}px`; said = fx.got.caught; caught.textContent = `${said}.`; } }
@@ -87,11 +90,11 @@ function blinkTo(fn) { // from one project straight to another: a blink
 }
 const near = () => clamp(Math.round(pos.s), 0, LAST);
 function flyTo(n, from = pos.s) { // from: where the gesture started, when a finger has already pulled you part of the way
-  n = clamp(n, 0, LAST); fly.tween?.kill(); fly.tween = null; const d = Math.abs(n - pos.s); if (d < 1e-4) { pos.s = n; fly.ends = null; return; } nudge.kill(); if (calm) { pos.s = n; fly.ends = null; dirty = true; return; }
-  const whole = d > 0.97 && d <= 1.001, far = d > 1.001; fly.ends = far ? [Math.round(from), n] : null; watch.until = -9;
-  fly.tween = gsap.to(pos, { s: n, duration: far ? 1.5 + d * 0.42 : whole ? 2.05 : Math.max(0.35, 1.95 * Math.pow(d, 0.75)), ease: far ? 'power2.inOut' : whole ? 'fall' : d < 0.45 ? 'power3.out' : 'power2.out', onComplete() { pos.s = n; fly.tween = fly.ends = null; dirty = true; if (fly.next) { const q = fly.next; fly.next = 0; step(q); } } });
+  n = clamp(n, 0, LAST); if (fly.leap) { fly.then = n; return; } fly.tween?.kill(); fly.tween = null; const d = Math.abs(n - pos.s); if (d < 1e-4) { pos.s = n; return; } nudge.kill(); if (calm) { pos.s = n; dirty = true; return; }
+  const far = d > 1.001, whole = d > 0.97; if (far) { const a = clamp(Math.round(from), 0, LAST); pos.s = a; fly.leap = [Math.min(a, n), Math.max(a, n)]; } watch.until = -9;
+  fly.tween = gsap.to(pos, { s: n, duration: whole ? 2.05 : Math.max(0.35, 1.95 * Math.pow(d, 0.75)), ease: whole ? 'fall' : d < 0.45 ? 'power3.out' : 'power2.out', onComplete() { pos.s = n; fly.tween = fly.leap = null; dirty = true; if (fly.then != null) { const q = fly.then; fly.then = null; fly.next = 0; flyTo(q); } else if (fly.next) { const q = fly.next; fly.next = 0; step(q); } } });
 }
-const jumpTo = (n) => { nudge.kill(); fly.tween?.kill(); fly.tween = fly.ends = null; pos.s = n; dirty = true; };
+const jumpTo = (n) => { nudge.kill(); fly.tween?.kill(); fly.tween = fly.leap = fly.then = null; pos.s = n; dirty = true; };
 function goTo(id) { const n = id === 'top' ? 0 : secs.findIndex((x) => x.id === id); if (n >= 0 && Math.abs(n - pos.s) > 1e-4) flyTo(n); }
 document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return; e.preventDefault(); goTo(a.getAttribute('href').slice(1)); });
 document.getElementById('main').addEventListener('focusin', (e) => { const j = secs.indexOf(e.target.closest('.s')); if (j >= 0 && j !== near() && !fly.tween && !finger.on && e.target.matches(':focus-visible')) flyTo(j); }); // the Tab key travels too

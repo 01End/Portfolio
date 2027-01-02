@@ -50,9 +50,9 @@ export function createShow({ stage, secs, tiles, byId, v, hand, watch, intro, ju
   }
   // and out of it: the next eye comes at you, and opens on the way
   function outOf(i, t, dt, k) {
-    const b = seg(0.40, 1, k); if (b <= 0) return; const name = secs[i].dataset.eye, e = eyes[name], E = EYES[name], L = place(name, v.W, v.H, v.tall), z = Math.pow(20, b - 1), cx = v.W / 2, cy = v.FH / 2, wide = ease((b - 0.46) / 0.46), r1 = mix(E.size * 1.42, 2.3, wide);
+    const b = seg(0.40, 1, k); if (b <= 0) return; const name = secs[i].dataset.eye, e = i === 5 ? eyes.yours : eyes[name], E = EYES[name], f = i === 5 && v.tall ? FADE.end : fade0(), L = place(name, v.W, v.H, v.tall), z = Math.pow(20, b - 1), cx = v.W / 2, cy = v.FH / 2, wide = ease((b - 0.46) / 0.46), r1 = mix(E.size * 1.42, 2.3, wide);
     e.held = 1 - ease((b - 0.45) / 0.36); e.want = mix(1.7, 1, b); e.update(dt, t, b > 0.9 ? look(t, L.cx, L.cy, null) : [0, 0], { sleepy: 99 });
-    stage.eye(name, full(), opts(e, { cx: mix(cx, L.cx, z), cy: mix(cy, L.cy, z), half: L.half * z }, { mask: wide < 1 ? [r1 * 0.72, r1] : null, alpha: ease(b / 0.1), fade: lift(fade0(), 1 - ease((b - 0.62) / 0.38)), shut: jump.k, ...(b < 0.9 ? falling : null) }), t);
+    stage.eye(name, full(), opts(e, { cx: mix(cx, L.cx, z), cy: mix(cy, L.cy, z), half: L.half * z }, { mask: wide < 1 ? [r1 * 0.72, r1] : null, alpha: ease(b / 0.1), fade: lift(f, 1 - ease((b - 0.62) / 0.38)), shut: jump.k, ...(b < 0.9 ? falling : null) }), t);
   }
 
   // ---------- the wall ----------
@@ -63,7 +63,12 @@ export function createShow({ stage, secs, tiles, byId, v, hand, watch, intro, ju
     stage.eye(name, r, opts(e, { ...L, half: L.half * zoom }, { mask: mask ? [m * 0.9, m] : null, alpha, fade: [0, 1, -0.55, 0.42], shut: jump.k, expo: (last ? 0.75 : 1.16) * dim * dive.dim, sceneWidth: 256, sceneFps: coarse ? (mask ? 2 : 7) : 12, sceneTime: calm ? 3.2 : t + j * 1.7, lid: last ? 1 : e.lid }), t);
   }
   const disc = (cx, cy, r) => ({ x: cx - r, y: cy - r, w: 2 * r, h: 2 * r }), corner = (b) => Math.hypot(b.w, b.h) / 2 * 1.12;
-  function drawWall(t, dt) { v.boxes.forEach((b, j) => tile(j, t, dt, b)); }
+  // every few seconds a blink runs across the wall, from one corner to the other
+  const wave = { next: 0, start: 0, i: 99, seen: -9 };
+  function drawWall(t, dt) {
+    if (!calm) { if (t - wave.seen > 0.5) { wave.next = t + 0.9; wave.i = 99; } wave.seen = t; if (t > wave.next) { wave.start = t; wave.i = 0; wave.next = t + 6.5; } const cols = v.tall ? 2 : 3, at = (j) => j % cols + Math.floor(j / cols), line = [0, 1, 2, 3, 4, 5, 6, 7].sort((a, b) => at(a) - at(b)); while (wave.i < 8 && t > wave.start + at(line[wave.i]) * 0.13) eyes[tiles[line[wave.i++]].dataset.tile].blink(t); }
+    v.boxes.forEach((b, j) => tile(j, t, dt, b));
+  }
   // nine eyes fly out of the fire, circle once, and take their places
   function swarm(t, dt, k) {
     const s = seg(0.42, 1, k); if (s <= 0) return; const m = Math.min(v.W, v.FH), cx = v.W / 2, cy = v.FH * 0.47;
@@ -99,11 +104,13 @@ export function createShow({ stage, secs, tiles, byId, v, hand, watch, intro, ju
     stage.eye(route[i + 1], full(), opts(B, { ...c, half: size(i + 1) * Math.pow(Z, f - 1) }, { mask: wide < 1 ? [r1 * 0.72, r1] : null, alpha: ease(f / 0.16), gaze: [0, 0], lid: 1 - ease((f - 0.1) / 0.4), pupil: i + 1 === n ? 1 : 1.75, fade: i + 1 === n ? lift(fade0(), 1 - ease((f - 0.55) / 0.45)) : null, shut: jump.k, sceneWidth: i + 1 === n ? (coarse ? 480 : 640) : 256 }), t);
   }
 
-  function frame(t, dt, s) {
+  // leap: [from, to, how far], a fall between two places that are not neighbours
+  function frame(t, dt, s, leap) {
     const hx = hand.seen ? clamp(hand.x / v.W * 2 - 1, -1, 1) : 0, hy = hand.seen ? clamp(1 - hand.y / v.FH * 2, -1, 1) : 0, w = Math.min(1, dt * 3.5); light[0] += (1 - hx * 0.42 - light[0]) * w; light[1] += (1 + hx * 0.42 - light[1]) * w; par[0] += (hx * 0.03 - par[0]) * w; par[1] += (hy * 0.024 - par[1]) * w; if (calm) { light[0] = light[1] = 1; par[0] = par[1] = 0; }
     stage.clear(); s = clamp(s, 0, 5);
     if (intro.on) { drawIntro(t, dt); return; } if (dive.k >= 1) { drawDive(t, dt); return; }
     if (calm) { const j = Math.round(s), on = 1 - ease(Math.abs(s - j) * 2.2); if (j < 4) drawEye(j, t, dt, on); else if (j === 4) drawWall(t, dt); else drawEnd(t, dt, 1); }
+    else if (leap) { const [a, b, k] = leap; into(a, t, dt, k); if (b === 4) swarm(t, dt, k); else outOf(b, t, dt, k); }
     else { const i = Math.min(4, Math.floor(s)), k = s - i; if (k < 0.0005 && i < 4) drawEye(i, t, dt); else if (i < 4) { into(i, t, dt, k); if (i < 3) outOf(i + 1, t, dt, k); else swarm(t, dt, k); } else if (k < 0.0005) drawWall(t, dt); else drawEnd(t, dt, k); }
     if (dive.k > 0) drawDive(t, dt);
   }

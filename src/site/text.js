@@ -39,12 +39,12 @@ export function createText({ secs, v, pupil, calm, flat, hand }) {
   }
 
   const show = (p, on, o = 1) => { const key = `${on}${o}`; if (p.shown === key) return; p.shown = key; p.sec.style.opacity = on ? o : 0; p.sec.style.pointerEvents = on && o > 0.9 ? 'auto' : 'none'; p.sec.classList.toggle('here', on && o > 0.9); };
-  // s: where you are; ends: where this flight started and where it is going; gone: 0 to 1, falling into a project; hello: 0 to 1, the first time
-  function at(s, { ends = null, gone = 0, hello = 1 } = {}) {
+  // past(j): how far past place j you are; gone: 0 to 1, falling into a project; hello: 0 to 1, the first time
+  function at(past, { gone = 0, hello = 1 } = {}) {
     parts.forEach((p) => {
-      const d = s - p.j, mid = ends && p.j !== ends[0] && p.j !== ends[1]; if (calm || flat()) { const o = 1 - ease(Math.abs(d) * 2.4); show(p, o > 0 && hello > 0 && !mid, o); if (calm) return; }
-      else show(p, (d <= 0 ? d > -0.4 : d < 0.47) && hello > 0 && !mid && gone < 0.5);
-      if (Math.abs(d) >= 1 || mid) return; let T = d < 0 ? seg(0.60, 1, 1 + d) : d > 0 ? 1 + seg(0, 0.46, d) : 1; if (gone > 0) T = 1 + seg(0, 0.5, gone); if (d === 0 && hello < 1) T = hello;
+      const d = past(p.j); if (calm || flat()) { const o = 1 - ease(Math.abs(d) * 2.4); show(p, o > 0 && hello > 0, o); if (calm) return; }
+      else show(p, (d <= 0 ? d > -0.4 : d < 0.47) && hello > 0 && gone < 0.5);
+      if (Math.abs(d) >= 1) return; let T = d < 0 ? seg(0.60, 1, 1 + d) : d > 0 ? 1 + seg(0, 0.46, d) : 1; if (gone > 0) T = 1 + seg(0, 0.5, gone); if (d === 0 && hello < 1) T = hello;
       if (T !== p.time && p.tl) { p.time = T; p.tl.time(T); }
     });
   }

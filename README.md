@@ -4,13 +4,14 @@ The site that looks back. Every project is an eye, and what the project is worki
 
 ## The front page (`index.html`, `src/main.js`)
 
-Six screens and one canvas behind them. Where you have scrolled to decides which eye is open; scrolling on closes it, and the next one opens.
+Six places, and between them you fall: into the pupil of the eye in front of you, through the scene it was looking at, and out towards the next eye. One swipe, one notch of the wheel or one key is one fall. `pos.s` in `src/main.js` is where you are (0 to 5), and everything on the screen follows from it, so a finger can pull you halfway in and let go again.
 
-- **The opening.** A gold circle fills up with the real download, turns out to be the ring around a falcon's eye, and the eye opens. A tap, a key or a scroll skips it. It is shorter the second time.
+- **The opening.** A gold circle fills up with the real download, turns out to be the ring around a falcon's eye, the eye opens, and you fall through all nine eyes, one inside the other, until the headline comes flying out of the last one. A tap, a key or a scroll skips it. The second time there is no flight.
+- **The letters** (`src/site/text.js`): a pupil swallows every headline, letter by letter, and the next one throws the new one out. At rest they get out of the way of the cursor and spring back.
 - **The falcon** follows the finger or cursor. When nothing moves for a moment it looks at the contact button.
-- **Three projects:** a cat (Ask Tailix), a horse (Horse Recovery) and a camera lens (Fire & Smoke). **Look inside** falls through the pupil into the scene that was reflected in it, and the write-up opens next to it (`src/site/inside.js`). Every write-up has its own link: `/#work/<id>`.
+- **Three projects:** a cat (Ask Tailix), a horse (Horse Recovery) and a camera lens (Fire & Smoke). Each acts out its project (`src/site/fx.js`): nine products fly out of the cat's eye and three are picked and added up; a hundred horses run around the horse's eye and 9, then 44 of them turn gold; the camera ignores one bad frame, then locks on to the fire. Press an eye and something comes loose. **Look inside** falls through the pupil into the scene that was reflected in it, and the write-up opens next to it (`src/site/inside.js`). Every write-up has its own link: `/#work/<id>`.
 - **The wall:** all eight projects at once, all watching.
-- **The end:** they close one by one, and the last one opens.
+- **The end:** the last eye opens and takes in all the others.
 - **The 30-second version** (`src/site/recruiter.js`): plain paper, for someone screening candidates, with **Copy as text**. Direct link: `/#recruiter`.
 - **The assistant** (`src/site/ask.js`): the small eye in the corner. It searches the site in the browser, asks a language model through `api/ask.js`, and shows its sources. It can also open a project or go to a section. If nothing on the site looks like the question, the model is not asked.
 
@@ -28,10 +29,11 @@ You against the falcon; the first to blink loses. A pretrained face model (Media
 | `living.js` | What makes them look alive: quick jumps, small tremors, blinks, a pupil that opens when something is interesting |
 | `scenes.js` | The nine moving drawings the eyes reflect. They are illustrations with made-up products, and the site says so |
 | `layout.js` | Where an eye goes on the screen, and where its reflection is |
+| `show.js` | What the canvas shows for every place on the page: the falls, the wall, the dive into a project, the opening |
 
-The skin, feathers and metal are pictures, rendered once in Blender from the code in `scripts/eyes`, in layers: eye open with a hole where the eyeball goes, eye shut, how much of the light is the warm lamp, and depth. `scripts/eyes/README.md` says how to render them again. Without WebGL2 the page shows still pictures; with reduced motion (or `?motion=0`) nothing blinks or moves.
+The skin, feathers and metal are pictures, rendered once in Blender from the code in `scripts/eyes`, in layers: eye open with a hole where the eyeball goes, eye shut, how much of the light is the warm lamp, and depth. `scripts/eyes/README.md` says how to render them again. Without WebGL2 the page shows still pictures; `?motion=0` is a still version, and so is **Motion off** on the last screen. A device set to reduce motion is asked once which one it wants, and the answer is kept.
 
-**Stack:** plain JavaScript, [Vite](https://vitejs.dev), [GSAP](https://gsap.com) for the timelines, WebGL2 without a library, [MediaPipe](https://ai.google.dev/edge/mediapipe) in the staring contest. Type: Bricolage Grotesque, Hanken Grotesk, and Alexandria for Arabic, all self-hosted.
+**Stack:** plain JavaScript, [Vite](https://vitejs.dev), [GSAP](https://gsap.com) for the movement (timelines, SplitText, ScrambleText, CustomEase), WebGL2 without a library, [MediaPipe](https://ai.google.dev/edge/mediapipe) in the staring contest. Type: Bricolage Grotesque, Hanken Grotesk, and Alexandria for Arabic, all self-hosted.
 
 ## Run it
 

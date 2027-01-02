@@ -55,20 +55,20 @@ export function createFx({ canvas, v, pupil, hand, watch, coarse }) {
   const stars = Array.from({ length: Math.round(120 * many) }, () => ({ a: R() * TAU, r: 0.05 + R() * 0.5, z: R(), c: R() < 0.6 ? GOLD : BONE, w: 0.6 + R() * 1.6 }));
   function streaks(dt, speed) {
     const n = Math.min(1, Math.abs(speed) * 1.5); if (n < 0.03) return; plain(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const X = v.W / 2, Y = v.FH / 2, M = Math.max(v.W, v.FH);
-    for (const s of stars) { const dz = speed * dt * 1.1; s.z -= dz; if (s.z < 0.06) { s.z += 0.94; s.a = R() * TAU; } else if (s.z > 1) s.z -= 0.94; const p0 = s.r * 0.13 / s.z, p1 = s.r * 0.13 / Math.min(1.05, s.z + Math.sign(speed) * 0.05 + speed * 0.045), c = Math.cos(s.a), q = Math.sin(s.a); g.globalAlpha = n * (1 - s.z) * 0.75; g.strokeStyle = s.c; g.lineWidth = s.w * Math.min(3, 0.16 / s.z); g.beginPath(); g.moveTo(X + c * p0 * M, Y + q * p0 * M); g.lineTo(X + c * p1 * M, Y + q * p1 * M); g.stroke(); }
+    for (const s of stars) { const dz = speed * dt * 1.1; s.z -= dz; if (s.z < 0.06) { s.z += 0.94; s.a = R() * TAU; } else if (s.z > 1) s.z -= 0.94; const p0 = s.r * 0.13 / s.z, p1 = s.r * 0.13 / Math.min(1.05, s.z + 0.05 + Math.abs(speed) * 0.045), c = Math.cos(s.a), q = Math.sin(s.a); g.globalAlpha = n * (1 - s.z) * 0.75; g.strokeStyle = s.c; g.lineWidth = s.w * Math.min(3, 0.16 / s.z); g.beginPath(); g.moveTo(X + c * p0 * M, Y + q * p0 * M); g.lineTo(X + c * p1 * M, Y + q * p1 * M); g.stroke(); }
     g.globalCompositeOperation = 'source-over';
   }
 
   // ---------- how far along each project's story is ----------
   const since = [0, 0, 0, 0, 0, 0], got = { sum: 0, caught: 44 };
-  const stage = (j, s, gone) => ({ a: s <= j ? seg(0.62, 1, 1 + s - j) : 1, o: Math.max(s > j ? seg(0, 0.44, s - j) : 0, seg(0, 0.45, gone)) });
+  const stage = (d, gone) => ({ a: d <= 0 ? seg(0.62, 1, 1 + d) : 1, o: Math.max(d > 0 ? seg(0, 0.44, d) : 0, seg(0, 0.45, gone)) });
   // out of the pupil and back into it, on a curve
   const swallow = (E, x, y, o, turn) => { if (o <= 0) return [x, y, 1]; const k = o * o, a = Math.atan2(y - E.y, x - E.x) + turn * k, d = Math.hypot(x - E.x, y - E.y) * (1 - k); return [E.x + Math.cos(a) * d, E.y + Math.sin(a) * d, 1 - 0.95 * k]; };
 
   // ---------- the cat: nine things fly out, three are picked ----------
   const goods = SHOP.map((_, i) => ({ th: (i * 0.382 * TAU + 0.5) % TAU, rx: 0.86 + R() * 0.28, ry: 0.84 + R() * 0.3, sp: 0.1 + R() * 0.05, tilt: (R() - 0.5) * 0.7, px: 0, py: 0 }));
-  function cat(t, dt, s, gone) {
-    const { a, o } = stage(1, s, gone); if (a <= 0 || o >= 1) { since[1] = 0; got.sum = 0; return; } if (a >= 1) since[1] += dt; const T = since[1], E = pupil(1), S = size(), tall = v.tall, rx = tall ? v.W * 0.37 : Math.min(v.W * 0.25, v.H * 0.5), ry = tall ? v.H * 0.205 : v.H * 0.345, w0 = tall ? Math.min(92, S * 0.22) : S * 0.165, art = shop(); got.sum = 0;
+  function cat(t, dt, d, gone) {
+    const { a, o } = stage(d, gone); if (a <= 0 || o >= 1) { since[1] = 0; got.sum = 0; return; } if (a >= 1) since[1] += dt; const T = since[1], E = pupil(1), S = size(), tall = v.tall, rx = tall ? v.W * 0.37 : Math.min(v.W * 0.25, v.H * 0.5), ry = tall ? v.H * 0.205 : v.H * 0.345, w0 = tall ? Math.min(92, S * 0.22) : S * 0.165, art = shop(); got.sum = 0;
     goods.forEach((q, i) => {
       const picked = i < 3, at = 1.15 + i * 0.55, k = picked ? seg(at, at + 0.4, T) : 0, drop = picked ? 0 : seg(2.9 + i * 0.05, 3.8 + i * 0.05, T), born = backOut(seg(i * 0.045, 0.6 + i * 0.045, a), 1.5); if (drop >= 1 || born <= 0) return; if (picked) got.sum += PRICES[i] * ease(k);
       // the three it picked spread out evenly and keep circling
@@ -83,8 +83,8 @@ export function createFx({ canvas, v, pupil, hand, watch, coarse }) {
 
   // ---------- the horse: a hundred of them, and the ones it catches turn gold ----------
   const N = 100, order = Array.from({ length: N }, (_, i) => i).sort((a, b) => Math.sin(a * 91.7) - Math.sin(b * 91.7)), rank = []; order.forEach((n, i) => { rank[n] = i; }); let hop = 9;
-  function race(t, dt, s, gone) {
-    const { a, o } = stage(2, s, gone); if (a <= 0 || o >= 1) { since[2] = 0; got.caught = 44; return; } if (a >= 1) since[2] += dt; hop += dt; const T = since[2], E = pupil(2), tall = v.tall, rx = tall ? v.W * 0.44 : Math.min(v.W * 0.265, v.H * 0.6), ry = tall ? v.H * 0.145 : v.H * 0.265, w0 = tall ? 50 : Math.min(v.W, v.H * 1.6) * 0.066, art = herd();
+  function race(t, dt, d, gone) {
+    const { a, o } = stage(d, gone); if (a <= 0 || o >= 1) { since[2] = 0; got.caught = 44; return; } if (a >= 1) since[2] += dt; hop += dt; const T = since[2], E = pupil(2), tall = v.tall, rx = tall ? v.W * 0.44 : Math.min(v.W * 0.265, v.H * 0.6), ry = tall ? v.H * 0.145 : v.H * 0.265, w0 = tall ? 50 : Math.min(v.W, v.H * 1.6) * 0.066, art = herd();
     const n = T < 0.25 ? 0 : T < 1.5 ? Math.round(9 * seg(0.25, 0.8, T)) : Math.round(9 + 35 * ease(seg(1.5, 3.1, T))); got.caught = T < 1.5 ? 9 : n;
     const list = []; for (let i = 0; i < N; i++) { const lane = i % 3, th = (i / N) * TAU - t * (0.17 + lane * 0.012) + lane, sn = Math.sin(th), L = [1.03, 0.8, 1.26][lane]; list.push({ i, th, sn, L }); } list.sort((p, q) => p.sn - q.sn);
     for (const { i, th, sn, L } of list) {
@@ -95,8 +95,8 @@ export function createFx({ canvas, v, pupil, hand, watch, coarse }) {
 
   // ---------- the fire: one bad frame is ignored, then it locks on ----------
   const coals = Array.from({ length: Math.round(110 * many) }, () => ({ x: R(), a: R(), s: 0.05 + R() * 0.11, w: 3 + R() * R() * 20, p: R() * TAU, z: R() }));
-  function fire(t, dt, s, gone) {
-    const { a, o } = stage(3, s, gone); if (a <= 0 || o >= 1) { since[3] = 0; return; } if (a >= 1) since[3] += dt; const T = since[3], E = pupil(3), rad = Math.min(E.half * 0.53, v.W * 0.39, v.H * 0.335); g.globalCompositeOperation = 'lighter';
+  function fire(t, dt, d, gone) {
+    const { a, o } = stage(d, gone); if (a <= 0 || o >= 1) { since[3] = 0; return; } if (a >= 1) since[3] += dt; const T = since[3], E = pupil(3), rad = Math.min(E.half * 0.53, v.W * 0.39, v.H * 0.335); g.globalCompositeOperation = 'lighter';
     for (const c of coals) { const k = (c.a + t * c.s * (0.7 + c.z)) % 1, x0 = (c.x * 1.2 - 0.1) * v.W + Math.sin(t * 0.9 + c.p + k * 5) * 34 * (0.4 + c.z), y0 = v.FH * (1.06 - k * 1.2), y1 = mix(E.y, y0, ease(a)), x1 = mix(E.x, x0, ease(a)), [x, y, m] = swallow(E, x1, y1, o, 1.6), W = c.w * (0.6 + c.z) * (0.75 + 0.35 * Math.sin(t * 9 + c.p)) * m * (1 - k * 0.5); put(spark(c.z > 0.55 ? '#ff8a1e' : '#ff4a12'), x, y, W * 2, 0, ease(a) * Math.sin(Math.min(1, k * 1.25) * Math.PI) * 0.95); }
     g.globalCompositeOperation = 'source-over'; if (T <= 0.1 || o > 0.4) return;
     const no = T < 1.25, lock = ease(seg(1.25, 1.9, T)), bx = mix(Math.min(E.x + rad * 1.05, v.W - rad * 0.34 - 22), E.x, lock), by = mix(Math.max(E.y - rad * 1.12, rad * 0.26 + 84), E.y, lock), shake = no ? Math.sin(T * 60) * 7 * seg(0.62, 0.7, T) * (1 - seg(0.95, 1.05, T)) : 0, pop = backOut(seg(0.1, 0.4, T)), hw = mix(rad * 0.34, rad * 1.12, lock) * (1 + (1 - pop) * 0.6), hh = mix(rad * 0.26, rad * 1.12, lock) * (1 + (1 - pop) * 0.6), held = 1 + 0.018 * Math.sin(t * 3.2) * lock, c = Math.min(hw, hh) * 0.42, kick = T > 1.9 ? 1 + 0.16 * Math.exp(-(T - 1.9) * 7) * Math.cos((T - 1.9) * 24) : 1;
@@ -118,9 +118,10 @@ export function createFx({ canvas, v, pupil, hand, watch, coarse }) {
   }
 
   // speed: how fast you are falling, in screens a second (below 0 on the way back)
-  function frame(t, dt, s, { speed = 0, gone = 0, quiet = false } = {}) {
-    const busy = Math.abs(speed) > 0.02 || loose.length || rings.length || (!quiet && s > 0.4 && s < 3.6 && gone < 1); if (!busy) { if (dirty) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); dirty = false; } if (quiet || gone >= 1) since.fill(0); return; }
-    dirty = true; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); if (!quiet) { cat(t, dt, s, gone); race(t, dt, s, gone); fire(t, dt, s, gone); } streaks(dt, speed); debris(dt); plain();
+  // past(j): how far past place j you are
+  function frame(t, dt, past, { speed = 0, gone = 0, quiet = false } = {}) {
+    const busy = Math.abs(speed) > 0.02 || loose.length || rings.length || (!quiet && gone < 1 && [1, 2, 3].some((j) => past(j) > -0.6 && past(j) < 0.6)); if (!busy) { if (dirty) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); dirty = false; } if (quiet || gone >= 1) since.fill(0); return; }
+    dirty = true; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); if (!quiet) { cat(t, dt, past(1), gone); race(t, dt, past(2), gone); fire(t, dt, past(3), gone); } streaks(dt, speed); debris(dt); plain();
   }
   const warm = [shop, herd, () => [spark(GOLD), spark('#ff8a1e'), spark('#ff4a12')], () => [0, 1, 2].map(feather)];
   return { frame, resize, poke, got, since, warm };
